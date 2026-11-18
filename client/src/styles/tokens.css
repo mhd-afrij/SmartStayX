@@ -1,0 +1,157 @@
+/* ==========================================================================
+   SmartStayX — Dark Luxe Luxury Palette Design System Tokens
+   Palette:
+     Black:    #0E0E0E
+     Espresso: #1F1B16
+     Gold:     #B98A2F
+     Ivory:    #EDE6D6
+     Bronze:   #5C4A32
+   ========================================================================== */
+
+:root {
+  /* --------------------------------------------------------------------------
+     Core Dark Luxe Palette Tokens
+     -------------------------------------------------------------------------- */
+  --palette-black: #0E0E0E;
+  --palette-espresso: #1F1B16;
+  --palette-gold: #B98A2F;
+  --palette-gold-light: #CF9E3E;
+  --palette-gold-dark: #9E7422;
+  --palette-ivory: #EDE6D6;
+  --palette-ivory-light: #FAF7F0;
+  --palette-ivory-muted: #D1C8B8;
+  --palette-bronze: #5C4A32;
+  --palette-bronze-light: #735D3F;
+  --palette-bronze-subtle: rgba(92, 74, 50, 0.35);
+
+  /* --------------------------------------------------------------------------
+     Light Theme Semantic Tokens (Ivory & Espresso)
+     -------------------------------------------------------------------------- */
+  --color-primary: #B98A2F;
+  --color-primary-hover: #9E7422;
+  --color-primary-subtle: rgba(185, 138, 47, 0.12);
+  --color-primary-contrast: #0E0E0E;
+
+  --color-secondary: #1F1B16;
+  --color-secondary-hover: #0E0E0E;
+  --color-secondary-subtle: #FAF7F0;
+  --color-secondary-contrast: #EDE6D6;
+
+  --color-accent: #B98A2F;
+  --color-bronze: #5C4A32;
+
+  --color-bg: #EDE6D6;
+  --color-bg-alt: #FAF7F0;
+  --color-bg-card: #FFFFFF;
+  --color-bg-overlay: rgba(14, 14, 14, 0.6);
+
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #FAF7F0;
+  --color-surface-active: #E4DCCB;
+
+  --color-border: #D8CFBF;
+  --color-border-subtle: rgba(92, 74, 50, 0.15);
+  --color-border-strong: #5C4A32;
+
+  --color-text: #0E0E0E;
+  --color-text-emphasis: #0E0E0E;
+  --color-text-muted: #5C4A32;
+  --color-text-subtle: #7D6E5C;
+
+  /* Status Tokens */
+  --color-success: #2A7E4B;
+  --color-success-bg: #EAF7EE;
+  --color-success-border: #B5E4C4;
+
+  --color-warning: #B98A2F;
+  --color-warning-bg: #FFF8E7;
+  --color-warning-border: #F3DCAC;
+
+  --color-error: #B3261E;
+  --color-error-bg: #FDF0ED;
+  --color-error-border: #F8C5BD;
+
+  --color-info: #235B88;
+  --color-info-bg: #EDF5FC;
+  --color-info-border: #BBDDF5;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 1px 3px rgba(31, 27, 22, 0.08);
+  --shadow-md: 0 6px 20px rgba(31, 27, 22, 0.1);
+  --shadow-lg: 0 16px 40px rgba(31, 27, 22, 0.15);
+  --shadow-xl: 0 24px 60px rgba(14, 14, 14, 0.22);
+
+  /* Fluid Typography */
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Space Grotesk', ui-monospace, monospace;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 200ms;
+  --duration-base: 350ms;
+  --duration-slow: 600ms;
+}
+
+/* --------------------------------------------------------------------------
+   DARK LUXE THEME (Exact Palette: #0E0E0E, #1F1B16, #B98A2F, #EDE6D6, #5C4A32)
+   -------------------------------------------------------------------------- */
+[data-theme='dark'],
+.dark {
+  --color-primary: #B98A2F;
+  --color-primary-hover: #CF9E3E;
+  --color-primary-subtle: rgba(185, 138, 47, 0.15);
+  --color-primary-contrast: #0E0E0E;
+
+  --color-secondary: #5C4A32;
+  --color-secondary-hover: #735D3F;
+  --color-secondary-subtle: rgba(92, 74, 50, 0.3);
+  --color-secondary-contrast: #EDE6D6;
+
+  --color-accent: #B98A2F;
+  --color-bronze: #5C4A32;
+
+  --color-bg: #0E0E0E;
+  --color-bg-alt: #1F1B16;
+  --color-bg-card: #1F1B16;
+  --color-bg-overlay: rgba(0, 0, 0, 0.82);
+
+  --color-surface: #1F1B16;
+  --color-surface-hover: #2B251E;
+  --color-surface-active: #383027;
+
+  --color-border: rgba(92, 74, 50, 0.38);
+  --color-border-subtle: rgba(92, 74, 50, 0.2);
+  --color-border-strong: #B98A2F;
+
+  --color-text: #EDE6D6;
+  --color-text-emphasis: #FAF7F0;
+  --color-text-muted: #A89F91;
+  --color-text-subtle: #7D7365;
+
+  --color-success: #4ADE80;
+  --color-success-bg: rgba(74, 222, 128, 0.15);
+  --color-success-border: rgba(74, 222, 128, 0.3);
+
+  --color-warning: #B98A2F;
+  --color-warning-bg: rgba(185, 138, 47, 0.15);
+  --color-warning-border: rgba(185, 138, 47, 0.35);
+
+  --color-error: #F87171;
+  --color-error-bg: rgba(248, 113, 113, 0.15);
+  --color-error-border: rgba(248, 113, 113, 0.3);
+
+  --color-info: #60A5FA;
+  --color-info-bg: rgba(96, 165, 250, 0.15);
+  --color-info-border: rgba(96, 165, 250, 0.3);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
