@@ -10,7 +10,7 @@ const Footer = () => {
         <div className="flex flex-wrap justify-between gap-12 md:gap-6">
           {/* Left section with logo and social links */}
           <div className="max-w-[300px]">
-            <img src={assets.logo} alt="logo" className="mb-4 h-8 md:h-10" />
+            <img src={assets.logo} alt="logo" className="mb-4 h-12 md:h-16" />
             <p className="text-sm text-white/55 leading-relaxed">
               SmartStayX is your premier destination for booking luxury accommodations worldwide. Experience unparalleled comfort, exceptional service, and exclusive deals tailored to discerning travelers.
             </p>
