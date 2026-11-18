@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 50" fill="none">
+  <!-- Gold Monogram Emblem -->
+  <rect x="2" y="5" width="40" height="40" rx="12" fill="#163B2C" stroke="#C49A47" stroke-width="1.5"/>
+  <path d="M14 29C15 31.5 17.5 33 21 33C24.5 33 27 31.5 27 28.5C27 24 16 23.5 16 19C16 16.5 18.5 15 21.5 15C24.5 15 27 16.5 27.5 19" stroke="#C49A47" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="15" r="2" fill="#D8B369"/>
+
+  <!-- Wordmark -->
+  <text x="52" y="32" font-family="'Space Grotesk', 'Inter', sans-serif" font-size="20" font-weight="700" letter-spacing="-0.02em" fill="#FAF8F5">SmartStay</text>
+  <text x="168" y="32" font-family="'Space Grotesk', 'Inter', sans-serif" font-size="22" font-weight="800" fill="#C49A47">X</text>
+  <text x="53" y="42" font-family="'Space Grotesk', sans-serif" font-size="7" font-weight="600" letter-spacing="0.28em" fill="#C49A47">LUXURY HOSPITALITY</text>
+</svg>
