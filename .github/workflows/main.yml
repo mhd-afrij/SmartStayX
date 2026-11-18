@@ -8,50 +8,45 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
-  test-and-build:
+  client:
+    name: Client (test + build)
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [20.x]
-
+    defaults:
+      run:
+        working-directory: client
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 20.x
+          cache: npm
+          cache-dependency-path: client/package-lock.json
 
-      # Frontend
-      - name: Install Client Dependencies
-        run: |
-          cd client
-          npm install
+      - run: npm ci
+      - run: npm test -- --run
+      - run: npm run build
 
-      - name: Run Client Tests
-        run: |
-          cd client
-          npm test --if-present -- --run
-        continue-on-error: false
+  server:
+    name: Server (syntax + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Server
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Build Frontend
-        run: |
-          cd client
-          npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: npm
+          cache-dependency-path: Server/package-lock.json
 
-      # Backend
-      - name: Install Server Dependencies
-        run: |
-          cd Server
-          npm install
+      - run: npm ci
 
-      - name: Run Server Tests
-        run: |
-          cd Server
-          npm test --if-present
-        continue-on-error: false
+      - name: Syntax check
+        run: find . -path ./node_modules -prune -o -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - run: npm test
