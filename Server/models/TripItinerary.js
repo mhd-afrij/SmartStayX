@@ -1,0 +1,36 @@
+// TripItinerary.js — Trip itinerary schema: destinations, hotels, and daily plans
+import mongoose from "mongoose";
+
+const itineraryItemSchema = new mongoose.Schema(
+  {
+    type: { type: String, required: true, trim: true }, // Category of the item (e.g. attraction, restaurant)
+    title: { type: String, required: true, trim: true }, // Name of the place or activity
+    address: { type: String, default: "" }, // Address of the location
+    day: { type: Number, default: 1, min: 1 }, // Which day of the trip this item falls on
+    notes: { type: String, default: "" }, // User notes for this item
+    placeId: { type: String, default: "" }, // Google Maps or external place ID
+    rating: { type: Number, default: 0 }, // Rating of the place
+    photoUrl: { type: String, default: "" }, // URL to a photo of the place
+    lat: { type: Number }, // Latitude coordinate
+    lng: { type: Number }, // Longitude coordinate
+  },
+  { _id: true }
+);
+
+const tripItinerarySchema = new mongoose.Schema(
+  {
+    user: { type: String, ref: "User", required: true }, // Clerk user ID of the trip owner
+    tripId: { type: String, required: true, trim: true }, // Unique identifier for the trip
+    title: { type: String, default: "My Trip Plan" }, // User-defined trip name
+    destination: { type: String, default: "" }, // Primary destination city
+    origin: { type: String, default: "" }, // Origin city the user is travelling from
+    items: [itineraryItemSchema], // Array of itinerary items/activities
+  },
+  { timestamps: true }
+);
+
+tripItinerarySchema.index({ user: 1, tripId: 1 }, { unique: true }); // Ensure one itinerary per user per trip
+
+const TripItinerary = mongoose.model("TripItinerary", tripItinerarySchema);
+
+export default TripItinerary;
