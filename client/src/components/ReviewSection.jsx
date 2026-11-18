@@ -58,7 +58,7 @@ export default function ReviewSection({ roomId }) {
       setLoading(true);
       const { data } = await axios.get(`/api/reviews/room/${roomId}`);
       if (data.success) {
-        setReviews(data.reviews);
+        setReviews(Array.isArray(data.reviews) ? data.reviews : []);
         setAverageRating(data.averageRating);
         setTotalReviews(data.totalReviews);
         setSatisfactionBreakdown(data.satisfactionBreakdown);

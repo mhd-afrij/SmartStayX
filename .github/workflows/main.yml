@@ -44,7 +44,8 @@ jobs:
           cache: npm
           cache-dependency-path: Server/package-lock.json
 
-      - run: npm ci
+      # Server has no React; npm 10 otherwise adds @clerk's optional 19.3.1 peer to the install tree.
+      - run: npm ci --legacy-peer-deps
 
       - name: Syntax check
         run: find . -path ./node_modules -prune -o -name '*.js' -print0 | xargs -0 -n1 node --check
