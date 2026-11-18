@@ -12,6 +12,8 @@ import { acquireLock, releaseLock, extendLock } from '../utils/redisClient.js';
 // Helpers — date normalization, availability check, pricing rules
 // -----------------------------------------------------------------------
 
+const utcDay = (date) => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+
 // Validates and normalizes check-in/check-out dates; returns { checkIn, checkOut, nights } or null
 export const normalizeBookingWindow = (checkInDate, checkOutDate) => {
   const checkIn = new Date(checkInDate);
@@ -24,7 +26,8 @@ export const normalizeBookingWindow = (checkInDate, checkOutDate) => {
   today.setUTCHours(0, 0, 0, 0);
   if (checkIn < today) return null;
 
-  const nights = Math.ceil((checkOut - checkIn) / (1000 * 3600 * 24));
+  const nights = Math.round((utcDay(checkOut) - utcDay(checkIn)) / (1000 * 3600 * 24));
+  if (nights < 1) return null;
   return { checkIn, checkOut, nights };
 };
 

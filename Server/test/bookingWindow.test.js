@@ -29,6 +29,13 @@ test('accepts a future one-night stay', () => {
   assert.ok(window.checkIn < window.checkOut)
 })
 
+test('counts calendar nights when check-in and check-out times drift by milliseconds', () => {
+  const window = normalizeBookingWindow('2030-01-02T12:00:00.000Z', '2030-01-03T12:00:00.001Z');
+  assert.ok(window);
+  assert.equal(window.nights, 1);
+  assert.equal(normalizeBookingWindow('2030-01-02T12:00:00.000Z', '2030-01-02T18:00:00.000Z'), null);
+});
+
 test('accepts a check-in at the start of today', () => {
   const today = new Date()
   today.setUTCHours(0, 0, 0, 0)
