@@ -98,7 +98,7 @@ const Navbar = () => {
         <img
           src={assets.logo}
           alt="SmartStayX"
-          className="h-10 w-auto object-contain"
+          className="h-12 w-auto object-contain"
           style={{ filter: theme === "light" ? "invert(1)" : "none" }}
         />
       </Link>
