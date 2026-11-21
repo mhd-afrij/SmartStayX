@@ -4,18 +4,18 @@ import { Search, ArrowUpDown, ChevronLeft, ChevronRight, Trash2 } from "lucide-r
 
 // Visual config for each booking status badge
 const statusConfig = {
-  pending: { label: "Pending", color: "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20" },
-  confirmed: { label: "Confirmed", color: "bg-[#4F46E5]/10 text-[#4F46E5] border-[#4F46E5]/20" },
-  checked_in: { label: "Checked-in", color: "bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/20" },
-  checked_out: { label: "Completed", color: "bg-[#D4A85F]/10 text-[#D4A85F] border-[#D4A85F]/20" },
-  cancelled: { label: "Cancelled", color: "bg-[#EF4444]/10 text-[#EF4444] border-[#EF4444]/20" },
-  expired: { label: "Expired", color: "bg-[#6B7280]/10 text-[#6B7280] border-[#6B7280]/20" },
+  pending: { label: "Pending", color: "bg-warn/10 text-warn border-warn/20" },
+  confirmed: { label: "Confirmed", color: "bg-gold/10 text-gold border-gold/20" },
+  checked_in: { label: "Checked-in", color: "bg-ok/10 text-ok border-ok/20" },
+  checked_out: { label: "Completed", color: "bg-gold/10 text-gold border-gold/20" },
+  cancelled: { label: "Cancelled", color: "bg-alert/10 text-alert border-alert/20" },
+  expired: { label: "Expired", color: "bg-gold/10 text-gold border-gold/20" },
 };
 
 // Visual config for payment status badges
 const paymentConfig = {
-  paid: { label: "Paid", color: "bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/20" },
-  pending: { label: "Pending", color: "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20" },
+  paid: { label: "Paid", color: "bg-ok/10 text-ok border-ok/20" },
+  pending: { label: "Pending", color: "bg-warn/10 text-warn border-warn/20" },
 };
 
 // Allowed booking status transitions for dropdown
@@ -80,16 +80,16 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.3 }}
-      className="relative rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden"
+      className="relative rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden"
     >
       <div className="p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-medium text-white">Recent Bookings</h3>
+          <h3 className="text-sm font-medium text-adaptive">Recent Bookings</h3>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30" />
             <input
               type="text"
               placeholder="Search bookings..."
@@ -98,7 +98,7 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
                 setSearch(e.target.value);
                 setPage(0);
               }}
-              className="w-56 pl-9 pr-3 py-2 text-xs rounded-lg border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+              className="w-56 pl-9 pr-3 py-2 text-xs rounded-lg border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
             />
           </div>
         </div>
@@ -106,13 +106,13 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-white/[0.06]">
+              <tr className="border-b border-adaptive/[0.06]">
                 {["Guest", "Room", "Check-in", "Check-out", "Total", "Status", "Payment", ""].map(
                   (h) => (
                     <th
                       key={h}
-                      className={`py-3 px-3 text-left text-xs font-medium text-white/40 uppercase tracking-wider ${
-                        h ? "cursor-pointer hover:text-white/60" : ""
+                      className={`py-3 px-3 text-left text-xs font-medium text-adaptive/40 uppercase tracking-wider ${
+                        h ? "cursor-pointer hover:text-adaptive/60" : ""
                       }`}
                       onClick={() => h && toggleSort(h.toLowerCase().replace("-", ""))}
                     >
@@ -136,32 +136,32 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
                 return (
                   <tr
                     key={item._id}
-                    className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors"
+                    className="border-b border-adaptive/[0.03] hover:bg-adaptive/[0.02] transition-colors"
                   >
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#D4A85F]/20 to-[#D4A85F]/5 border border-white/[0.06] flex items-center justify-center">
-                          <span className="text-[10px] font-medium text-white/60">
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-adaptive/[0.06] flex items-center justify-center">
+                          <span className="text-[10px] font-medium text-adaptive/60">
                             {initial}
                           </span>
                         </div>
-                        <span className="text-white/80">{guestName}</span>
+                        <span className="text-adaptive/80">{guestName}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-white/60">{item.room?.roomType || "Room"}</td>
-                    <td className="py-3 px-3 text-white/60 font-space text-xs">
+                    <td className="py-3 px-3 text-adaptive/60">{item.room?.roomType || "Room"}</td>
+                    <td className="py-3 px-3 text-adaptive/60 font-space text-xs">
                       {new Date(item.checkInDate).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
                       })}
                     </td>
-                    <td className="py-3 px-3 text-white/60 font-space text-xs">
+                    <td className="py-3 px-3 text-adaptive/60 font-space text-xs">
                       {new Date(item.checkOutDate).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
                       })}
                     </td>
-                    <td className="py-3 px-3 text-white font-space text-sm">
+                    <td className="py-3 px-3 text-adaptive font-space text-sm">
                       {formatCurrency(item.totalPrice)}
                     </td>
                     <td className="py-3 px-3">
@@ -187,11 +187,11 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
                               if (e.target.value) onStatusChange(item._id, e.target.value);
                             }}
                             disabled={updatingStatusId === item._id}
-                            className="p-1 text-[10px] rounded-lg border border-white/[0.06] bg-[#0B1220] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors disabled:opacity-50"
+                            className="p-1 text-[10px] rounded-lg border border-adaptive/[0.06] bg-ink text-adaptive/70 outline-none focus:border-gold/30 transition-colors disabled:opacity-50"
                           >
-                            <option value="" className="bg-[#0B1220]">Set status</option>
+                            <option value="" className="bg-ink">Set status</option>
                             {ALLOWED_TRANSITIONS[item.status].map((s) => (
-                              <option key={s} value={s} className="bg-[#0B1220]">
+                              <option key={s} value={s} className="bg-ink">
                                 {statusConfig[s]?.label || s}
                               </option>
                             ))}
@@ -200,7 +200,7 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
                         <button
                           onClick={() => onDelete(item._id)}
                           disabled={deletingId === item._id}
-                          className="p-1.5 rounded-lg border border-white/[0.06] text-white/30 hover:text-[#EF4444] hover:border-[#EF4444]/20 hover:bg-[#EF4444]/10 transition-all disabled:opacity-50"
+                          className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-alert hover:border-alert/20 hover:bg-alert/10 transition-all disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -211,7 +211,7 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
               })}
               {paginated.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-white/30 text-sm">
+                  <td colSpan={8} className="py-10 text-center text-adaptive/30 text-sm">
                     No bookings found
                   </td>
                 </tr>
@@ -220,8 +220,8 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
           </table>
         </div>
 
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/[0.06]">
-          <span className="text-xs text-white/30">
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-adaptive/[0.06]">
+          <span className="text-xs text-adaptive/30">
             Showing {page * perPage + 1}-{Math.min((page + 1) * perPage, filtered.length)} of{" "}
             {filtered.length}
           </span>
@@ -229,7 +229,7 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
             <button
               onClick={() => setPage(Math.max(0, page - 1))}
               disabled={page === 0}
-              className="p-1.5 rounded-lg border border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.06] transition-all disabled:opacity-30"
+              className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] transition-all disabled:opacity-30"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -239,8 +239,8 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
                 onClick={() => setPage(i)}
                 className={`w-7 h-7 rounded-lg text-xs font-medium transition-all ${
                   i === page
-                    ? "bg-[#D4A85F]/10 text-[#D4A85F] border border-[#D4A85F]/20"
-                    : "text-white/40 hover:text-white/70 hover:bg-white/[0.06] border border-transparent"
+                    ? "bg-gold/10 text-gold border border-gold/20"
+                    : "text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] border border-transparent"
                 }`}
               >
                 {i + 1}
@@ -249,7 +249,7 @@ const BookingsTable = ({ bookings = [], onDelete, deletingId, formatCurrency, on
             <button
               onClick={() => setPage(Math.min(pages - 1, page + 1))}
               disabled={page >= pages - 1}
-              className="p-1.5 rounded-lg border border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.06] transition-all disabled:opacity-30"
+              className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] transition-all disabled:opacity-30"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>

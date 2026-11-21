@@ -44,25 +44,25 @@ const Hero = () => {
   return (
     <ScrollSequence>
       <div className="luxury-shell relative isolate flex h-full w-full items-center pt-28 pb-12 md:pt-32 md:pb-16">
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,17,31,0.25)_0%,rgba(7,17,31,0.55)_40%,rgba(7,17,31,0.92)_100%)]" />
+        <div className="absolute inset-0 image-scrim" />
 
         {/* Hero copy and booking form */}
         <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-10 px-6 md:px-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:px-12">
          <motion.div
            variants={motionItem}
-           initial="hidden"
+           initial={false}
            animate="visible"
            custom={0.05}
            className="max-w-2xl lg:self-center"
          >
           {/* Intro copy */}
           <div className="luxury-kicker inline-flex items-center gap-4 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-white/80">
-            <span className="h-px w-8 bg-gradient-to-r from-transparent via-[#D4A85F] to-transparent" />
+            <span className="h-px w-8 bg-gradient-to-r from-transparent via-[var(--color-primary)] to-transparent" />
             The Ultimate Hotel Experience
           </div>
 
           <h1 className="font-playfair mt-7 max-w-4xl text-[clamp(3rem,7vw,6.2rem)] leading-[0.95] tracking-[-0.05em] text-white">
-            Discover Your Perfect <span className="text-[#D4A85F]">Gateway</span> Destination
+            Discover Your Perfect <span className="text-gold">Gateway</span> Destination
           </h1>
 
           <p className="luxury-copy mt-6 max-w-2xl text-[1.02rem] md:text-[1.08rem]">
@@ -84,7 +84,7 @@ const Hero = () => {
 
         <motion.div
            variants={motionItem}
-           initial="hidden"
+           initial={false}
            animate="visible"
            custom={0.2}
            className="relative lg:self-center"
@@ -101,9 +101,9 @@ const Hero = () => {
                     onChange={(event) => setDestination(event.target.value)}
                     className="luxury-select"
                   >
-                    <option value="" className="bg-[#0d1728]">Where are you going?</option>
+                    <option value="" className="bg-ink">Where are you going?</option>
                     {cities.map((city) => (
-                      <option key={city} value={city} className="bg-[#0d1728]">
+                      <option key={city} value={city} className="bg-ink">
                         {city}
                       </option>
                     ))}
@@ -134,7 +134,7 @@ const Hero = () => {
                   <span className="luxury-kicker text-white/55">Guests</span>
                   <select value={guests} onChange={(event) => setGuests(event.target.value)} className="luxury-select">
                     {[1, 2, 3, 4, 5, 6].map((guestCount) => (
-                      <option key={guestCount} value={guestCount} className="bg-[#0d1728]">
+                      <option key={guestCount} value={guestCount} className="bg-ink">
                         {guestCount} Guest{guestCount > 1 ? 's' : ''}
                       </option>
                     ))}

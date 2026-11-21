@@ -1,0 +1,21 @@
+// useOperationsApi.js — thin authenticated client for the owner operations endpoints.
+// Keeps the axios/getToken/hotel-scoping boilerplate in one place for all five pages.
+import { useCallback } from 'react'
+import { useAppContext } from '../../context/AppContext'
+
+const useOperationsApi = () => {
+  const { axios, getToken, selectedHotelId } = useAppContext()
+
+  return useCallback(async (method, path, { body, params, responseType } = {}) => {
+    const config = {
+      headers: { Authorization: `Bearer ${await getToken()}` },
+      params: { hotelId: selectedHotelId || 'all', ...params },
+    }
+    if (responseType) config.responseType = responseType
+    const { data } = await axios[method](path, body, config)
+    if (data?.success === false) throw new Error(data.message || 'Request failed')
+    return data
+  }, [axios, getToken, selectedHotelId])
+}
+
+export default useOperationsApi

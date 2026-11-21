@@ -23,7 +23,7 @@ export const KpiCard = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 15 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className={`bento-card p-6 flex flex-col justify-between ${className}`}
@@ -38,7 +38,7 @@ export const KpiCard = ({
           </h3>
         </div>
         {Icon && (
-          <div className="p-3 rounded-2xl bg-[#163B2C]/10 text-[#163B2C] dark:bg-[#C49A47]/15 dark:text-[#C49A47] shrink-0">
+          <div className="p-3 rounded-2xl bg-gold/10 text-gold dark:bg-gold/15 dark:text-gold shrink-0">
             <Icon className="w-5 h-5" />
           </div>
         )}

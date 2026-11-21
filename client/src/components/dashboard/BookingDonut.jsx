@@ -5,12 +5,12 @@ import { CalendarCheck } from "lucide-react";
 
 // Color map for each booking status
 const COLORS = {
-  pending: "#F59E0B",
-  confirmed: "#4F46E5",
-  checked_in: "#22C55E",
-  checked_out: "#D4A85F",
-  cancelled: "#EF4444",
-  expired: "#6B7280",
+  pending: "var(--color-warning)",
+  confirmed: "var(--color-primary)",
+  checked_in: "var(--color-success)",
+  checked_out: "var(--color-primary)",
+  cancelled: "var(--color-danger)",
+  expired: "var(--color-primary)",
 };
 
 // Human-readable labels for each booking status
@@ -81,18 +81,18 @@ const BookingDonut = ({ bookings = [] }) => {
   if (data.length === 0) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
-        className="relative rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden p-6"
+        className="relative rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden p-6"
       >
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#D4A85F]/10 border border-[#D4A85F]/20 flex items-center justify-center">
-            <CalendarCheck className="w-4 h-4 text-[#D4A85F]" />
+          <div className="w-8 h-8 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center">
+            <CalendarCheck className="w-4 h-4 text-gold" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-white">Booking Summary</h3>
-            <p className="text-xs text-white/40">No booking data available</p>
+            <h3 className="text-sm font-medium text-adaptive">Booking Summary</h3>
+            <p className="text-xs text-adaptive/40">No booking data available</p>
           </div>
         </div>
       </motion.div>
@@ -101,20 +101,20 @@ const BookingDonut = ({ bookings = [] }) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.2 }}
-      className="relative rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden"
+      className="relative rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden"
     >
       {/* Donut summary header */}
       <div className="p-6">
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#D4A85F]/10 border border-[#D4A85F]/20 flex items-center justify-center">
-            <CalendarCheck className="w-4 h-4 text-[#D4A85F]" />
+          <div className="w-8 h-8 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center">
+            <CalendarCheck className="w-4 h-4 text-gold" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-white">Booking Summary</h3>
-            <p className="text-xs text-white/40">{total} total bookings</p>
+            <h3 className="text-sm font-medium text-adaptive">Booking Summary</h3>
+            <p className="text-xs text-adaptive/40">{total} total bookings</p>
           </div>
         </div>
 
@@ -141,7 +141,7 @@ const BookingDonut = ({ bookings = [] }) => {
                     <Cell
                       key={i}
                       fill={entry.color}
-                      stroke="rgba(255,255,255,0.06)"
+                      stroke="var(--color-border-subtle)"
                       strokeWidth={1}
                     />
                   ))}
@@ -158,11 +158,11 @@ const BookingDonut = ({ bookings = [] }) => {
                     className="w-2.5 h-2.5 rounded-sm"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-xs text-white/60">{item.label}</span>
+                  <span className="text-xs text-adaptive/60">{item.label}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-white font-space">{item.value}</span>
-                  <span className="text-xs text-white/40">
+                  <span className="text-sm font-medium text-adaptive font-space">{item.value}</span>
+                  <span className="text-xs text-adaptive/40">
                     {total > 0 ? ((item.value / total) * 100).toFixed(0) : 0}%
                   </span>
                 </div>

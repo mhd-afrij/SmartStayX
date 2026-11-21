@@ -6,6 +6,9 @@ import {
   getNotifications,
   markAsRead,
   markAllAsRead,
+  getGuestNotifications,
+  markGuestAsRead,
+  markAllGuestAsRead,
 } from "../controllers/notificationController.js";
 
 const notificationRouter = express.Router();
@@ -16,6 +19,11 @@ const limiter = rateLimit({
   max: 100,
   message: { success: false, message: "Too many requests, please try again later" },
 });
+
+// Guest routes are registered before the owner's /:notificationId/read pattern.
+notificationRouter.get("/guest", limiter, protect, getGuestNotifications);
+notificationRouter.put("/guest/read-all", limiter, protect, markAllGuestAsRead);
+notificationRouter.put("/guest/:notificationId/read", limiter, protect, markGuestAsRead);
 
 // GET / — Get notifications for the authenticated user (rate-limited)
 notificationRouter.get("/", limiter, protect, getNotifications);

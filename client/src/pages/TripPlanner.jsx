@@ -1,19 +1,8 @@
-import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useMemo, useEffect } from 'react';
+import { motion as Motion } from 'framer-motion';
 import {
-  Compass,
-  Calendar,
-  Sparkles,
-  MapPin,
-  Hotel,
-  DollarSign,
-  ChevronRight,
-  ArrowLeft,
-  CheckCircle2,
-  Utensils,
-  Camera,
-  Heart,
-  Plane,
+  Compass, Sparkles, MapPin, Hotel, DollarSign, ChevronRight, ArrowLeft,
+  Utensils, Camera, Heart, Plane, Save, Trash2, FolderOpen, AlertCircle,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import DestinationsGrid from '../components/TripPlanner/DestinationsGrid';
@@ -21,6 +10,7 @@ import HotelPicker from '../components/TripPlanner/HotelPicker';
 import ItineraryTimeline from '../components/TripPlanner/ItineraryTimeline';
 import Title from '../components/Title';
 import Button from '../components/ui/Button';
+import API_ENDPOINTS from '../config/endpoints';
 import toast from 'react-hot-toast';
 
 const TRAVEL_INTERESTS = [
@@ -31,10 +21,11 @@ const TRAVEL_INTERESTS = [
   { id: 'sightseeing', label: 'Cinematic Sightseeing', icon: Camera },
 ];
 
-const TripPlanner = () => {
-  const { formatPrice, navigate, user, getToken, axios } = useAppContext();
+const ACTIVE_TRIP_KEY = 'smartstayx-active-trip';
 
-  // Wizard Steps: 1: Destination, 2: Dates & Interests, 3: Accommodations, 4: Itinerary & Budget
+const TripPlanner = () => {
+  const { formatPrice, navigate, user, getToken, axios, selectedLanguage } = useAppContext();
+
   const [plannerStep, setPlannerStep] = useState(1);
   const [selectedDestination, setSelectedDestination] = useState('Paris');
   const [checkInDate, setCheckInDate] = useState(() => {
@@ -50,33 +41,99 @@ const TripPlanner = () => {
   const [guestCount, setGuestCount] = useState(2);
   const [selectedInterests, setSelectedInterests] = useState(['culture', 'culinary']);
   const [selectedHotel, setSelectedHotel] = useState(null);
-  const [itinerary, setItinerary] = useState([]);
+  const [planItems, setPlanItems] = useState([]);
+  const [tripId, setTripId] = useState(null);
+  const [savedTrips, setSavedTrips] = useState([]);
+  const [suggestions, setSuggestions] = useState({ attractions: [], restaurants: [] });
   const [isGenerating, setIsGenerating] = useState(false);
+  const [refreshingPlaces, setRefreshingPlaces] = useState(false);
+  const [planError, setPlanError] = useState('');
 
-  // Nights calculation
   const nights = useMemo(() => {
     if (!checkInDate || !checkOutDate) return 4;
     const diff = Math.ceil((new Date(checkOutDate) - new Date(checkInDate)) / (1000 * 60 * 60 * 24));
     return diff > 0 ? diff : 1;
   }, [checkInDate, checkOutDate]);
 
-  // Estimated Budget Calculation
+  // Estimate only — the itinerary itself always comes from the server.
   const estimatedBudget = useMemo(() => {
     const hotelNightly = selectedHotel?.pricePerNight || 320;
     const lodgingTotal = hotelNightly * nights;
     const diningTotal = 95 * guestCount * nights;
     const experiencesTotal = 60 * guestCount * nights;
     const transitEstimate = 45 * nights;
-    const grandBudget = lodgingTotal + diningTotal + experiencesTotal + transitEstimate;
-
     return {
-      lodgingTotal,
-      diningTotal,
-      experiencesTotal,
-      transitEstimate,
-      grandBudget,
+      lodgingTotal, diningTotal, experiencesTotal, transitEstimate,
+      grandBudget: lodgingTotal + diningTotal + experiencesTotal + transitEstimate,
     };
   }, [selectedHotel, nights, guestCount]);
+
+  const authHeaders = async () => {
+    const token = await getToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  const applyTrip = (trip) => {
+    const items = Array.isArray(trip.items) ? trip.items : [];
+    const dates = items.map((item) => item.date).filter(Boolean).sort();
+    setPlanItems(items);
+    setTripId(trip.tripId || trip._id);
+    setSelectedDestination(trip.destination || selectedDestination);
+    if (dates.length) {
+      setCheckInDate(dates[0]);
+      const last = new Date(`${dates[dates.length - 1]}T00:00:00Z`);
+      last.setUTCDate(last.getUTCDate() + 1);
+      setCheckOutDate(last.toISOString().slice(0, 10));
+    }
+    if (trip.tripId || trip._id) localStorage.setItem(ACTIVE_TRIP_KEY, trip.tripId || trip._id);
+  };
+
+  const loadSavedTrips = async () => {
+    if (!user) return;
+    try {
+      const { data } = await axios.get(`${API_ENDPOINTS.itinerary.base}/list`, { headers: await authHeaders() });
+      if (data.success) setSavedTrips(data.itineraries || []);
+    } catch {
+      // Saved trips are optional context; planning still works without the list.
+    }
+  };
+
+  const loadPlaces = async (destination) => {
+    setRefreshingPlaces(true);
+    try {
+      const [attractions, restaurants] = await Promise.all([
+        axios.get(API_ENDPOINTS.places.attractions, { params: { destination } }),
+        axios.get(API_ENDPOINTS.places.restaurants, { params: { destination } }),
+      ]);
+      setSuggestions({
+        attractions: attractions.data?.attractions || [],
+        restaurants: restaurants.data?.restaurants || [],
+      });
+    } catch {
+      setSuggestions({ attractions: [], restaurants: [] });
+    } finally {
+      setRefreshingPlaces(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSavedTrips();
+    const activeId = localStorage.getItem(ACTIVE_TRIP_KEY);
+    if (!user || !activeId) return;
+    (async () => {
+      try {
+        const { data } = await axios.get(API_ENDPOINTS.itinerary.base, {
+          params: { tripId: activeId },
+          headers: await authHeaders(),
+        });
+        if (data.success && data.itinerary) applyTrip(data.itinerary);
+      } catch {
+        localStorage.removeItem(ACTIVE_TRIP_KEY);
+      }
+    })();
+    // Restore runs once on sign-in; including these helpers would refetch on every state update.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const toggleInterest = (id) => {
     setSelectedInterests((prev) =>
@@ -85,76 +142,165 @@ const TripPlanner = () => {
   };
 
   const handleGenerateAIPlan = async () => {
+    setPlanError('');
     setIsGenerating(true);
     try {
-      const token = await getToken();
-      const prompt = `Create a bespoke ${nights}-day luxury travel itinerary for ${guestCount} guests visiting ${selectedDestination} focused on ${selectedInterests.join(
-        ', '
-      )}. Provide day-by-day morning, afternoon, and evening highlights with estimated budgets.`;
-
-      // Call chat endpoint if logged in
-      if (user) {
-        await axios.post(
-          '/api/chat/message',
-          { message: prompt },
-          { headers: token ? { Authorization: `Bearer ${token}` } : {} }
-        );
+      const { data } = await axios.post(
+        `${API_ENDPOINTS.itinerary.base}/generate`,
+        {
+          destination: selectedDestination,
+          days: nights,
+          startDate: checkInDate,
+          interests: selectedInterests,
+          locale: selectedLanguage,
+          title: `${selectedDestination} getaway`,
+        },
+        { headers: await authHeaders() }
+      );
+      if (!data.success || !data.itinerary) {
+        const message = data.message || 'Destination data is unavailable right now.';
+        setPlanError(message);
+        toast.error(message);
+        return;
       }
-      toast.success('Bespoke itinerary curated with AI recommendations!');
+      applyTrip(data.itinerary);
+      loadPlaces(selectedDestination);
+      loadSavedTrips();
       setPlannerStep(4);
-    } catch {
-      toast.success('Curated luxury itinerary generated!');
-      setPlannerStep(4);
+      toast.success('Itinerary curated from verified places and saved.');
+    } catch (error) {
+      const message = error.response?.status === 401
+        ? 'Sign in to save a personalized itinerary.'
+        : 'Could not build the itinerary. Please try again.';
+      setPlanError(message);
+      toast.error(message);
     } finally {
       setIsGenerating(false);
     }
   };
 
+  const handleSaveChanges = async () => {
+    if (!tripId) {
+      toast.error('Generate a plan before saving changes.');
+      return;
+    }
+    try {
+      const { data } = await axios.put(
+        `${API_ENDPOINTS.itinerary.base}/${tripId}`,
+        { items: planItems },
+        { headers: await authHeaders() }
+      );
+      if (data.success) {
+        setPlanItems(data.itinerary?.items || planItems);
+        toast.success('Itinerary updated.');
+      } else {
+        toast.error(data.message || 'Could not update itinerary.');
+      }
+    } catch {
+      toast.error('Could not update itinerary.');
+    }
+  };
+
+  const handleRemoveItem = async (item) => {
+    if (tripId && item._id) {
+      try {
+        const { data } = await axios.delete(
+          `${API_ENDPOINTS.itinerary.base}/${tripId}/items/${item._id}`,
+          { headers: await authHeaders() }
+        );
+        if (data.success) {
+          setPlanItems(data.itinerary?.items || []);
+          return;
+        }
+      } catch {
+        toast.error('Could not remove that stop.');
+        return;
+      }
+    }
+    setPlanItems((prev) => prev.filter((current) => current !== item));
+  };
+
+  const handleDeleteTrip = async (id) => {
+    try {
+      const { data } = await axios.delete(`${API_ENDPOINTS.itinerary.base}/${id}`, { headers: await authHeaders() });
+      if (data.success) {
+        if (id === tripId) {
+          setTripId(null);
+          setPlanItems([]);
+          localStorage.removeItem(ACTIVE_TRIP_KEY);
+        }
+        loadSavedTrips();
+        toast.success('Saved itinerary deleted.');
+      }
+    } catch {
+      toast.error('Could not delete itinerary.');
+    }
+  };
+
+  const handleLoadTrip = async (trip) => {
+    try {
+      const { data } = await axios.get(API_ENDPOINTS.itinerary.base, {
+        params: { tripId: trip.tripId },
+        headers: await authHeaders(),
+      });
+      if (data.success && data.itinerary) {
+        applyTrip(data.itinerary);
+        loadPlaces(data.itinerary.destination);
+        setPlannerStep(4);
+      } else {
+        toast.error(data.message || 'Could not load itinerary.');
+      }
+    } catch {
+      toast.error('Could not load itinerary.');
+    }
+  };
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#FAF8F5] dark:bg-[#09130E] pt-28 pb-20">
+    <div className="relative min-h-screen overflow-hidden bg-panel dark:bg-ink pt-28 pb-20">
       <div className="absolute inset-0 mesh-glow opacity-30 pointer-events-none" />
 
       <div className="relative mx-auto max-w-7xl px-4 md:px-8 lg:px-12">
-        {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <span className="luxury-kicker text-[#C49A47]">AI-Powered Destination Architect</span>
+          <span className="luxury-kicker text-gold">AI-Powered Destination Architect</span>
           <h1 className="font-playfair text-3xl md:text-5xl font-bold text-black dark:text-white mt-2">
             Curate Your Bespoke Sanctuary Stay
           </h1>
           <p className="text-sm md:text-base text-black/60 dark:text-white/60 mt-3 leading-relaxed">
-            Harness intelligent travel insights to map your itinerary, lock luxury direct rates,
-            and preview estimated journey budgets.
+            Build a day-by-day itinerary from verified places, lock luxury direct rates,
+            and preview your estimated journey budget.
           </p>
 
-          {/* Step Pill Navigation */}
-          <div className="mt-8 inline-flex items-center gap-2 p-1.5 rounded-full bg-white dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 shadow-sm text-xs font-medium">
+          <div className="mt-8 inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-full bg-white dark:bg-ink border border-ivory dark:border-white/10 shadow-sm text-xs font-medium">
             {[
               { id: 1, label: '1. Destination' },
               { id: 2, label: '2. Preferences' },
               { id: 3, label: '3. Stay' },
               { id: 4, label: '4. Itinerary & Budget' },
-            ].map((s) => (
+            ].map((step) => (
               <button
-                key={s.id}
+                key={step.id}
                 type="button"
-                onClick={() => setPlannerStep(s.id)}
+                onClick={() => setPlannerStep(step.id)}
                 className={`px-4 py-1.5 rounded-full transition-all ${
-                  plannerStep === s.id
-                    ? 'bg-[#163B2C] text-[#FAF8F5] shadow-xs'
-                    : plannerStep > s.id
-                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                  plannerStep === step.id
+                    ? 'bg-gold text-on-accent shadow-xs'
                     : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'
                 }`}
               >
-                {s.label}
+                {step.label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* STEP 1: Destination Selection */}
+        {planError && (
+          <div role="alert" className="mx-auto mb-6 flex max-w-4xl items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> {planError}
+          </div>
+        )}
+
         {plannerStep === 1 && (
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+          <Motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-black dark:text-white">Choose Your Destination</h2>
@@ -162,79 +308,44 @@ const TripPlanner = () => {
                   Select a featured luxury destination to begin tailored curation.
                 </p>
               </div>
-              <Button
-                variant="primary"
-                onClick={() => setPlannerStep(2)}
-                disabled={!selectedDestination}
-              >
+              <Button variant="primary" onClick={() => setPlannerStep(2)} disabled={!selectedDestination}>
                 Next: Travel Dates <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
-
             <DestinationsGrid
               selected={selectedDestination}
-              onSelect={(dest) => {
-                setSelectedDestination(dest);
-                setPlannerStep(2);
-              }}
+              onSelect={(dest) => { setSelectedDestination(dest); setPlannerStep(2); }}
             />
-          </motion.div>
+          </Motion.div>
         )}
 
-        {/* STEP 2: Travel Dates & Interests */}
         {plannerStep === 2 && (
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-8 max-w-4xl mx-auto">
-            <div className="p-8 rounded-3xl bg-white dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 shadow-sm space-y-6">
+          <Motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="space-y-8 max-w-4xl mx-auto">
+            <div className="p-8 rounded-3xl bg-white dark:bg-ink border border-ivory dark:border-white/10 shadow-sm space-y-6">
               <h2 className="font-playfair text-2xl font-bold text-black dark:text-white">
                 Dates & Travel Preferences for {selectedDestination}
               </h2>
-
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-                    Check-in Date
-                  </label>
-                  <input
-                    type="date"
-                    value={checkInDate}
-                    onChange={(e) => setCheckInDate(e.target.value)}
-                    className="luxury-input"
-                  />
+                  <label htmlFor="trip-check-in" className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">Check-in Date</label>
+                  <input id="trip-check-in" type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} className="luxury-input" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-                    Check-out Date
-                  </label>
-                  <input
-                    type="date"
-                    value={checkOutDate}
-                    onChange={(e) => setCheckOutDate(e.target.value)}
-                    className="luxury-input"
-                  />
+                  <label htmlFor="trip-check-out" className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">Check-out Date</label>
+                  <input id="trip-check-out" type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} className="luxury-input" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-                    Guests
-                  </label>
-                  <select
-                    value={guestCount}
-                    onChange={(e) => setGuestCount(Number(e.target.value))}
-                    className="luxury-select"
-                  >
-                    {[1, 2, 3, 4, 5, 6].map((n) => (
-                      <option key={n} value={n}>
-                        {n} Traveler{n > 1 ? 's' : ''}
-                      </option>
-                    ))}
+                  <label htmlFor="trip-guests" className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">Guests</label>
+                  <select id="trip-guests" value={guestCount} onChange={(e) => setGuestCount(Number(e.target.value))} className="luxury-select">
+                    {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} Traveler{n > 1 ? 's' : ''}</option>)}
                   </select>
                 </div>
               </div>
 
-              {/* Interests */}
               <div className="space-y-3 pt-4 border-t border-black/5 dark:border-white/5">
-                <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+                <p className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
                   Select Travel Interests & Vibe
-                </label>
+                </p>
                 <div className="flex flex-wrap gap-2.5">
                   {TRAVEL_INTERESTS.map((interest) => {
                     const Icon = interest.icon;
@@ -243,15 +354,13 @@ const TripPlanner = () => {
                       <button
                         key={interest.id}
                         type="button"
+                        aria-pressed={isActive}
                         onClick={() => toggleInterest(interest.id)}
                         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold transition-all ${
-                          isActive
-                            ? 'bg-[#163B2C] text-[#FAF8F5] shadow-xs'
-                            : 'bg-black/5 dark:bg-white/5 text-black/70 dark:text-white/70 hover:bg-black/10'
+                          isActive ? 'bg-gold text-on-accent shadow-xs' : 'bg-black/5 dark:bg-white/5 text-black/70 dark:text-white/70 hover:bg-black/10'
                         }`}
                       >
-                        <Icon className="w-4 h-4" />
-                        <span>{interest.label}</span>
+                        <Icon className="w-4 h-4" aria-hidden="true" /><span>{interest.label}</span>
                       </button>
                     );
                   })}
@@ -259,157 +368,125 @@ const TripPlanner = () => {
               </div>
 
               <div className="flex justify-between items-center pt-4 border-t border-black/5 dark:border-white/5">
-                <Button variant="ghost" onClick={() => setPlannerStep(1)}>
-                  <ArrowLeft className="w-4 h-4 mr-1" /> Destination
-                </Button>
-                <Button variant="primary" onClick={() => setPlannerStep(3)}>
-                  Find Accommodations <ChevronRight className="w-4 h-4 ml-1" />
-                </Button>
+                <Button variant="ghost" onClick={() => setPlannerStep(1)}><ArrowLeft className="w-4 h-4 mr-1" /> Destination</Button>
+                <Button variant="primary" onClick={() => setPlannerStep(3)}>Find Accommodations <ChevronRight className="w-4 h-4 ml-1" /></Button>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
-        {/* STEP 3: Accommodation Picker */}
         {plannerStep === 3 && (
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 max-w-4xl mx-auto">
+          <Motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="space-y-6 max-w-4xl mx-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-black dark:text-white">
                   Available Luxury Properties in {selectedDestination}
                 </h2>
-                <p className="text-xs text-black/50 dark:text-white/50">
-                  Select your hotel anchor for {nights} nights.
-                </p>
+                <p className="text-xs text-black/50 dark:text-white/50">Select your hotel anchor for {nights} nights.</p>
               </div>
-              <Button
-                variant="primary"
-                loading={isGenerating}
-                onClick={handleGenerateAIPlan}
-              >
-                <Sparkles className="w-4 h-4 mr-1.5 text-[#C49A47]" /> Generate Complete Plan
+              <Button variant="primary" loading={isGenerating} onClick={handleGenerateAIPlan}>
+                <Sparkles className="w-4 h-4 mr-1.5 text-gold" /> Generate Complete Plan
               </Button>
             </div>
-
             <HotelPicker
               destination={selectedDestination}
               selectedHotel={selectedHotel}
               onSelect={(h) => setSelectedHotel(h)}
             />
-
             <div className="flex justify-between items-center pt-4">
-              <Button variant="ghost" onClick={() => setPlannerStep(2)}>
-                <ArrowLeft className="w-4 h-4 mr-1" /> Preferences
-              </Button>
+              <Button variant="ghost" onClick={() => setPlannerStep(2)}><ArrowLeft className="w-4 h-4 mr-1" /> Preferences</Button>
               <Button variant="primary" loading={isGenerating} onClick={handleGenerateAIPlan}>
                 Build AI Itinerary & Budget <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
-        {/* STEP 4: Day-by-Day Itinerary & Budget Overview */}
         {plannerStep === 4 && (
-          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+          <Motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="space-y-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Itinerary Timeline */}
               <div className="lg:col-span-8 space-y-6">
-                <div className="p-6 rounded-3xl bg-white dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
+                <div className="p-6 rounded-3xl bg-white dark:bg-ink border border-ivory dark:border-white/10 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div>
-                      <span className="luxury-kicker text-[#C49A47]">Day-by-Day Experience</span>
+                      <span className="luxury-kicker text-gold">Day-by-Day Experience</span>
                       <h2 className="font-playfair text-2xl font-bold text-black dark:text-white mt-1">
                         {selectedDestination} Itinerary ({nights} Nights)
                       </h2>
                     </div>
-                    <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 font-semibold">
-                      Curated by SmartStayX AI
-                    </span>
+                    <div className="flex gap-2">
+                      <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 font-semibold">
+                        Verified places
+                      </span>
+                      <Button variant="primary" onClick={handleSaveChanges}>
+                        <Save className="w-4 h-4 mr-1.5" /> Save changes
+                      </Button>
+                    </div>
                   </div>
 
                   <ItineraryTimeline
-                    destination={selectedDestination}
                     checkIn={checkInDate}
                     checkOut={checkOutDate}
-                    itinerary={itinerary}
-                    setItinerary={setItinerary}
+                    items={planItems}
+                    onChange={setPlanItems}
+                    onRemove={handleRemoveItem}
+                    suggestions={suggestions}
+                    onRefreshPlaces={() => loadPlaces(selectedDestination)}
+                    refreshingPlaces={refreshingPlaces}
                   />
                 </div>
               </div>
 
-              {/* Budget Estimation Sidebar */}
               <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-                <div className="p-6 rounded-3xl bg-white dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 shadow-md space-y-4">
+                <div className="p-6 rounded-3xl bg-white dark:bg-ink border border-ivory dark:border-white/10 shadow-md space-y-4">
                   <div className="flex items-center gap-2">
-                    <DollarSign className="w-5 h-5 text-[#C49A47]" />
-                    <h3 className="font-playfair text-lg font-bold text-black dark:text-white">
-                      Estimated Journey Budget
-                    </h3>
+                    <DollarSign className="w-5 h-5 text-gold" aria-hidden="true" />
+                    <h3 className="font-playfair text-lg font-bold text-black dark:text-white">Estimated Journey Budget</h3>
                   </div>
-
                   <div className="space-y-3 text-xs pt-2">
-                    <div className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5">
-                      <span className="text-black/60 dark:text-white/60">
-                        Lodging ({nights} nights · {selectedHotel?.name || 'Selected Suite'})
-                      </span>
-                      <span className="font-mono font-bold text-black dark:text-white">
-                        {formatPrice(estimatedBudget.lodgingTotal)}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5">
-                      <span className="text-black/60 dark:text-white/60">
-                        Fine Dining & Culinary ({guestCount} guests)
-                      </span>
-                      <span className="font-mono font-bold text-black dark:text-white">
-                        {formatPrice(estimatedBudget.diningTotal)}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5">
-                      <span className="text-black/60 dark:text-white/60">Curated Experiences & Passes</span>
-                      <span className="font-mono font-bold text-black dark:text-white">
-                        {formatPrice(estimatedBudget.experiencesTotal)}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5">
-                      <span className="text-black/60 dark:text-white/60">Local Premium Transit</span>
-                      <span className="font-mono font-bold text-black dark:text-white">
-                        {formatPrice(estimatedBudget.transitEstimate)}
-                      </span>
-                    </div>
-
+                    {[
+                      { label: `Lodging (${nights} nights · ${selectedHotel?.name || 'Selected Suite'})`, value: estimatedBudget.lodgingTotal },
+                      { label: `Fine Dining & Culinary (${guestCount} guests)`, value: estimatedBudget.diningTotal },
+                      { label: 'Curated Experiences & Passes', value: estimatedBudget.experiencesTotal },
+                      { label: 'Local Premium Transit', value: estimatedBudget.transitEstimate },
+                    ].map((row) => (
+                      <div key={row.label} className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5">
+                        <span className="text-black/60 dark:text-white/60">{row.label}</span>
+                        <span className="font-mono font-bold text-black dark:text-white">{formatPrice(row.value)}</span>
+                      </div>
+                    ))}
                     <div className="flex justify-between items-center pt-2">
-                      <span className="font-bold text-sm text-black dark:text-white">
-                        Total Estimated Budget
-                      </span>
-                      <span className="font-space text-xl font-bold text-[#163B2C] dark:text-[#C49A47]">
-                        {formatPrice(estimatedBudget.grandBudget)}
-                      </span>
+                      <span className="font-bold text-sm text-black dark:text-white">Total Estimated Budget</span>
+                      <span className="font-space text-xl font-bold text-gold">{formatPrice(estimatedBudget.grandBudget)}</span>
                     </div>
                   </div>
-
                   <div className="pt-3 space-y-2">
-                    <Button
-                      variant="primary"
-                      className="w-full"
-                      onClick={() => navigate('/rooms')}
-                    >
-                      Book Accommodations Now
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="w-full text-xs"
-                      onClick={() => window.print()}
-                    >
-                      Print Travel Itinerary
-                    </Button>
+                    <Button variant="primary" className="w-full" onClick={() => navigate('/rooms')}>Book Accommodations Now</Button>
+                    <Button variant="ghost" className="w-full text-xs" onClick={() => window.print()}>Print Travel Itinerary</Button>
                   </div>
                 </div>
+
+                {user && savedTrips.length > 0 && (
+                  <div className="p-6 rounded-3xl bg-white dark:bg-ink border border-ivory dark:border-white/10 shadow-sm space-y-3">
+                    <h3 className="flex items-center gap-2 font-playfair text-lg font-bold text-black dark:text-white">
+                      <FolderOpen className="h-4 w-4 text-gold" aria-hidden="true" /> Saved itineraries
+                    </h3>
+                    {savedTrips.map((trip) => (
+                      <div key={trip.tripId} className="flex items-center justify-between gap-2 rounded-xl bg-ivory/60 p-3 dark:bg-white/5">
+                        <button type="button" onClick={() => handleLoadTrip(trip)} className="min-w-0 text-left">
+                          <span className="block truncate text-sm font-medium text-black dark:text-white">{trip.title}</span>
+                          <span className="block text-[11px] text-black/50 dark:text-white/50">{trip.destination || 'Destination'} · {trip.items?.length || 0} stops</span>
+                        </button>
+                        <button type="button" onClick={() => handleDeleteTrip(trip.tripId)} aria-label={`Delete ${trip.title}`} className="text-red-500">
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </div>
     </div>

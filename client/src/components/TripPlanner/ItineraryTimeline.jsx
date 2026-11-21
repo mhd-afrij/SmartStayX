@@ -1,23 +1,31 @@
 import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion as Motion } from 'framer-motion'
 import { useAppContext } from '../../context/AppContext'
-import destinationsData from '../../data/tripPlanner/destinationsData'
 
-// Daily time slots for itinerary planning
-const SLOTS = [
-  { key: 'morning', label: 'Morning', icon: '🌅' },
-  { key: 'afternoon', label: 'Afternoon', icon: '☀️' },
-  { key: 'evening', label: 'Evening', icon: '🌙' },
-]
+const SLOT_LABELS = {
+  morning: 'Morning',
+  'late-morning': 'Late morning',
+  lunch: 'Lunch',
+  afternoon: 'Afternoon',
+  evening: 'Evening',
+}
 
-// ItineraryTimeline — Visual day-by-day itinerary timeline with expandable entries
-const ItineraryTimeline = ({ destination, checkIn, checkOut, itinerary, setItinerary }) => {
-  const { translate, getToken } = useAppContext()
+// ItineraryTimeline — renders server-sourced itinerary items grouped by day, with edit/remove controls.
+const ItineraryTimeline = ({
+  checkIn,
+  checkOut,
+  items = [],
+  onChange,
+  onRemove,
+  suggestions = {},
+  onRefreshPlaces,
+  refreshingPlaces = false,
+}) => {
+  const { translate } = useAppContext()
   const [openDay, setOpenDay] = useState(0)
   const [addingTo, setAddingTo] = useState(null)
-  const [suggesting, setSuggesting] = useState(false)
-
-  const destData = destinationsData.find((d) => d.name === destination)
+  const [editingId, setEditingId] = useState(null)
+  const [draft, setDraft] = useState({ title: '', notes: '' })
 
   const nights = useMemo(() => {
     if (!checkIn || !checkOut) return 1
@@ -28,194 +36,203 @@ const ItineraryTimeline = ({ destination, checkIn, checkOut, itinerary, setItine
   const days = useMemo(() => {
     const arr = []
     for (let i = 0; i < nights; i++) {
-      const d = new Date(checkIn)
-      d.setDate(d.getDate() + i)
-      arr.push(d)
+      const date = new Date(checkIn)
+      date.setDate(date.getDate() + i)
+      arr.push(date)
     }
     return arr
   }, [nights, checkIn])
 
-  const getDayPlan = (dayIndex) => {
-    return itinerary[dayIndex] || { morning: null, afternoon: null, evening: null }
+  const byDay = useMemo(() => {
+    const grouped = Object.fromEntries(Array.from({ length: nights }, (_, i) => [i + 1, []]))
+    items.forEach((item) => {
+      const day = Number(item.day) || 1
+      if (grouped[day]) grouped[day].push(item)
+    })
+    Object.values(grouped).forEach((list) => list.sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))))
+    return grouped
+  }, [items, nights])
+
+  const startEdit = (item) => {
+    setEditingId(item._id)
+    setDraft({ title: item.title || '', notes: item.notes || '' })
   }
 
-  const setSlot = (dayIndex, slotKey, item) => {
-    setItinerary((prev) => {
-      const copy = [...prev]
-      if (!copy[dayIndex]) copy[dayIndex] = { morning: null, afternoon: null, evening: null }
-      copy[dayIndex] = { ...copy[dayIndex], [slotKey]: item }
-      return copy
-    })
+  const saveEdit = () => {
+    if (!draft.title.trim()) return
+    onChange(items.map((item) => item._id === editingId
+      ? { ...item, title: draft.title.trim(), notes: draft.notes.trim() }
+      : item))
+    setEditingId(null)
+  }
+
+  const addItem = (place, day, type) => {
+    onChange([...items, {
+      day,
+      type,
+      title: place.name || place.title,
+      address: place.address || '',
+      placeId: place.placeId || '',
+      rating: place.rating || 0,
+      photoUrl: place.photoUrl || '',
+      lat: place.lat,
+      lng: place.lng,
+      time: type === 'restaurant' ? '19:00' : '15:30',
+      slot: type === 'restaurant' ? 'evening' : 'afternoon',
+      durationMinutes: 90,
+      notes: '',
+      source: 'google',
+    }])
     setAddingTo(null)
   }
 
-  const removeSlot = (dayIndex, slotKey) => {
-    setItinerary((prev) => {
-      const copy = [...prev]
-      if (copy[dayIndex]) {
-        copy[dayIndex] = { ...copy[dayIndex], [slotKey]: null }
-      }
-      return copy
-    })
-  }
-
-  const handleSuggest = async () => {
-    if (!destData) return
-    setSuggesting(true)
-    try {
-      const token = await getToken()
-      const prompt = `Suggest a ${nights}-day trip itinerary for ${destination}. For each day give one morning activity, one afternoon activity, and one evening restaurant. Keep it brief — activity name only.`
-      const res = await fetch('/api/chat/message', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ message: prompt }),
-      })
-      const data = await res.json()
-      if (data.success && data.reply) {
-        return
-      }
-    } catch {
-    } finally {
-      setSuggesting(false)
-    }
-  }
-
-  const totalItems = itinerary.reduce((sum, day) => {
-    let count = 0
-    if (day?.morning) count++
-    if (day?.afternoon) count++
-    if (day?.evening) count++
-    return sum + count
-  }, 0)
-
   const formatDay = (date) =>
-    date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+
+  const availableSuggestions = (type) => (type === 'restaurant' ? suggestions.restaurants : suggestions.attractions) || []
 
   return (
-    <div className='max-w-3xl mx-auto'>
-      <div className='flex items-center justify-between mb-6'>
-        <p className='text-white/50 text-sm'>
-          {nights} {nights > 1 ? translate('nights') : translate('night')} in <span className='text-[#D4A85F] font-medium'>{destination}</span>
+    <div className="mx-auto max-w-3xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-black/60 dark:text-white/60">
+          {nights} {nights > 1 ? translate('nights') : translate('night')} · source:{' '}
+          <span className="font-medium text-gold">verified places API</span>
         </p>
         <button
-          onClick={handleSuggest}
-          disabled={suggesting}
-          className='px-4 py-2 ghost-button text-xs uppercase tracking-[0.15em] disabled:opacity-40'
+          type="button"
+          onClick={onRefreshPlaces}
+          disabled={refreshingPlaces}
+          className="rounded-full border border-gold/30 px-4 py-2 text-xs uppercase tracking-[0.15em] text-gold disabled:opacity-40"
         >
-          {suggesting ? translate('thinking') : translate('suggestItinerary')}
+          {refreshingPlaces ? translate('thinking') : 'Refresh live places'}
         </button>
       </div>
 
-      <div className='space-y-3'>
-        {days.map((date, dayIndex) => {
-          const dayPlan = getDayPlan(dayIndex)
-          const isOpen = openDay === dayIndex
-          const filled = [dayPlan.morning, dayPlan.afternoon, dayPlan.evening].filter(Boolean).length
-
+      <div className="space-y-3">
+        {days.map((date, index) => {
+          const day = index + 1
+          const dayItems = byDay[day] || []
+          const isOpen = openDay === index
           return (
-            <div key={dayIndex} className='rounded-2xl border border-white/[0.06] bg-white/[0.02] overflow-hidden'>
+            <div key={day} className="overflow-hidden rounded-2xl border border-gold/15 bg-white/60 dark:bg-white/[0.02]">
               <button
-                onClick={() => setOpenDay(isOpen ? null : dayIndex)}
-                className='w-full flex items-center justify-between px-5 py-4 text-left transition-colors hover:bg-white/[0.03]'
+                type="button"
+                onClick={() => setOpenDay(isOpen ? null : index)}
+                aria-expanded={isOpen}
+                className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-gold/5"
               >
-                <div className='flex items-center gap-3'>
-                  <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-space font-bold ${isOpen ? 'bg-[#D4A85F] text-[#07111f]' : 'bg-white/[0.06] text-white/50'}`}>
-                    {dayIndex + 1}
-                  </div>
-                  <div>
-                    <p className='text-sm font-playfair font-bold text-white'>Day {dayIndex + 1}</p>
-                    <p className='text-xs text-white/40 font-space'>{formatDay(date)}</p>
-                  </div>
-                </div>
-                <div className='flex items-center gap-2'>
-                  <span className='text-xs text-white/30 font-space'>
-                    {filled}/{SLOTS.length}
+                <span className="flex items-center gap-3">
+                  <span className={`grid h-8 w-8 place-items-center rounded-full font-space text-xs font-bold ${isOpen ? 'bg-gold text-on-accent' : 'bg-black/5 dark:bg-white/10'}`}>
+                    {day}
                   </span>
-                  <svg className={`h-4 w-4 text-white/40 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
-                    <path strokeLinecap='round' strokeLinejoin='round' d='M19 9l-7 7-7-7' />
-                  </svg>
-                </div>
+                  <span>
+                    <span className="block font-playfair text-sm font-bold text-black dark:text-white">Day {day}</span>
+                    <span className="block text-xs text-black/40 dark:text-white/40">{formatDay(date)}</span>
+                  </span>
+                </span>
+                <span className="text-xs text-black/40 dark:text-white/40">{dayItems.length} stops</span>
               </button>
 
               <AnimatePresence>
                 {isOpen && (
-                  <motion.div
+                  <Motion.div
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className='overflow-hidden'
+                    transition={{ duration: 0.2 }}
+                    className="overflow-hidden"
                   >
-                    <div className='px-5 pb-5 space-y-3 border-t border-white/[0.06] pt-4'>
-                      {SLOTS.map((slot) => {
-                        const item = dayPlan[slot.key]
-                        return (
-                          <div key={slot.key} className='flex items-start gap-3'>
-                            <span className='text-base mt-1'>{slot.icon}</span>
-                            <div className='flex-1 min-w-0'>
-                              <p className='text-[10px] uppercase tracking-[0.15em] text-white/30 font-space mb-1.5'>{slot.label}</p>
-                              {item ? (
-                                <div className='flex items-center justify-between bg-white/[0.04] rounded-xl px-4 py-2.5 border border-white/[0.06] group'>
-                                  <div className='min-w-0'>
-                                    <p className='text-sm text-white/80 font-medium truncate'>{item.name}</p>
-                                    {item.desc && <p className='text-xs text-white/40 truncate'>{item.desc}</p>}
+                    <div className="space-y-3 border-t border-gold/15 px-5 py-4">
+                      {dayItems.length === 0 && (
+                        <p className="text-xs text-black/50 dark:text-white/50">
+                          No verified places for this day. Refresh live places or add one below.
+                        </p>
+                      )}
+
+                      {dayItems.map((item) => (
+                        <div key={item._id || `${item.day}-${item.title}`} className="rounded-xl border border-gold/15 bg-ivory/50 p-3 dark:bg-white/[0.03]">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[10px] uppercase tracking-widest text-gold">
+                                {item.time || '--:--'} · {SLOT_LABELS[item.slot] || item.type}
+                              </p>
+                              {editingId === item._id ? (
+                                <div className="mt-2 space-y-2">
+                                  <label className="block text-[10px] uppercase tracking-wider text-black/50 dark:text-white/50">
+                                    Place name
+                                    <input
+                                      value={draft.title}
+                                      onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                                      className="luxury-input mt-1 w-full"
+                                    />
+                                  </label>
+                                  <label className="block text-[10px] uppercase tracking-wider text-black/50 dark:text-white/50">
+                                    Notes
+                                    <input
+                                      value={draft.notes}
+                                      onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                                      className="luxury-input mt-1 w-full"
+                                    />
+                                  </label>
+                                  <div className="flex gap-2">
+                                    <button type="button" onClick={saveEdit} className="text-xs font-semibold text-gold">Save</button>
+                                    <button type="button" onClick={() => setEditingId(null)} className="text-xs text-black/50 dark:text-white/50">Cancel</button>
                                   </div>
-                                  <button
-                                    onClick={() => removeSlot(dayIndex, slot.key)}
-                                    className='shrink-0 ml-2 h-6 w-6 rounded-full bg-white/[0.06] flex items-center justify-center text-white/30 hover:text-red-400 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100'
-                                  >
-                                    <svg className='h-3 w-3' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
-                                      <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
-                                    </svg>
-                                  </button>
                                 </div>
                               ) : (
-                                <button
-                                  onClick={() => setAddingTo(addingTo === `${dayIndex}-${slot.key}` ? null : `${dayIndex}-${slot.key}`)}
-                                  className='w-full flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-white/[0.08] text-white/30 hover:text-white/60 hover:border-white/20 transition-all text-xs'
-                                >
-                                  <svg className='h-3.5 w-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
-                                    <path strokeLinecap='round' strokeLinejoin='round' d='M12 4v16m8-8H4' />
-                                  </svg>
-                                  {translate('addActivity')}
-                                </button>
-                              )}
-
-                              {addingTo === `${dayIndex}-${slot.key}` && destData && (
-                                <motion.div
-                                  initial={{ opacity: 0, y: -8 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  className='mt-2 rounded-xl bg-white/[0.04] border border-white/[0.06] p-3 space-y-1.5'
-                                >
-                                  <p className='text-[10px] uppercase tracking-[0.15em] text-white/30 font-space mb-2'>
-                                    {slot.key === 'evening' ? translate('restaurants') : translate('attractions')}
-                                  </p>
-                                  {(slot.key === 'evening' ? destData.restaurants : destData.attractions).map((item) => (
-                                    <button
-                                      key={item.name}
-                                      onClick={() => setSlot(dayIndex, slot.key, item)}
-                                      className='w-full text-left flex items-center justify-between px-3 py-2 rounded-lg hover:bg-white/[0.06] transition-colors'
-                                    >
-                                      <div>
-                                        <p className='text-sm text-white/70'>{item.name}</p>
-                                        <p className='text-[11px] text-white/40'>{item.desc}</p>
-                                      </div>
-                                      <svg className='h-4 w-4 text-white/20 shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={2}>
-                                        <path strokeLinecap='round' strokeLinejoin='round' d='M12 4v16m8-8H4' />
-                                      </svg>
-                                    </button>
-                                  ))}
-                                </motion.div>
+                                <>
+                                  <p className="truncate text-sm font-medium text-black dark:text-white">{item.title}</p>
+                                  {item.address && <p className="truncate text-xs text-black/50 dark:text-white/50">{item.address}</p>}
+                                  {item.notes && <p className="mt-1 text-xs italic text-black/60 dark:text-white/60">{item.notes}</p>}
+                                </>
                               )}
                             </div>
+                            <div className="flex shrink-0 gap-1">
+                              <button type="button" onClick={() => startEdit(item)} className="text-xs text-gold" aria-label={`Edit ${item.title}`}>Edit</button>
+                              <button type="button" onClick={() => onRemove(item)} className="text-xs text-red-500" aria-label={`Remove ${item.title}`}>Remove</button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      {['attraction', 'restaurant'].map((type) => {
+                        const key = `${day}-${type}`
+                        const options = availableSuggestions(type)
+                        return (
+                          <div key={key}>
+                            <button
+                              type="button"
+                              onClick={() => setAddingTo(addingTo === key ? null : key)}
+                              aria-expanded={addingTo === key}
+                              className="w-full rounded-xl border border-dashed border-gold/25 px-4 py-2 text-left text-xs text-black/50 transition-colors hover:border-gold dark:text-white/50"
+                            >
+                              + Add {type === 'restaurant' ? 'restaurant' : 'attraction'} from live places
+                            </button>
+                            {addingTo === key && (
+                              <div className="mt-2 max-h-48 space-y-1 overflow-y-auto rounded-xl bg-white p-2 dark:bg-black/20">
+                                {options.length === 0 && (
+                                  <p className="px-2 py-3 text-xs text-black/50 dark:text-white/50">
+                                    Place data is unavailable right now. Try refreshing later.
+                                  </p>
+                                )}
+                                {options.map((place) => (
+                                  <button
+                                    key={place.placeId || place.name}
+                                    type="button"
+                                    onClick={() => addItem(place, day, type)}
+                                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-gold/10"
+                                  >
+                                    <span className="truncate text-sm text-black/80 dark:text-white/80">{place.name}</span>
+                                    {place.rating > 0 && <span className="ml-2 shrink-0 text-xs text-gold">★ {place.rating}</span>}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         )
                       })}
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 )}
               </AnimatePresence>
             </div>
@@ -223,9 +240,9 @@ const ItineraryTimeline = ({ destination, checkIn, checkOut, itinerary, setItine
         })}
       </div>
 
-      {totalItems === 0 && (
-        <div className='mt-8 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-8 text-center'>
-          <p className='text-white/40 text-sm'>{translate('itineraryEmpty')}</p>
+      {items.length === 0 && (
+        <div className="mt-8 rounded-2xl border border-gold/15 bg-white/50 p-8 text-center text-sm text-black/50 dark:bg-white/[0.03] dark:text-white/50">
+          {translate('itineraryEmpty')}
         </div>
       )}
     </div>

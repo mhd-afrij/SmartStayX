@@ -1,159 +1,121 @@
 // chatController.js — Chat message handling and conversation management
-import Booking from "../models/Booking.js";
-import ChatLog from "../models/ChatLog.js";
-import SupportConversation from "../models/SupportConversation.js";
-import { OPENAI_BASE_URL } from "../configs/runtimeDefaults.js";
-import { BOOKING_STATUS } from "../constants/bookingStatuses.js";
+import Booking from '../models/Booking.js';
+import ChatLog from '../models/ChatLog.js';
+import SupportConversation from '../models/SupportConversation.js';
+import { BOOKING_STATUS } from '../constants/bookingStatuses.js';
+import { askConcierge, normalizeLocale } from '../services/aiService.js';
+import {
+  detectIntent,
+  buildRuleReply,
+  extractStayCriteria,
+  findAvailableStays,
+  findPublicHotels,
+  getCopy,
+} from '../services/conciergeService.js';
 
-// Chat intent detection and response generation — rule-based + LLM fallback.
-const detectIntent = (message = "") => {
-  const text = message.toLowerCase();
-  if (/\b(booking|reservation)\b[\s\S]{0,50}\b(status|confirm)\b|\bstatus\b[\s\S]{0,50}\b(booking|reservation)\b/.test(text)) return "booking_status";
-  if (/(cancel|refund|reschedule)/.test(text)) return "cancellation";
-  if (/(available|availability|vacant)/.test(text)) return "availability";
-  if (/(pay|payment|card|stripe)/.test(text)) return "payment";
-  if (/(service|housekeeping|maintenance|room service|support)/.test(text)) return "service_request";
-  return "general";
-};
-
-const callLlmFallback = async ({ userMessage, contextText }) => {
-  // LLM fallback for general intents — queries OpenAI-compatible API.
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return null;
-
-  const baseUrl = process.env.OPENAI_BASE_URL || OPENAI_BASE_URL;
-  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
-
-  try {
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        messages: [
-          {
-            role: "system",
-            content: "You are SmartStayX assistant — a full-stack hotel booking platform. Tech: React 19, Vite, Tailwind, Framer Motion (frontend); Node.js, Express, MongoDB/Mongoose, Redis/ioredis (backend); Clerk (auth), Stripe (payments), Cloudinary (media), OpenAI (AI), Google Places API. Features: hotel/room browsing & filtering, dynamic pricing (seasonal, weekend, length-of-stay, early-bird, last-minute, repeat-guest discounts), AI trip planner, recommendations, multi-currency (USD/EUR/GBP/AED/SGD/LKR), multi-language support, hotel owner dashboard, distributed booking locks. Keep responses short, practical, and booking-focused. Never invent booking IDs.",
-          },
-          { role: "system", content: `Context: ${contextText}` },
-          { role: "user", content: userMessage },
-        ],
-      }),
-    });
-
-    if (!response.ok) return null;
-    const data = await response.json();
-    return data?.choices?.[0]?.message?.content?.trim() || null;
-  } catch (error) {
-    return null;
-  }
-};
+export { detectIntent };
 
 const buildContext = async (userId) => {
-  // Gather upcoming and recent bookings to provide context-aware replies.
-  const upcoming = await Booking.find({
+  // Only booking counts are used for LLM context; guest names, emails and IDs never leave the server.
+  const upcomingCount = await Booking.countDocuments({
     user: userId,
     status: { $in: [BOOKING_STATUS.PENDING, BOOKING_STATUS.CONFIRMED] },
     checkOutDate: { $gte: new Date() },
-  })
-    .populate("room hotel")
-    .sort({ checkInDate: 1 })
-    .limit(3);
-
-  const latest = await Booking.find({ user: userId })
-    .populate("room hotel")
-    .sort({ createdAt: -1 })
-    .limit(5);
-
-  return { upcoming, latest };
+  });
+  const recentCount = await Booking.countDocuments({ user: userId });
+  return { upcomingCount, recentCount };
 };
 
-const getRuleReply = ({ intent, context }) => {
-  // Deterministic replies for booking intents — no LLM needed here.
-  const nextBooking = context.upcoming[0];
-
-  if (intent === "booking_status") {
-    if (!nextBooking) {
-      return "You do not have an upcoming booking yet. I can help you search available rooms and complete a booking.";
-    }
-    return `Your next booking is ${nextBooking.hotel?.name || "your hotel"} from ${new Date(nextBooking.checkInDate).toDateString()} to ${new Date(nextBooking.checkOutDate).toDateString()}. Current status: ${nextBooking.status}.`;
+const buildLlmContext = ({ context, stays, hotels }) => {
+  const parts = [`Upcoming bookings: ${context.upcomingCount}, Recent bookings: ${context.recentCount}`];
+  if (stays.length) {
+    parts.push(`Live available rooms: ${JSON.stringify(stays.map((s) => ({
+      hotelName: s.hotelName, city: s.city, roomType: s.roomType,
+      pricePerNight: s.pricePerNight, currency: s.currency,
+    })))}`);
   }
-
-  if (intent === "cancellation") {
-    return "You can cancel from My Bookings before check-in. Paid bookings require support review depending on policy.";
-  }
-
-  if (intent === "availability") {
-    return "To check live availability, open a room and select check-in and check-out dates. I can also guide you by city and budget.";
-  }
-
-  if (intent === "payment") {
-    return "SmartStayX supports pay-at-hotel and Stripe checkout. You can complete payment from the My Bookings page.";
-  }
-
-  if (intent === "service_request") {
-    return "You can request services like housekeeping, maintenance, and room service after booking confirmation. I can also connect you to live support now.";
-  }
-
-  return "I can help with booking status, availability, cancellations, payments, and live support. Tell me what you need.";
+  if (hotels.length) parts.push(`Hotels in this destination: ${JSON.stringify(hotels)}`);
+  return parts.join('\n');
 };
 
 export const sendChatMessage = async (req, res) => {
   try {
-    // Process user message: detect intent, build context, generate reply, persist.
     const userId = req.user?._id;
-    const { message, conversationId } = req.body;
+    const { message, conversationId, locale, city, checkInDate, checkOutDate } = req.body;
 
-    if (!message || !message.trim()) {
-      return res.json({ success: false, message: "message is required" });
+    if (!message || !String(message).trim()) {
+      return res.json({ success: false, message: 'message is required' });
     }
+    const cleanMessage = String(message).trim().slice(0, 1000);
+    const language = normalizeLocale(locale);
+    const intent = detectIntent(cleanMessage);
 
-    const intent = detectIntent(message);
+    // Instant rule path: no network, no database round-trip for the reply itself.
     const context = await buildContext(userId);
-    const contextText = `Upcoming bookings: ${context.upcoming.length}, Recent bookings: ${context.latest.length}`;
+    const parsed = extractStayCriteria(cleanMessage);
+    const criteria = {
+      city: String(city || parsed.city || '').slice(0, 80),
+      checkInDate: checkInDate || parsed.checkInDate,
+      checkOutDate: checkOutDate || parsed.checkOutDate,
+    };
+    const stays = intent === 'hotel_search' || intent === 'availability'
+      ? await findAvailableStays(criteria)
+      : [];
 
-    let reply = getRuleReply({ intent, context });
-    if (intent === "general") {
-      const llmReply = await callLlmFallback({ userMessage: message, contextText });
-      if (llmReply) reply = llmReply;
+    let reply = buildRuleReply({ intent, context, locale: language, stays });
+    let source = 'rule';
+
+    // Natural-language and non-English questions go through the server-side OpenAI proxy.
+    // The rule reply is already valid, so an unavailable AI never leaves the guest without an answer.
+    const needsLlm = intent === 'general' || language !== 'en' || (intent === 'hotel_search' && stays.length === 0);
+    if (needsLlm) {
+      const hotels = criteria.city ? await findPublicHotels(criteria.city) : [];
+      const llmReply = await askConcierge({
+        question: cleanMessage,
+        context: buildLlmContext({ context, stays, hotels }),
+        locale: language,
+      });
+      if (llmReply) {
+        reply = llmReply;
+        source = 'ai';
+      }
     }
 
     await ChatLog.create({
       user: userId,
-      message,
+      message: cleanMessage,
       reply,
       intent,
       metadata: {
         conversationId: conversationId || null,
-        upcomingCount: context.upcoming.length,
+        source,
+        locale: language,
       },
     });
 
-    if (typeof conversationId === 'string') {
+    if (typeof conversationId === 'string' && conversationId.length <= 120) {
       const update = {
         $push: {
-          messages: {
-            $each: [
-              { senderId: userId, senderRole: "guest", text: message, source: "bot" },
-              { senderId: "smartstayx-bot", senderRole: "bot", text: reply, source: "bot" },
-            ],
-          },
+          messages: { $each: [
+            { senderId: userId, senderRole: 'guest', text: cleanMessage, source: 'bot' },
+            { senderId: 'smartstayx-bot', senderRole: 'bot', text: reply, source: 'bot' },
+          ] },
         },
         $set: { lastMessageAt: new Date() },
       };
-      await SupportConversation.findByIdAndUpdate(conversationId, update);
+      // Ownership filter prevents writing into another guest's support conversation.
+      await SupportConversation.findOneAndUpdate({ _id: conversationId, guest: userId }, update);
     }
 
     res.json({
       success: true,
       intent,
       reply,
-      bookingAware: intent === "booking_status",
-      quickActions: ["Check my bookings", "Cancel policy", "Connect live support"],
+      source,
+      locale: language,
+      bookingAware: intent === 'booking_status',
+      quickActions: getCopy(language).quickActions || ['Check my bookings', 'Cancel policy', 'Connect live support'],
+      data: { stays, criteria },
     });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -162,12 +124,10 @@ export const sendChatMessage = async (req, res) => {
 
 export const getChatHistory = async (req, res) => {
   try {
-    // Return the 30 most-recent chat logs for the current user.
     const logs = await ChatLog.find({ user: req.user._id })
       .sort({ createdAt: -1 })
       .limit(30)
-      .select("message reply intent createdAt");
-
+      .select('message reply intent createdAt');
     res.json({ success: true, logs });
   } catch (error) {
     res.json({ success: false, message: error.message });

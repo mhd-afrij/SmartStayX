@@ -1,104 +1,50 @@
 import React from 'react';
 
+// StatusBadge — single status primitive; colours come from semantic status tokens.
+const CONFIG = {
+  pending:    { tone: 'warn',   text: 'Pending' },
+  confirmed:  { tone: 'ok',     text: 'Confirmed' },
+  checked_in: { tone: 'notice', text: 'Checked In' },
+  in_house:   { tone: 'notice', text: 'In House' },
+  checked_out:{ tone: 'gold',   text: 'Completed' },
+  completed:  { tone: 'ok',     text: 'Completed' },
+  expired:    { tone: 'gold',   text: 'Expired' },
+  assigned:   { tone: 'gold',   text: 'Assigned' },
+  visible:    { tone: 'ok',     text: 'Visible' },
+  hidden:     { tone: 'alert',  text: 'Hidden' },
+  cancelled:  { tone: 'alert',  text: 'Cancelled' },
+  paid:       { tone: 'ok',     text: 'Paid' },
+  unpaid:     { tone: 'alert',  text: 'Unpaid' },
+  dirty:      { tone: 'alert',  text: 'Dirty' },
+  cleaning:   { tone: 'warn',   text: 'Cleaning' },
+  inspected:  { tone: 'notice', text: 'Inspected' },
+  ready:      { tone: 'ok',     text: 'Ready' },
+  maintenance:{ tone: 'gold',   text: 'Maintenance' },
+};
+
+const TONES = {
+  ok:     'bg-ok/10 text-ok border-ok/30',
+  warn:   'bg-warn/10 text-warn border-warn/30',
+  alert:  'bg-alert/10 text-alert border-alert/30',
+  notice: 'bg-notice/10 text-notice border-notice/30',
+  gold:   'bg-gold/10 text-gold border-gold/30',
+};
+
+const SIZES = {
+  xs: 'text-[10px] px-2 py-0.5 gap-1',
+  sm: 'text-xs px-2.5 py-1 gap-1.5',
+  md: 'text-sm px-3.5 py-1.5 gap-2',
+};
+
 export const StatusBadge = ({ status = 'pending', label, size = 'sm', className = '' }) => {
-  const norm = String(status).toLowerCase().replace(/\s+/g, '_');
-
-  const configs = {
-    pending: {
-      bg: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30',
-      dot: 'bg-amber-500',
-      text: 'Pending',
-    },
-    confirmed: {
-      bg: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
-      dot: 'bg-emerald-500',
-      text: 'Confirmed',
-    },
-    checked_in: {
-      bg: 'bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/30',
-      dot: 'bg-blue-500',
-      text: 'Checked In',
-    },
-    in_house: {
-      bg: 'bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border-indigo-500/30',
-      dot: 'bg-indigo-500',
-      text: 'In House',
-    },
-    checked_out: {
-      bg: 'bg-stone-500/10 text-stone-800 dark:text-stone-300 border-stone-500/30',
-      dot: 'bg-stone-400',
-      text: 'Checked Out',
-    },
-    completed: {
-      bg: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
-      dot: 'bg-emerald-500',
-      text: 'Completed',
-    },
-    cancelled: {
-      bg: 'bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-500/30',
-      dot: 'bg-rose-500',
-      text: 'Cancelled',
-    },
-    expired: {
-      bg: 'bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/30',
-      dot: 'bg-gray-400',
-      text: 'Expired',
-    },
-    paid: {
-      bg: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
-      dot: 'bg-emerald-500',
-      text: 'Paid',
-    },
-    unpaid: {
-      bg: 'bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-500/30',
-      dot: 'bg-rose-500',
-      text: 'Unpaid',
-    },
-    // Housekeeping statuses
-    dirty: {
-      bg: 'bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-500/30',
-      dot: 'bg-rose-500',
-      text: 'Dirty',
-    },
-    cleaning: {
-      bg: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30',
-      dot: 'bg-amber-500 animate-pulse',
-      text: 'Cleaning',
-    },
-    inspected: {
-      bg: 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-300 border-cyan-500/30',
-      dot: 'bg-cyan-500',
-      text: 'Inspected',
-    },
-    ready: {
-      bg: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
-      dot: 'bg-emerald-500',
-      text: 'Ready',
-    },
-    maintenance: {
-      bg: 'bg-purple-500/10 text-purple-800 dark:text-purple-300 border-purple-500/30',
-      dot: 'bg-purple-500',
-      text: 'Maintenance',
-    },
-  };
-
-  const current = configs[norm] || {
-    bg: 'bg-stone-500/10 text-stone-800 dark:text-stone-300 border-stone-500/30',
-    dot: 'bg-stone-400',
-    text: status,
-  };
-
-  const sizeClasses = {
-    xs: 'text-[10px] px-2 py-0.5 gap-1',
-    sm: 'text-xs px-2.5 py-1 gap-1.5',
-    md: 'text-sm px-3.5 py-1.5 gap-2',
-  };
+  const key = String(status).toLowerCase().replace(/\s+/g, '_');
+  const current = CONFIG[key] || { tone: 'gold', text: status || 'Unknown' };
 
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-full border ${current.bg} ${sizeClasses[size] || sizeClasses.sm} ${className}`}
+      className={`inline-flex items-center rounded-full border font-medium ${TONES[current.tone]} ${SIZES[size] || SIZES.sm} ${className}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${current.dot}`} />
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full bg-current`} aria-hidden="true" />
       <span>{label || current.text}</span>
     </span>
   );

@@ -7,14 +7,14 @@
 /* Scroll state — White translucent background when page is scrolled */
 .navbar-shell--scrolled {
   background: rgba(255, 255, 255, 0.82);
-  color: #334155;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+  color: var(--palette-espresso);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--palette-black) 8%, transparent);
   border-bottom: 1px solid rgba(148, 163, 184, 0.15);
 }
 
 /* Top state — Dark gradient background when at page top */
 .navbar-shell--top {
-  background: linear-gradient(180deg, rgba(8,5,22,0.45), rgba(8,5,22,0.18));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--palette-black) 45%, transparent), color-mix(in srgb, var(--palette-black) 18%, transparent));
   color: #ffffff;
   border-bottom: 1px solid rgba(255,255,255,0.02);
 }
@@ -53,11 +53,11 @@
 
 /* Dark variant — Dark text for light backgrounds */
 .navbar-link--dark {
-  color: #334155;
+  color: var(--palette-espresso);
 }
 
 .navbar-link--dark .navbar-link__underline {
-  background: #334155;
+  background: var(--palette-espresso);
 }
 
 /* Pill button — Rounded button with hover lift effect */
@@ -110,8 +110,8 @@
 /* Light button — White fill with shadow */
 .navbar-button--light {
   background: #ffffff;
-  color: #111827;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  color: var(--palette-black);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--palette-black) 8%, transparent);
 }
 
 .navbar-shell { padding-top: 6px; padding-bottom: 6px; }
@@ -126,13 +126,13 @@
 
 /* Dark button — Near-black fill with shadow */
 .navbar-button--dark {
-  background: #111827;
+  background: var(--palette-black);
   color: #ffffff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--palette-black) 16%, transparent);
 }
 
 .navbar-button--dark:hover {
-  background: #0f172a;
+  background: var(--palette-black);
 }
 
 /* Select — Transparent bottom-bordered dropdown */
@@ -149,21 +149,21 @@
 }
 
 .navbar-select option {
-  color: #1f2937;
+  color: var(--palette-espresso);
 }
 
 /* Mobile panel — Off-canvas slide-in for mobile nav */
 .navbar-mobile-panel {
   background: rgba(255, 255, 255, 0.97);
-  color: #1f2937;
-  box-shadow: 0 18px 60px rgba(15, 23, 42, 0.18);
+  color: var(--palette-espresso);
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--palette-black) 18%, transparent);
 }
 
 /* Mobile nav link — Bold link style for mobile menu */
 .navbar-mobile-link {
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: #334155;
+  color: var(--palette-espresso);
 }
 
 /* Mobile input — Border-bottom input for mobile search */
@@ -188,18 +188,18 @@
 
 /* Dark variant — Filled dark action button */
 .navbar-mobile-action--dark {
-  background: #111827;
+  background: var(--palette-black);
   color: #ffffff;
 }
 
 .navbar-mobile-action--dark:hover {
-  background: #0f172a;
+  background: var(--palette-black);
 }
 
 /* Outline variant — Bordered outline action button */
 .navbar-mobile-action--outline {
   border: 1px solid #d1d5db;
-  color: #334155;
+  color: var(--palette-espresso);
 }
 
 .navbar-mobile-action--outline:hover {

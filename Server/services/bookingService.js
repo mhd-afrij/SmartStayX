@@ -1,12 +1,20 @@
 // bookingService.js — Business logic for pricing, availability, and booking operations
 import mongoose from 'mongoose';
+import { randomUUID } from 'node:crypto';
 import Booking from '../models/Booking.js';
 import Room from '../models/Room.js';
 import Hotel from '../models/Hotel.js';
 import Offer from '../models/Offer.js';
+import FinancialAuditLog from '../models/FinancialAuditLog.js';
 import { BOOKING_STATUS } from '../constants/bookingStatuses.js';
 import bookingConfig from '../configs/bookingConfig.js';
 import { acquireLock, releaseLock, extendLock } from '../utils/redisClient.js';
+import { isHoldExpired } from '../utils/bookingHold.js';
+import {
+  PAYMENT_OUTCOME, PAYMENT_STATE, canApplyPaymentState, isStalePaymentEvent,
+  normalizeCurrency, toMinorUnits,
+} from '../utils/paymentLedger.js';
+import { buildPricingBreakdown, sanitizeAddOns } from '../utils/domainModel.js';
 
 // -----------------------------------------------------------------------
 // Helpers — date normalization, availability check, pricing rules
@@ -262,7 +270,7 @@ const calculateBookingPricing = async ({ roomData, checkInDate, checkOutDate, gu
 // -----------------------------------------------------------------------
 
 // Creates a new booking with a distributed lock (Redis) and MongoDB transaction for atomicity
-const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, holdMinutes, offerId, guestDisplayName }) => {
+const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, holdMinutes, offerId, guestDisplayName, guestEmail, guestPhone, specialRequests, ratePlan, addOns, paymentMethod }) => {
   if (typeof room !== 'string' || !mongoose.Types.ObjectId.isValid(room)) {
     throw Object.assign(new Error('Invalid room id'), { status: 400 });
   }
@@ -315,7 +323,25 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
       dynamicPricePerNight: pricing.dynamicPricePerNight,
       priceMultiplier: pricing.priceMultiplier,
       guestDisplayName: guestDisplayName || 'Guest',
-      guestEmail: '',
+      guestEmail: String(guestEmail || '').slice(0, 200),
+      guestPhone: String(guestPhone || '').slice(0, 30),
+      specialRequests: String(specialRequests || '').slice(0, 500),
+      ratePlan: String(ratePlan || 'standard').slice(0, 60),
+      addOns: sanitizeAddOns(addOns),
+      assignedRoomNumber: String(roomData.roomNumber || ''),
+      cancellationPolicySnapshot: {
+        ...(roomData.hotel?.operationalSettings?.cancellation || {
+          freeCancellationHours: null,
+          penaltyPercent: null,
+        }),
+        capturedAt: now,
+      },
+      pricingBreakdown: buildPricingBreakdown({
+        pricing,
+        currency: roomData.hotel?.currency || bookingConfig.defaultCurrency,
+        capturedAt: now,
+      }),
+      paymentMethod: paymentMethod || 'Pay At Hotel',
       totalPrice: pricing.totalPrice,
       holdExpiresAt,
       idempotencyKey,
@@ -342,22 +368,140 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
   }
 };
 
-// Marks a booking as paid and transitions its status to confirmed
-const confirmPayment = async ({ bookingId, paymentIntentId }) => {
-  const booking = await Booking.findById(bookingId);
-  if (!booking) throw Object.assign(new Error('Booking not found'), { status: 404 });
+// -----------------------------------------------------------------------
+// Financial ledger — authoritative Stripe state, audit and out-of-order guards
+// -----------------------------------------------------------------------
 
-  booking.isPaid = true;
-  booking.status = BOOKING_STATUS.CONFIRMED;
-  if (paymentIntentId) booking.paymentIntentId = paymentIntentId;
-  await booking.save();
-
-  return booking;
+// Append-only audit write. A duplicate key means the same event was already audited.
+export const recordFinancialAudit = async ({ eventKey, action, outcome, booking, minorUnits, currency, paymentIntentId, stripeEventId, actor, reason = '' }) => {
+  try {
+    await FinancialAuditLog.create({
+      eventKey,
+      action,
+      outcome,
+      booking: booking?._id,
+      hotel: booking?.hotel,
+      user: booking?.user,
+      amount: booking?.totalPrice,
+      minorUnits,
+      currency: currency || normalizeCurrency(),
+      paymentIntentId,
+      stripeEventId,
+      actor,
+      reason,
+    });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+  }
 };
+
+// Applies one verified Stripe event to the booking. Returns { booking, applied, reason }.
+// Idempotent by event ID (WebhookLog), by state machine, and by conditional update.
+const applyPaymentEvent = async ({ context, actor = 'stripe' }) => {
+  const { outcome, bookingId, paymentIntentId, eventCreated, eventId, reason = '' } = context;
+  const booking = bookingId
+    ? await Booking.findById(bookingId)
+    : (paymentIntentId ? await Booking.findOne({ paymentIntentId }) : null);
+
+  const currency = normalizeCurrency(context.currency || undefined);
+  const minorUnits = context.amount != null && Number.isFinite(Number(context.amount))
+    ? Number(context.amount)
+    : undefined;
+  const audit = (auditOutcome, auditReason) => recordFinancialAudit({
+    eventKey: `${auditOutcome}:${eventId || randomUUID()}:${booking?._id || paymentIntentId || 'unknown'}`,
+    action: context.eventType || 'payment.reconcile',
+    outcome: auditOutcome,
+    booking,
+    minorUnits,
+    currency,
+    paymentIntentId,
+    stripeEventId: eventId,
+    actor,
+    reason: auditReason,
+  });
+
+  if (!booking) {
+    await audit('skipped', 'booking_not_found');
+    return { booking: null, applied: false, reason: 'booking_not_found' };
+  }
+
+  // Compare Stripe's captured amount with the price stored on the booking.
+  // Stripe amounts are already in minor units; never multiply them again.
+  const expectedMinorUnits = toMinorUnits(booking.totalPrice, currency);
+  if (outcome === PAYMENT_OUTCOME.SUCCEEDED && minorUnits != null && minorUnits !== expectedMinorUnits) {
+    await audit('amount_mismatch', `expected ${expectedMinorUnits}, received ${minorUnits}`);
+    return { booking, applied: false, reason: 'amount_mismatch' };
+  }
+
+  const eventAt = eventCreated ? new Date(Number(eventCreated) * 1000) : new Date();
+  const stale = isStalePaymentEvent(eventCreated, booking.paymentEventAt);
+  if (!canApplyPaymentState(booking.paymentState, outcome, stale)) {
+    const skipReason = stale ? 'stale_event' : 'terminal_state';
+    await audit('skipped', skipReason);
+    return { booking, applied: false, reason: skipReason };
+  }
+
+  // Re-check at payment time: the room may have been released after the hold lapsed.
+  const holdExpired = isHoldExpired(booking);
+  const bookingCancelled = [BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED].includes(booking.status);
+  const update = { paymentState: outcome, paymentEventAt: eventAt, paymentEventId: eventId || null };
+
+  if (outcome === PAYMENT_OUTCOME.SUCCEEDED) {
+    update.isPaid = true;
+    update.paymentMethod = 'Stripe';
+    if (paymentIntentId) update.paymentIntentId = paymentIntentId;
+    // Money received after hold expiry is recorded, but never reopens the hold.
+    if (!holdExpired && !bookingCancelled) update.status = BOOKING_STATUS.CONFIRMED;
+  } else if (outcome === PAYMENT_OUTCOME.FAILED) {
+    update.isPaid = false;
+    if (paymentIntentId) update.paymentIntentId = paymentIntentId;
+  } else if (outcome === PAYMENT_OUTCOME.PARTIALLY_REFUNDED) {
+    update.isPaid = true;
+    update.refundStatus = 'partially_refunded';
+  } else if (outcome === PAYMENT_OUTCOME.REFUNDED) {
+    update.isPaid = false;
+    update.refundStatus = 'refunded';
+    // A refund never reactivates a cancelled/expired stay.
+    if (!bookingCancelled) update.status = BOOKING_STATUS.CANCELLED;
+  }
+
+  const allowedStates = Object.values(PAYMENT_STATE).filter((state) => canApplyPaymentState(state, outcome));
+  // `null` also matches legacy bookings written before paymentState existed.
+  allowedStates.push(null);
+  const result = await Booking.updateOne(
+    {
+      _id: booking._id,
+      paymentState: { $in: allowedStates },
+      $or: [{ paymentEventAt: { $exists: false } }, { paymentEventAt: { $lte: eventAt } }],
+    },
+    { $set: update }
+  );
+
+  if (!result.matchedCount) {
+    await audit('skipped', 'concurrent_event');
+    return { booking, applied: false, reason: 'concurrent_event' };
+  }
+
+  const updated = await Booking.findById(booking._id);
+  await audit(outcome, [reason, holdExpired && outcome === PAYMENT_OUTCOME.SUCCEEDED ? 'paid_after_hold_expiry' : ''].filter(Boolean).join(';'));
+  return { booking: updated, applied: true, holdExpired, reason };
+};
+
+// Marks a booking as paid from a verified Stripe source (webhook or session retrieval).
+const confirmPayment = async ({ bookingId, paymentIntentId, amount, currency, eventCreated, eventId, actor = 'stripe' }) =>
+  applyPaymentEvent({
+    context: {
+      outcome: PAYMENT_OUTCOME.SUCCEEDED, bookingId, paymentIntentId,
+      amount, currency, eventCreated, eventId, eventType: 'payment.reconcile',
+    },
+    actor,
+  });
 
 export default {
   checkAvailability,
   calculateBookingPricing,
   createBooking,
+  applyPaymentEvent,
   confirmPayment,
+  recordFinancialAudit,
 };

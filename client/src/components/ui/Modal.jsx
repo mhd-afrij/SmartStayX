@@ -31,7 +31,7 @@ export const Modal = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
           {/* Backdrop */}
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
@@ -41,22 +41,25 @@ export const Modal = ({
 
           {/* Modal Panel */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 15 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative w-full ${maxWidth} bg-[#FFFFFF] dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden z-10 my-8 ${className}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title || 'Dialog'}
+            className={`relative w-full ${maxWidth} bg-panel dark:bg-ink border border-ivory dark:border-adaptive/10 rounded-3xl shadow-2xl overflow-hidden z-10 my-8 ${className}`}
           >
             {(title || subtitle) && (
-              <div className="p-6 pb-4 border-b border-black/5 dark:border-white/10 flex items-start justify-between gap-4">
+              <div className="p-6 pb-4 border-b border-black/5 dark:border-adaptive/10 flex items-start justify-between gap-4">
                 <div>
                   {title && (
-                    <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
+                    <h3 className="font-playfair text-2xl font-semibold text-black dark:text-adaptive">
                       {title}
                     </h3>
                   )}
                   {subtitle && (
-                    <p className="text-xs text-black/60 dark:text-white/60 mt-1">
+                    <p className="text-xs text-black/60 dark:text-adaptive/60 mt-1">
                       {subtitle}
                     </p>
                   )}
@@ -64,7 +67,8 @@ export const Modal = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-black/60 dark:text-white/60 transition-colors"
+                  aria-label="Close dialog"
+                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-adaptive/10 text-black/60 dark:text-adaptive/60 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -113,7 +117,7 @@ export const Drawer = ({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
@@ -125,17 +129,20 @@ export const Drawer = ({
             animate={slideVariants[position].animate}
             exit={slideVariants[position].exit}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative w-full ${width} h-full bg-[#FFFFFF] dark:bg-[#13241C] border-l border-[#E8DFD3] dark:border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden ${className}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title || 'Panel'}
+            className={`relative w-full ${width} h-full bg-panel dark:bg-ink border-l border-ivory dark:border-adaptive/10 shadow-2xl flex flex-col z-10 overflow-hidden ${className}`}
           >
-            <div className="p-5 border-b border-black/5 dark:border-white/10 flex items-center justify-between gap-4">
+            <div className="p-5 border-b border-black/5 dark:border-adaptive/10 flex items-center justify-between gap-4">
               <div>
                 {title && (
-                  <h3 className="font-playfair text-xl font-semibold text-black dark:text-white">
+                  <h3 className="font-playfair text-xl font-semibold text-black dark:text-adaptive">
                     {title}
                   </h3>
                 )}
                 {subtitle && (
-                  <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+                  <p className="text-xs text-black/60 dark:text-adaptive/60 mt-0.5">
                     {subtitle}
                   </p>
                 )}
@@ -143,7 +150,8 @@ export const Drawer = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-black/60 dark:text-white/60 transition-colors"
+                aria-label="Close panel"
+                className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-adaptive/10 text-black/60 dark:text-adaptive/60 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -160,7 +168,7 @@ export const Drawer = ({
 export const Skeleton = ({ className = '', rounded = 'rounded-xl' }) => {
   return (
     <div
-      className={`bg-black/10 dark:bg-white/10 animate-pulse ${rounded} ${className}`}
+      className={`bg-black/10 dark:bg-adaptive/10 animate-pulse ${rounded} ${className}`}
     />
   );
 };

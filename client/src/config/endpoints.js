@@ -28,6 +28,7 @@ const API_ENDPOINTS = {
     ownerUpdatePayment: "/api/bookings/owner/update-payment",
     ownerDelete: (bookingId) => `/api/bookings/owner/${bookingId}`,
     checkAvailability: "/api/bookings/check-availability",
+    calculatePrice: "/api/bookings/calculate-price",
     refundRequest: "/api/bookings/refund-request",
     handleRefund: "/api/bookings/handle-refund",
   },
@@ -73,6 +74,20 @@ const API_ENDPOINTS = {
   },
   destinations: {
     base: "/api/destinations",
+  },
+  operations: {
+    frontDesk: "/api/operations/front-desk",
+    guestSearch: "/api/operations/front-desk/guests",
+    walkIn: "/api/operations/front-desk/walk-in",
+    assignRoom: "/api/operations/front-desk/assign-room",
+    checkIn: "/api/operations/front-desk/check-in",
+    checkOut: "/api/operations/front-desk/check-out",
+    bookingStatus: (bookingId) => `/api/operations/front-desk/${bookingId}/status`,
+    housekeeping: "/api/operations/housekeeping",
+    housekeepingRoom: (roomId) => `/api/operations/housekeeping/${roomId}`,
+    pricing: "/api/operations/pricing",
+    reports: "/api/operations/reports",
+    analytics: "/api/operations/analytics",
   },
 };
 

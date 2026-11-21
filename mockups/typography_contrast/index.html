@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartStayX — The Azure Deluxe Suite · Contrast Fix</title>
+<style>
+  :root{
+    --bg:#0B1220;
+    --surface:#121C2E;
+    --surface-2:#18243A;
+    --text:#F7F1E6;
+    --muted:#C2CBD9;
+    --gold:#F5D08A;
+    --line:rgba(245,208,138,.35);
+    --line-soft:rgba(194,203,217,.14);
+    --cta-bg:#F5D08A;
+    --cta-text:#0B1220;
+    --serif:Georgia,'Iowan Old Style','Times New Roman',serif;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --chrome-gold:#F5D08A;
+    --chrome-text:#F7F1E6;
+    --chrome-muted:#C2CBD9;
+    --gold-strong:#F5D08A;
+  }
+
+  /* Demo state: the app's original, failing typography. */
+  body.low-contrast{
+    --text:#4A5468;
+    --muted:#4A5468;
+    --gold:rgba(245,208,138,.22);
+    --cta-bg:rgba(245,208,138,.12);
+    --cta-text:#4A5468;
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    color-scheme:dark;
+  }
+  svg{display:block}
+  a{color:inherit}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:30px;
+    max-width:1240px;
+    margin:0 auto;
+    padding:22px 28px;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .wordmark{
+    font-family:var(--serif);
+    font-size:23px;
+    letter-spacing:.01em;
+    color:var(--chrome-text);
+    text-decoration:none;
+    white-space:nowrap;
+  }
+  .wordmark span{color:var(--chrome-gold)}
+  .badge{
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--chrome-gold);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:5px 11px;
+    white-space:nowrap;
+  }
+  .nav{display:flex;gap:26px;margin-left:auto}
+  .nav a{
+    position:relative;
+    color:var(--chrome-muted);
+    text-decoration:none;
+    font-size:13px;
+    padding:4px 0;
+    transition:color .2s;
+  }
+  .nav a::after{
+    content:"";
+    position:absolute;left:0;right:0;bottom:0;
+    height:1px;background:var(--chrome-gold);
+    transform:scaleX(0);transform-origin:left;
+    transition:transform .25s ease;
+  }
+  .nav a:hover,.nav a:focus-visible{color:var(--chrome-gold)}
+  .nav a:hover::after,.nav a:focus-visible::after{transform:scaleX(1)}
+
+  /* ---------- Contrast demo bar ---------- */
+  .demo-bar{background:#0E1728;border-bottom:1px solid var(--line-soft)}
+  .demo-inner{
+    max-width:1240px;margin:0 auto;padding:12px 28px;
+    display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  }
+  .demo-info{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .demo-kicker{
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--chrome-gold);
+  }
+  .demo-desc{font-size:13px;color:var(--chrome-muted)}
+  .demo-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .status-chip{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;color:var(--chrome-muted);
+    border:1px solid var(--line-soft);border-radius:999px;padding:6px 12px;white-space:nowrap;
+  }
+  .status-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--chrome-gold);
+    box-shadow:0 0 0 3px rgba(245,208,138,.12);transition:background .2s,box-shadow .2s;
+  }
+  body.low-contrast .status-dot{background:#E08B7A;box-shadow:0 0 0 3px rgba(224,139,122,.14)}
+  .toggle{
+    display:inline-flex;align-items:center;gap:9px;
+    background:transparent;border:1px solid var(--line);border-radius:999px;
+    color:var(--chrome-gold);font:inherit;font-size:13px;padding:8px 16px;
+    cursor:pointer;transition:background .2s,border-color .2s,transform .2s;
+  }
+  .toggle:hover{background:rgba(245,208,138,.08);border-color:var(--chrome-gold)}
+  .toggle:active{transform:translateY(1px)}
+  .toggle svg{width:14px;height:14px;flex:none}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;isolation:isolate;overflow:hidden;
+    min-height:520px;display:flex;align-items:flex-end;
+  }
+  .hero-media{
+    position:absolute;inset:0;z-index:-2;
+    background-image:url('assets/hero-suite.jpg');
+    background-size:cover;background-position:center 45%;
+  }
+  .hero-scrim{
+    position:absolute;inset:0;z-index:-1;
+    background:
+      linear-gradient(90deg,rgba(11,18,32,.96) 0%,rgba(11,18,32,.78) 46%,rgba(11,18,32,.26) 100%),
+      linear-gradient(0deg,rgba(11,18,32,.92) 0%,rgba(11,18,32,.08) 62%);
+  }
+  .hero-inner{max-width:1240px;width:100%;margin:0 auto;padding:64px 28px 72px}
+  .eyebrow{
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--gold);margin:0 0 18px;
+  }
+  .hero-title{
+    font-family:var(--serif);font-weight:400;
+    font-size:clamp(36px,5vw,64px);line-height:1.06;letter-spacing:-.015em;
+    max-width:16ch;margin:0 0 20px;color:var(--text);
+  }
+  .hero-location{
+    display:flex;align-items:center;gap:9px;
+    color:var(--muted);font-size:15px;margin:0 0 22px;
+  }
+  .hero-location svg{width:15px;height:15px;color:var(--gold);flex:none}
+  .hero-meta{display:flex;align-items:center;gap:24px;margin:0 0 28px;flex-wrap:wrap}
+  .hero-price{font-size:15px;color:var(--muted)}
+  .hero-price strong{
+    font-family:var(--serif);font-size:27px;font-weight:400;color:var(--text);margin-right:4px;
+  }
+  .hero-rating{font-size:14px;color:var(--gold)}
+  .rating-count{color:var(--muted)}
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    font:inherit;font-size:14px;font-weight:600;letter-spacing:.01em;
+    padding:14px 22px;border-radius:4px;text-decoration:none;cursor:pointer;
+    transition:transform .2s,box-shadow .2s,background .2s,border-color .2s;
+  }
+  .btn svg{width:15px;height:15px}
+  .btn-primary{background:var(--cta-bg);color:var(--cta-text);border:1px solid var(--cta-bg)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(245,208,138,.18)}
+  .btn-quiet{background:rgba(11,18,32,.35);color:var(--gold);border:1px solid var(--line)}
+  .btn-quiet:hover{background:rgba(11,18,32,.6);border-color:var(--gold)}
+
+  /* ---------- Content ---------- */
+  .content-shell{max-width:1240px;margin:0 auto;padding:64px 28px 84px}
+  .content-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:64px;align-items:start;
+  }
+  .primary-column{min-width:0}
+  .section-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:20px;margin-bottom:20px;flex-wrap:wrap;
+  }
+  h2{
+    font-family:var(--serif);font-weight:400;
+    font-size:clamp(24px,2.4vw,28px);line-height:1.25;
+    color:var(--gold);margin:0;
+  }
+  .about p{max-width:66ch;color:var(--muted);margin:0 0 18px;font-size:16px}
+  .amenities{
+    list-style:none;padding:0;margin:34px 0 0;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;
+  }
+  .amenities li{display:flex;align-items:flex-start;gap:11px;color:var(--muted);font-size:15px}
+  .amenities svg{width:16px;height:16px;color:var(--gold);flex:none;margin-top:3px}
+
+  /* ---------- Reviews ---------- */
+  .reviews{margin-top:70px;padding-top:52px;border-top:1px solid var(--line-soft)}
+  .review-summary{font-size:13px;color:var(--muted)}
+  .review-card{
+    background:var(--surface);border:1px solid var(--line-soft);border-radius:6px;
+    padding:24px 26px;margin-bottom:16px;
+    transition:border-color .25s,transform .25s;
+  }
+  .review-card:hover{border-color:var(--line);transform:translateY(-2px)}
+  .review-top{
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px;
+  }
+  .review-name{font-family:var(--serif);font-size:19px;color:var(--text)}
+  .review-date{font-size:12px;color:var(--muted);letter-spacing:.02em}
+  .review-stars{color:var(--gold);font-size:13px;letter-spacing:2px;margin-bottom:10px}
+  .review-card p{margin:0;color:var(--muted);font-size:15px;max-width:64ch}
+
+  /* ---------- Booking card ---------- */
+  .booking-column{position:sticky;top:24px;min-width:0}
+  .booking-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:28px}
+  .booking-eyebrow{
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;
+  }
+  .booking-price{font-family:var(--serif);font-size:34px;color:var(--text);line-height:1.1;margin:0 0 4px}
+  .booking-price span{font-family:var(--sans);font-size:14px;color:var(--muted)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:26px 0 0}
+  .field{display:flex;flex-direction:column;gap:7px}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .field input,.field select{
+    width:100%;font:inherit;font-size:14px;color:var(--text);
+    background:var(--surface-2);border:1px solid var(--line-soft);
+    border-radius:4px;padding:11px 12px;min-height:44px;
+  }
+  .field input:focus,.field select:focus{
+    outline:2px solid var(--gold-strong);outline-offset:1px;border-color:var(--gold-strong);
+  }
+  .breakdown{margin:26px 0 0;border-top:1px solid var(--line-soft);padding-top:20px}
+  .breakdown-row{
+    display:flex;justify-content:space-between;gap:16px;
+    font-size:14px;color:var(--muted);margin-bottom:11px;
+  }
+  .breakdown-row.total{
+    border-top:1px solid var(--line-soft);margin:16px 0 0;padding-top:18px;
+    font-size:16px;color:var(--text);
+  }
+  .breakdown-row.total strong{font-family:var(--serif);font-size:24px;font-weight:400;color:var(--gold)}
+  .btn-block{width:100%;margin-top:24px}
+  .booking-note{
+    display:flex;gap:8px;align-items:flex-start;
+    font-size:12px;color:var(--muted);margin:16px 0 0;
+  }
+  .booking-note svg{width:14px;height:14px;color:var(--gold);flex:none;margin-top:2px}
+
+  /* ---------- Footer ---------- */
+  .footer{
+    border-top:1px solid var(--line-soft);padding:26px 28px;
+    text-align:center;font-size:12px;color:var(--muted);
+  }
+
+  /* ---------- Motion ---------- */
+  @keyframes rise{
+    from{opacity:0;transform:translateY(16px)}
+    to{opacity:1;transform:none}
+  }
+  .hero-inner > *{opacity:0;animation:rise .75s cubic-bezier(.22,1,.36,1) forwards}
+  .hero-inner > *:nth-child(1){animation-delay:.06s}
+  .hero-inner > *:nth-child(2){animation-delay:.14s}
+  .hero-inner > *:nth-child(3){animation-delay:.22s}
+  .hero-inner > *:nth-child(4){animation-delay:.30s}
+  .hero-inner > *:nth-child(5){animation-delay:.38s}
+  .about,.reviews,.booking-card{opacity:0;animation:rise .7s ease forwards}
+  .about{animation-delay:.2s}
+  .booking-card{animation-delay:.26s}
+  .reviews{animation-delay:.32s}
+
+  :focus-visible{outline:2px solid var(--gold-strong);outline-offset:3px}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:960px){
+    .content-grid{grid-template-columns:1fr;gap:48px}
+    .booking-column{position:static;max-width:520px}
+    .hero{min-height:480px}
+  }
+  @media (max-width:640px){
+    .topbar{gap:14px;padding:18px 20px;flex-wrap:wrap}
+    .nav{order:3;flex-basis:100%;margin-left:0;gap:20px;overflow-x:auto}
+    .demo-inner{padding:12px 20px}
+    .demo-desc{display:none}
+    .hero-inner{padding:48px 20px 56px}
+    .hero-title{font-size:36px;max-width:none}
+    .content-shell{padding:48px 20px 64px}
+    .amenities{grid-template-columns:1fr}
+    .fields{grid-template-columns:1fr}
+    .field.full{grid-column:auto}
+    .review-card{padding:20px}
+    .booking-card{padding:22px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important;opacity:1!important}
+  }
+</style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="wordmark" href="#top">SmartStay<span>X</span></a>
+    <span class="badge">Contrast fix</span>
+    <nav class="nav" aria-label="Primary">
+      <a href="#about">Rooms</a>
+      <a href="#about">Destinations</a>
+      <a href="#reviews">Journal</a>
+    </nav>
+  </header>
+
+  <div class="demo-bar">
+    <div class="demo-inner">
+      <div class="demo-info">
+        <span class="demo-kicker">Accessibility preview</span>
+        <span class="demo-desc">Toggle the app's original muted-text styling to compare it with the AA-compliant fix.</span>
+      </div>
+      <div class="demo-controls">
+        <span class="status-chip" id="statusChip" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">Body text 10.4:1 · AA pass</span>
+        </span>
+        <button class="toggle" id="contrastToggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="toggle-label">Show original (low contrast)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="roomTitle">
+      <div class="hero-media" aria-hidden="true"></div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <p class="eyebrow">Room details</p>
+        <h1 class="hero-title" id="roomTitle">The Azure Deluxe Suite</h1>
+        <p class="hero-location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          Amalfi Coast, Italy · Sea-view wing
+        </p>
+        <div class="hero-meta">
+          <span class="hero-price"><strong>€420</strong> / night</span>
+          <span class="hero-rating">★★★★★ 4.9 <span class="rating-count">· 128 reviews</span></span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#booking">
+            Reserve this suite
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-quiet" href="#reviews">Read guest reviews</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="content-shell">
+      <div class="content-grid">
+        <div class="primary-column">
+          <section class="about" id="about" aria-labelledby="aboutTitle">
+            <div class="section-head">
+              <h2 id="aboutTitle">About this room</h2>
+            </div>
+            <p>A quiet corner of the Amalfi Coast, the Azure Deluxe Suite pairs sun-washed stone with deep navy interiors and a private terrace that meets the horizon. Wake to the sound of water, then let the morning light move slowly across the room.</p>
+            <p>Every detail is considered: a handcrafted king bed dressed in crisp linen, a marble bath with a rainfall shower, and a sitting area made for long conversations. Breakfast is served on the terrace, and our concierge is always one message away.</p>
+            <ul class="amenities">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Private sea-view terrace</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Handcrafted king bed</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Marble rainfall bath</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Daily terrace breakfast</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>High-speed Wi-Fi</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Concierge &amp; airport transfer</li>
+            </ul>
+          </section>
+
+          <section class="reviews" id="reviews" aria-labelledby="reviewsTitle">
+            <div class="section-head">
+              <h2 id="reviewsTitle">Guest reviews</h2>
+              <span class="review-summary">4.9 / 5 · from 128 stays</span>
+            </div>
+
+            <article class="review-card">
+              <div class="review-top">
+                <span class="review-name">Elena M.</span>
+                <span class="review-date">Stayed 4 nights · May 2026</span>
+              </div>
+              <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>The light in the suite is extraordinary in the early morning. We had breakfast on the terrace every day and never wanted to leave. The bed was the most comfortable we've had on our travels.</p>
+            </article>
+
+            <article class="review-card">
+              <div class="review-top">
+                <span class="review-name">James R.</span>
+                <span class="review-date">Stayed 2 nights · April 2026</span>
+              </div>
+              <div class="review-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>Quiet, beautifully considered, and the view is exactly as promised. The concierge arranged a boat to Capri within an hour. Small touches made the whole stay feel effortless.</p>
+            </article>
+
+            <article class="review-card">
+              <div class="review-top">
+                <span class="review-name">Priya S.</span>
+                <span class="review-date">Stayed 6 nights · March 2026</span>
+              </div>
+              <div class="review-stars" aria-label="4 out of 5 stars">★★★★<span aria-hidden="true">☆</span></div>
+              <p>Gorgeous room and genuinely restful. The terrace chairs could be a little softer, but everything else — the linens, the breakfast, the location — was excellent.</p>
+            </article>
+          </section>
+        </div>
+
+        <aside class="booking-column" id="booking" aria-label="Booking summary">
+          <div class="booking-card">
+            <p class="booking-eyebrow">Your stay</p>
+            <p class="booking-price">€420 <span>/ night</span></p>
+
+            <div class="fields">
+              <div class="field">
+                <label for="checkin">Check-in</label>
+                <input type="date" id="checkin" value="2026-06-12">
+              </div>
+              <div class="field">
+                <label for="checkout">Check-out</label>
+                <input type="date" id="checkout" value="2026-06-15">
+              </div>
+              <div class="field full">
+                <label for="guests">Guests</label>
+                <select id="guests">
+                  <option>2 guests</option>
+                  <option>1 guest</option>
+                  <option>3 guests</option>
+                  <option>4 guests</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="breakdown">
+              <div class="breakdown-row"><span>€420 × 3 nights</span><span>€1,260</span></div>
+              <div class="breakdown-row"><span>Service fee</span><span>€85</span></div>
+              <div class="breakdown-row"><span>Taxes &amp; city levy</span><span>€72</span></div>
+              <div class="breakdown-row total"><span>Total</span><strong>€1,417</strong></div>
+            </div>
+
+            <a class="btn btn-primary btn-block" href="#booking">
+              Check availability
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <p class="booking-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+              Free cancellation until 48 hours before arrival.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">© 2026 SmartStayX · Calm by design, clear by default.</footer>
+
+  <script>
+    (function () {
+      var button = document.getElementById('contrastToggle');
+      var label = button.querySelector('.toggle-label');
+      var status = document.getElementById('statusText');
+      button.addEventListener('click', function () {
+        var showingOriginal = document.body.classList.toggle('low-contrast');
+        button.setAttribute('aria-pressed', String(showingOriginal));
+        label.textContent = showingOriginal ? 'Back to contrast fix' : 'Show original (low contrast)';
+        status.textContent = showingOriginal
+          ? 'Body text 2.2:1 · AA fail'
+          : 'Body text 10.4:1 · AA pass';
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿// TestimonialsManagement — Owner panel for managing guest testimonials and visibility
+// TestimonialsManagement — Owner panel for managing guest testimonials and visibility
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useAppContext } from "../../context/AppContext"
 import { toast } from "react-hot-toast"
@@ -101,45 +101,45 @@ const TestimonialsManagement = () => {
   return (
     <div className="space-y-6 pb-10">
       <div>
-        <h1 className="text-xl font-bold text-white tracking-tight">Testimonials</h1>
-        <p className="text-sm text-white/40 mt-1">Manage guest feedback visibility for your storefront.</p>
+        <h1 className="text-xl font-bold text-adaptive tracking-tight">Testimonials</h1>
+        <p className="text-sm text-adaptive/40 mt-1">Manage guest feedback visibility for your storefront.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-white/50">Total Testimonials</p>
-          <p className="mt-2 text-3xl font-bold text-white">{rows.length}</p>
+        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
+          <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">Total Testimonials</p>
+          <p className="mt-2 text-3xl font-bold text-adaptive">{rows.length}</p>
         </div>
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-white/50">Visible</p>
-          <p className="mt-2 text-3xl font-bold text-[#22C55E]">{visibleCount}</p>
+        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
+          <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">Visible</p>
+          <p className="mt-2 text-3xl font-bold text-ok">{visibleCount}</p>
         </div>
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-white/50">Hidden</p>
-          <p className="mt-2 text-3xl font-bold text-[#EF4444]">{rows.length - visibleCount}</p>
+        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
+          <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">Hidden</p>
+          <p className="mt-2 text-3xl font-bold text-alert">{rows.length - visibleCount}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden">
+      <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-white/[0.08]">
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Guest</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Location</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Rating</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Review</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Status</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Action</th>
+              <tr className="border-b border-adaptive/[0.08]">
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Guest</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Location</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Rating</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Review</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Status</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Action</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((item) => (
-                <tr key={item._id} className="border-t border-white/[0.04] hover:bg-white/[0.02] transition-colors align-top">
-                  <td className="py-3 px-4 text-white/80 font-medium">{item.name}</td>
-                  <td className="py-3 px-4 text-white/60">{item.address}</td>
-                  <td className="py-3 px-4 text-white/80">{item.rating}/5</td>
-                  <td className="py-3 px-4 text-white/60 max-w-md">{item.review}</td>
+                <tr key={item._id} className="border-t border-adaptive/[0.04] hover:bg-adaptive/[0.02] transition-colors align-top">
+                  <td className="py-3 px-4 text-adaptive/80 font-medium">{item.name}</td>
+                  <td className="py-3 px-4 text-adaptive/60">{item.address}</td>
+                  <td className="py-3 px-4 text-adaptive/80">{item.rating}/5</td>
+                  <td className="py-3 px-4 text-adaptive/60 max-w-md">{item.review}</td>
                   <td className="py-3 px-4">
                     <StatusBadge status={item.isVisible ? "visible" : "hidden"} />
                   </td>
@@ -147,13 +147,13 @@ const TestimonialsManagement = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => startEdit(item)}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-white/[0.06] text-white/50 hover:text-[#D4A85F] hover:border-[#D4A85F]/20 hover:bg-[#D4A85F]/10 transition-all"
+                        className="text-xs px-3 py-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/50 hover:text-gold hover:border-gold/20 hover:bg-gold/10 transition-all"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => toggleVisibility(item)}
-                        className="p-1.5 rounded-lg border border-white/[0.06] text-white/30 hover:text-[#F59E0B] hover:border-[#F59E0B]/20 hover:bg-[#F59E0B]/10 transition-all"
+                        className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-warn hover:border-warn/20 hover:bg-warn/10 transition-all"
                         title={item.isVisible ? "Hide" : "Show"}
                       >
                         {item.isVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -166,14 +166,14 @@ const TestimonialsManagement = () => {
           </table>
         </div>
 
-        {loading && <p className="text-sm text-white/40 p-4 border-t border-white/[0.06]">Loading testimonials...</p>}
+        {loading && <p className="text-sm text-adaptive/40 p-4 border-t border-adaptive/[0.06]">Loading testimonials...</p>}
 
         {editingId !== null && (
-          <div className="m-5 rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5">
-            <h4 className="text-sm font-semibold text-white mb-3">Edit Testimonial</h4>
+          <div className="m-5 rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
+            <h4 className="text-sm font-semibold text-adaptive mb-3">Edit Testimonial</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-white/60">Guest Name</label>
+                <label className="text-xs text-adaptive/60">Guest Name</label>
                 <input
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
@@ -181,7 +181,7 @@ const TestimonialsManagement = () => {
                 />
               </div>
               <div>
-                <label className="text-xs text-white/60">Location</label>
+                <label className="text-xs text-adaptive/60">Location</label>
                 <input
                   value={form.address}
                   onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
@@ -189,7 +189,7 @@ const TestimonialsManagement = () => {
                 />
               </div>
               <div>
-                <label className="text-xs text-white/60">Rating (1-5)</label>
+                <label className="text-xs text-adaptive/60">Rating (1-5)</label>
                 <input
                   type="number" min="1" max="5"
                   value={form.rating}
@@ -198,7 +198,7 @@ const TestimonialsManagement = () => {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="text-xs text-white/60">Review</label>
+                <label className="text-xs text-adaptive/60">Review</label>
                 <textarea
                   rows="4"
                   value={form.review}
@@ -210,13 +210,13 @@ const TestimonialsManagement = () => {
             <div className="mt-4 flex items-center gap-2">
               <button
                 onClick={saveEdit}
-                className="px-4 py-2 text-sm font-medium rounded-xl bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] hover:shadow-lg hover:shadow-[#D4A85F]/20 transition-all"
+                className="px-4 py-2 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all"
               >
                 Save Changes
               </button>
               <button
                 onClick={cancelEdit}
-                className="px-4 py-2 text-sm font-medium rounded-xl border border-white/[0.06] text-white/50 hover:text-white hover:bg-white/[0.06] transition-all"
+                className="px-4 py-2 text-sm font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/50 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all"
               >
                 Cancel
               </button>
