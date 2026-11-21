@@ -4,6 +4,14 @@ import { CLERK_API_BASE_URL, PLACEHOLDER_IMAGE_URL } from '../configs/runtimeDef
 import mongoose from 'mongoose'
 import bookingConfig from '../configs/bookingConfig.js'
 
+// Role guard for owner-only financial and property operations.
+export const requireHotelOwner = (req, res, next) => {
+  if (req.user?.role !== 'hotelOwner') {
+    return res.status(403).json({ success: false, message: 'Only hotel owners can perform this action' })
+  }
+  next()
+}
+
 // Auth middleware — resolves Clerk JWT to a local User document, creating or updating as needed.
 export const protect = async (req, res, next) => {
   try {

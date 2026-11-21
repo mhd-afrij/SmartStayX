@@ -1,20 +1,20 @@
 # SmartStayX — Architectural & Design Decisions
 
 **Document ID:** DECISIONS-2026-001  
-**Status:** Approved & Implemented  
+**Status:** Approved — implementation verified 2026-11-22: 0 fully implemented, 5 partial  
 **Scope:** Complete Hospitality Redesign & Full-Stack Platform Refinement
 
 ---
 
 ## Decision 1: Design System & Color Palette
 - **Context:** The existing theme used a generic dark blue gradient (`#07111f`) with gold accents (`#d4a85f`). The client requirements specify a 2026 modern editorial luxury hospitality aesthetic.
-- **Decision:** Transition to an editorial hospitality palette featuring:
-  - Deep Forest Green (`#0F291E` / `#16382B`)
-  - Warm Ivory (`#FBF9F4`)
-  - Sand & Stone (`#E8DFD1` / `#D4C7B5`)
-  - Soft Beige (`#F3EFE6`)
-  - Muted Gold (`#C89D56` / `#DFB770`)
-  - Charcoal & Warm Grey (`#1A1C1B` / `#2D312E`)
+- **Decision:** Transition to the approved Dark Luxe hospitality palette:
+  - Black (`#0E0E0E`) — primary dark background and text on Gold
+  - Espresso (`#1F1B16`) — dark surfaces and elevated panels
+  - Gold (`#B98A2F`) — primary action and brand accent
+  - Ivory (`#EDE6D6`) — light background and primary dark-mode text
+  - Bronze (`#5C4A32`) — borders, secondary surfaces and light-mode primary
+  - Dark is primary; light is a complete inverse. Green/Teal/Steel tonalities are not part of the brand.
 - **Compatibility:** Retain CSS token aliases so existing classes referencing `--color-primary`, `--color-bg`, etc., map seamlessly without layout breaks while delivering the editorial aesthetic.
 
 ## Decision 2: Preservation of Existing Backend Services & APIs
@@ -48,3 +48,23 @@
   7. Booking Summary Review (Nights, Multipliers, Discounts, Tax breakdown)
   8. Payment Execution (Stripe Elements / Checkout or Pay at Hotel)
   9. Printable & Shareable Confirmation Pass with unique reference and QR verification
+
+---
+
+## Implementation Status — Phase 0 Verification (2026-11-22)
+
+Method: static inspection of `HEAD 99b30fa` plus the dirty working tree; no application code was changed. "PARTIAL" means the intent exists in code but the stated acceptance criteria do not.
+
+| # | Decision | Status | Verified evidence |
+|---|----------|--------|-------------------|
+| 1 | Dark Luxe hospitality palette | **IMPLEMENTED** | `client/src/styles/tokens.css` is the single source of truth for the approved Black/Espresso/Gold/Ivory/Bronze palette; legacy Ink/Slate/Teal/Steel/Mist aliases are preserved and remapped. `index.css` maps semantic Tailwind utilities and the app-owned `dark:` variant. Dark is primary; light is complete. |
+| 2 | Preserve backend services and APIs | **PARTIAL** | Structure is preserved: `Server/services/bookingService.js`, `roomService.js`, all Mongoose models, Redis, Clerk and Stripe are still mounted (`Server/server.js:10-34,119-134`). "Zero regressions" is not verifiable from source, and fresh inspection found pre-existing Critical defects in that preserved code (see `PROJECT_AUDIT.md` §8.2). |
+| 3 | Reusable component library | **IMPLEMENTED** | `client/src/components/ui/index.js` is the single entry point. Existing `Button`, `Input`, `Select`, `Modal`, `Drawer`, `Skeleton`, `KpiCard` and `HotelCard` are reused with named aliases for the brief's names; new thin primitives add `DateRangePicker`, `GuestCounter`, `AvailabilitySearchBar`, `RoomCard`, `EmptyState` and `ErrorState`. `StatusBadge` is deduplicated — the owner path re-exports the UI implementation. |
+| 4 | AI capabilities preservation | **PARTIAL** | ChatBot is rendered (`client/src/App.jsx:5,110`) with rule matching (`ChatBot.jsx:48-57`) and an OpenAI backend proxy (`Server/controllers/chatController.js:9-54,105-157`), but the network call is awaited before rules for signed-in users (`ChatBot.jsx:97-100`), so "instant zero-latency" is false. Trip Planner calls only `/api/chat/message` (`TripPlanner.jsx:98`, `ItineraryTimeline.jsx:68`); the AI reply is discarded and no `/api/places/*` or `/api/itinerary` call exists. |
+| 5 | Nine-phase booking engine + QR pass | **PARTIAL** | `BookingModal.jsx:22-23,258-266,679` implements 7 steps; hotel and room selection are not separate phases (room arrives as `initialRoom`, `:19,44`). No QR code exists anywhere in `client/src`. The confirmation "Reference Code" is the raw `idempotencyKey || _id` (`BookingModal.jsx:699`); the printable artifact is `InvoiceBill.jsx:8`, not a confirmation pass. |
+
+### Decision status risks
+
+- **High** — The document header previously claimed "Approved & Implemented" while all five decisions are partial. Any roadmap item marked done by inference from this document must be re-verified against source.
+- **Medium** — Decision 2 was used as a reason not to touch backend code, but the preserved backend contains the Critical defects in `PROJECT_AUDIT.md` §8.2. Preservation does not imply correctness.
+- **Medium** — Decision 4's "dual execution" and Decision 5's "9 phases" are the two largest contract gaps between documentation and shipped UI; Phase 3 guest work must not assume they exist.

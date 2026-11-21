@@ -131,7 +131,7 @@ const Navbar = () => {
           <AnimatePresence>
             {langOpen && (
               <motion.div
-                initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.96 }}
                 transition={{ duration: 0.15 }}
@@ -163,7 +163,7 @@ const Navbar = () => {
           <AnimatePresence>
             {currencyOpen && (
               <motion.div
-                initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.96 }}
                 transition={{ duration: 0.15 }}
@@ -195,7 +195,7 @@ const Navbar = () => {
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={theme}
-              initial={{ opacity: 0, rotate: -30, scale: 0.7 }}
+              initial={false}
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
               exit={{ opacity: 0, rotate: 30, scale: 0.7 }}
               transition={{ duration: 0.2 }}
@@ -220,6 +220,12 @@ const Navbar = () => {
             <span className="hidden md:block text-xs text-[var(--color-muted)] mr-1">
               Hi, {user.firstName || user.primaryEmailAddress?.emailAddress?.split('@')[0] || 'Guest'}
             </span>
+            <button
+              onClick={() => navigate("/my-account")}
+              className="hidden md:block px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-gold)]/40 rounded-lg transition-all"
+            >
+              My Account
+            </button>
             <button
               onClick={() => navigate("/my-bookings")}
               className="hidden md:block px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-gold)]/40 rounded-lg transition-all"
@@ -267,7 +273,7 @@ const Navbar = () => {
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.2 }}
@@ -325,6 +331,12 @@ const Navbar = () => {
               <div className="flex gap-3 pt-2 border-t border-[var(--color-border)]">
                 {user ? (
                   <>
+                    <button
+                      onClick={() => { navigate("/my-account"); setIsMenuOpen(false); }}
+                      className="ghost-button flex-1 px-4 py-3 text-xs uppercase tracking-[0.18em]"
+                    >
+                      My Account
+                    </button>
                     <button
                       onClick={() => { navigate("/my-bookings"); setIsMenuOpen(false); }}
                       className="ghost-button flex-1 px-4 py-3 text-xs uppercase tracking-[0.18em]"

@@ -1,4 +1,8 @@
 // userController.js — User profile, search history, and preferences
+import Booking from "../models/Booking.js";
+import bookingConfig from "../configs/bookingConfig.js";
+import { BOOKING_STATUS } from "../constants/bookingStatuses.js";
+
 // Get authenticated user's role, profile, recent searches, and basic info
 export const getUserData = async (req, res) => {
   try {
@@ -68,6 +72,7 @@ export const upsertGuestProfile = async (req, res) => {
       preferredLanguage,
       preferredCurrency,
       preferences = {},
+      image,
     } = req.body || {};
 
     // Sanitize array fields: ensure array, trim strings, remove empty, limit to 12
@@ -94,14 +99,59 @@ export const upsertGuestProfile = async (req, res) => {
       },
     };
 
+    // Profile image is a URL; reject non-http schemes instead of storing arbitrary values.
+    if (image !== undefined) {
+      const value = String(image || "").trim();
+      try {
+        const url = new URL(value);
+        if (url.protocol === "http:" || url.protocol === "https:") user.image = value;
+      } catch {
+        // Keep the existing Clerk-provided image.
+      }
+    }
+
     await user.save();
 
     return res.json({
       success: true,
       message: "Guest profile updated",
       profile: user.profile,
+      user: { image: user.image },
     });
   } catch (error) {
     return res.json({ success: false, message: error.message });
+  }
+};
+
+// Returns only the loyalty benefits the pricing engine actually enforces.
+export const getGuestLoyalty = async (req, res) => {
+  try {
+    const userId = req.user?._id;
+    if (!userId) return res.status(401).json({ success: false, message: "Not authenticated" });
+
+    const qualifyingStatuses = [
+      BOOKING_STATUS.CONFIRMED,
+      BOOKING_STATUS.CHECKED_IN,
+      BOOKING_STATUS.CHECKED_OUT,
+    ];
+    const completedStays = await Booking.countDocuments({ user: userId, status: { $in: qualifyingStatuses } });
+    const repeatDiscount = bookingConfig.repeatGuestDiscount;
+
+    res.json({
+      success: true,
+      loyalty: {
+        completedStays,
+        repeatGuest: {
+          eligible: completedStays > 0,
+          discountPercent: Math.round(repeatDiscount * 100),
+        },
+        lengthOfStay: bookingConfig.lengthOfStayDiscounts.map((tier) => ({
+          minNights: tier.minNights,
+          discountPercent: Math.round(tier.discount * 100),
+        })),
+      },
+    });
+  } catch (error) {
+    res.json({ success: false, message: error.message });
   }
 };

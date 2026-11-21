@@ -9,9 +9,9 @@
 
 ### `Button`
 - **Variants:**
-  - `primary`: Editorial Forest Green (`#163B2C`) button with warm ivory text.
-  - `accent`: Brushed gold gradient (`#C49A47` to `#D8B369`) for reservations and featured actions.
-  - `secondary`: Soft sage background (`#E2ECE7`) with dark forest text.
+  - `primary`: Gold (`#B98A2F`) gradient with Black (`#0E0E0E`) text (6.2:1). In light mode the accent becomes Bronze (`#5C4A32`) with Ivory (`#EDE6D6`) text (6.8:1).
+  - `accent`: Same Gold treatment for reservations and featured actions.
+  - `secondary`: Bronze surface with theme-adaptive text.
   - `ghost`: Transparent with subtle border.
   - `danger`: Deep crimson (`#B3261E`) for cancellations and deletions.
   - `outline`: High-contrast border with hover fill.

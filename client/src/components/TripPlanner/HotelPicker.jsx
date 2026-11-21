@@ -38,7 +38,7 @@ const HotelPicker = ({ destination, selectedHotel, onSelect }) => {
   if (loading) {
     return (
       <div className='max-w-3xl mx-auto text-center py-8'>
-        <div className='h-6 w-6 rounded-full border-2 border-[#D4A85F]/30 border-t-[#D4A85F] animate-spin mx-auto mb-3' />
+        <div className='h-6 w-6 rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin mx-auto mb-3' />
         <p className='text-xs text-white/40 font-space'>{translate('findingHotels')}</p>
       </div>
     )
@@ -67,7 +67,7 @@ const HotelPicker = ({ destination, selectedHotel, onSelect }) => {
               onClick={() => onSelect(isSelected ? null : hotel)}
               className={`w-full text-left flex items-center gap-4 rounded-2xl border-2 p-4 transition-all duration-300 ${
                 isSelected
-                  ? 'border-[#D4A85F] bg-[#D4A85F]/5'
+                  ? 'border-gold bg-gold/5'
                   : 'border-white/[0.06] bg-white/[0.02] hover:border-white/15'
               }`}
             >
@@ -86,8 +86,8 @@ const HotelPicker = ({ destination, selectedHotel, onSelect }) => {
                 )}
               </div>
               {isSelected && (
-                <div className='h-6 w-6 rounded-full bg-[#D4A85F] flex items-center justify-center shrink-0'>
-                  <svg className='h-3.5 w-3.5 text-[#07111f]' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={3}>
+                <div className='h-6 w-6 rounded-full bg-gold flex items-center justify-center shrink-0'>
+                  <svg className='h-3.5 w-3.5 text-on-accent' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth={3}>
                     <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
                   </svg>
                 </div>

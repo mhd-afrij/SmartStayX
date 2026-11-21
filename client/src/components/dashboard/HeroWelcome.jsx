@@ -7,14 +7,14 @@ const HeroWelcome = ({ hotel, user }) => {
   const navigate = useNavigate();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="relative overflow-hidden rounded-2xl border border-white/[0.06] bg-gradient-to-br from-white/[0.06] via-white/[0.03] to-transparent backdrop-blur-xl"
+      className="relative overflow-hidden rounded-2xl border border-adaptive/[0.06] bg-gradient-to-br from-white/[0.06] via-white/[0.03] to-transparent backdrop-blur-xl"
     >
       {/* Decorative glow accents */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-[#D4A85F]/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#4F46E5]/8 rounded-full blur-3xl" />
+      <div className="absolute top-0 right-0 w-64 h-64 bg-gold/10 rounded-full blur-3xl" />
+      <div className="absolute bottom-0 left-0 w-48 h-48 bg-gold/8 rounded-full blur-3xl" />
 
       {/* Greeting and quick actions */}
       <div className="relative z-10 p-6 lg:p-8">
@@ -22,8 +22,8 @@ const HeroWelcome = ({ hotel, user }) => {
           {/* Welcome text */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#D4A85F]" />
-              <span className="text-xs font-medium text-[#D4A85F]/80 uppercase tracking-wider">
+              <Sparkles className="w-5 h-5 text-gold" />
+              <span className="text-xs font-medium text-gold/80 uppercase tracking-wider">
                 {new Date().getHours() < 12
                   ? "Good Morning"
                   : new Date().getHours() < 18
@@ -31,13 +31,13 @@ const HeroWelcome = ({ hotel, user }) => {
                   : "Good Evening"}
               </span>
             </div>
-            <h1 className="text-2xl lg:text-3xl font-bold text-white tracking-tight">
+            <h1 className="text-2xl lg:text-3xl font-bold text-adaptive tracking-tight">
               Welcome back,{" "}
-              <span className="bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] bg-clip-text text-transparent">
+              <span className="bg-gold bg-clip-text text-transparent">
                 {user?.username || user?.fullName || "Admin"}
               </span>
             </h1>
-            <p className="text-sm text-white/50 max-w-lg">
+            <p className="text-sm text-adaptive/50 max-w-lg">
               {hotel
                 ? `${hotel.name} is performing well today. Here's your overview.`
                 : "Here's what's happening with your properties today."}
@@ -46,14 +46,14 @@ const HeroWelcome = ({ hotel, user }) => {
 
           {/* Action buttons */}
           <div className="flex items-center gap-3">
-            <button className="group flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl border border-white/[0.06] text-white/60 hover:text-white hover:bg-white/[0.06] transition-all">
+            <button className="group flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/60 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all">
               <FileText className="w-4 h-4" />
               View Report
               <ArrowRight className="w-3 h-3 opacity-0 -ml-2 group-hover:opacity-100 group-hover:ml-0 transition-all" />
             </button>
             <button
               onClick={() => navigate("/rooms")}
-              className="group flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] hover:shadow-lg hover:shadow-[#D4A85F]/20 transition-all"
+              className="group flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all"
             >
               <PlusCircle className="w-4 h-4" />
               New Booking

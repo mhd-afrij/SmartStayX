@@ -30,7 +30,7 @@ const StarInput = ({ value, onChange }) => (
         className="p-0.5 transition-transform hover:scale-110"
       >
         <svg
-          className={`w-6 h-6 ${star <= value ? "text-[#F5D08A]" : "text-white/20"}`}
+          className={`w-6 h-6 ${star <= value ? "text-ivory" : "text-white/20"}`}
           fill="currentColor"
           viewBox="0 0 20 20"
         >
@@ -153,7 +153,7 @@ export default function ReviewSection({ roomId }) {
           {satisfactionBreakdown && totalReviews > 0 && (
             <div className="luxury-card-soft p-4 flex flex-wrap gap-4 text-xs">
               <span className="text-white/60">
-                Average: <span className="text-[#F5D08A] font-semibold">{averageRating.toFixed(1)}</span> / 5
+                Average: <span className="text-ivory font-semibold">{averageRating.toFixed(1)}</span> / 5
               </span>
               {SATISFACTION_OPTIONS.map((opt) => (
                 <span key={opt.value} className="text-white/40">
@@ -182,7 +182,7 @@ export default function ReviewSection({ roomId }) {
                         {[1, 2, 3, 4, 5].map((s) => (
                           <svg
                             key={s}
-                            className={`w-3 h-3 ${s <= review.rating ? "text-[#F5D08A]" : "text-white/20"}`}
+                            className={`w-3 h-3 ${s <= review.rating ? "text-ivory" : "text-white/20"}`}
                             fill="currentColor"
                             viewBox="0 0 20 20"
                           >
@@ -222,9 +222,9 @@ export default function ReviewSection({ roomId }) {
                 onChange={(e) => setForm((p) => ({ ...p, satisfaction: e.target.value }))}
                 className="luxury-select text-sm w-full"
               >
-                <option value="" className="bg-[#0d1728]">Select satisfaction level</option>
+                <option value="" className="bg-ink">Select satisfaction level</option>
                 {SATISFACTION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-[#0d1728]">{opt.label}</option>
+                  <option key={opt.value} value={opt.value} className="bg-ink">{opt.label}</option>
                 ))}
               </select>
             </div>

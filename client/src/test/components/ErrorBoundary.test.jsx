@@ -44,6 +44,6 @@ describe('ErrorBoundary', () => {
 
     const svg = document.querySelector('svg');
     expect(svg).toBeInTheDocument();
-    expect(svg).toHaveClass('text-[#D4A85F]');
+    expect(svg).toHaveClass('text-gold');
   });
 });

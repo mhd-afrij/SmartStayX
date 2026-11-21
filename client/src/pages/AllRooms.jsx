@@ -15,9 +15,9 @@ const Checkbox = ({ label, selected = false, onChange = () => {} }) => (
       type="checkbox"
       checked={selected}
       onChange={(e) => onChange(e.target.checked, label)}
-      className="h-4 w-4 rounded border-white/20 bg-white/5 text-[#D4A85F] focus:ring-[#D4A85F]/30 focus:ring-2 accent-[#D4A85F]"
+      className="h-4 w-4 rounded border-white/20 bg-white/5 text-gold focus:ring-gold/30 focus:ring-2 accent-[var(--color-primary)]"
     />
-    <span className={`text-sm font-medium select-none transition-colors ${selected ? 'text-white' : 'text-white/60 group-hover:text-white/80'}`}>{label}</span>
+    <span className={`text-sm font-medium select-none transition-colors ${selected ? 'text-adaptive' : 'text-adaptive/60 group-hover:text-adaptive/80'}`}>{label}</span>
   </label>
 );
 
@@ -59,7 +59,7 @@ const StarRating = ({ rating }) => {
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((s) => (
-        <svg key={s} className={`w-3.5 h-3.5 ${s <= stars ? 'text-[#F5D08A]' : 'text-white/20'}`} fill="currentColor" viewBox="0 0 20 20">
+        <svg key={s} className={`w-3.5 h-3.5 ${s <= stars ? 'text-adaptive' : 'text-adaptive/20'}`} fill="currentColor" viewBox="0 0 20 20">
           <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
         </svg>
       ))}
@@ -216,27 +216,27 @@ const AllRooms = () => {
   const filteredCount = allFiltered.length;
 
   return (
-    <div className="pt-20 min-h-screen bg-[#07111f]">
+    <div className="pt-20 min-h-screen bg-ink">
       <div className="max-w-[1300px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
           <div>
             <p className="luxury-kicker">Rooms</p>
-            <h1 className="text-3xl md:text-4xl font-playfair text-white mt-1">
+            <h1 className="text-3xl md:text-4xl font-playfair text-adaptive mt-1">
               {searchDestination
                 ? `Stays in ${searchDestination}`
                 : "Find your next stay"}
             </h1>
-            <p className="text-sm text-white/50 mt-1">
+            <p className="text-sm text-adaptive/50 mt-1">
               {pageLoading ? 'Loading rooms...' : `Showing ${Math.min(visibleCount, filteredCount)} of ${filteredCount} rooms`}
             </p>
             <AnimatePresence>
               {(searchCheckIn || searchCheckOut) && (
                 <motion.div
-                  initial={{ opacity: 0, y: -8 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  className="mt-4 flex flex-wrap gap-2 text-xs text-white/70"
+                  className="mt-4 flex flex-wrap gap-2 text-xs text-adaptive/70"
                 >
                   {searchCheckIn && (
                     <span className="luxury-card-soft px-3 py-2">
@@ -265,9 +265,9 @@ const AllRooms = () => {
               }}
               className="luxury-select text-sm min-w-[8rem]"
             >
-              <option value="" className="bg-[#0d1728]">All destinations</option>
+              <option value="" className="bg-ink">All destinations</option>
               {cities.map((city) => (
-                <option key={city} value={city} className="bg-[#0d1728]">{city}</option>
+                <option key={city} value={city} className="bg-ink">{city}</option>
               ))}
             </select>
 
@@ -276,9 +276,9 @@ const AllRooms = () => {
               onChange={(e) => handleSortChange(e.target.value)}
               className="luxury-select text-sm min-w-[10rem]"
             >
-              <option value="" className="bg-[#0d1728]">Sort: Recommended</option>
+              <option value="" className="bg-ink">Sort: Recommended</option>
               {sortOptions.map((option) => (
-                <option key={option} value={option} className="bg-[#0d1728]">{option}</option>
+                <option key={option} value={option} className="bg-ink">{option}</option>
               ))}
             </select>
             <button onClick={clearFilters} className="ghost-button px-4 py-2.5 text-sm">Reset</button>
@@ -299,7 +299,7 @@ const AllRooms = () => {
           <AnimatePresence>
             {openFilter && (
               <motion.aside
-                initial={{ opacity: 0, height: 0 }}
+                initial={false}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
                 className="lg:hidden col-span-full overflow-hidden"
@@ -337,10 +337,10 @@ const AllRooms = () => {
                   <button
                     key={filter}
                     onClick={() => removeFilter(filter)}
-                    className="luxury-card-soft flex items-center gap-2 px-3 py-1.5 text-xs text-white/70"
+                    className="luxury-card-soft flex items-center gap-2 px-3 py-1.5 text-xs text-adaptive/70"
                   >
                     {filter}
-                    <span className="text-white/40 hover:text-white transition-colors">✕</span>
+                    <span className="text-adaptive/40 hover:text-adaptive transition-colors">✕</span>
                   </button>
                 ))}
               </div>
@@ -356,8 +356,8 @@ const AllRooms = () => {
             {/* Empty state */}
             {!pageLoading && filteredRooms.length === 0 && (
               <div className="luxury-card p-10 text-center">
-                <h3 className="font-playfair text-xl text-white mb-2">No rooms found</h3>
-                <p className="text-white/50 mb-5">Try adjusting your filters or destination.</p>
+                <h3 className="font-playfair text-xl text-adaptive mb-2">No rooms found</h3>
+                <p className="text-adaptive/50 mb-5">Try adjusting your filters or destination.</p>
                 <button onClick={clearFilters} className="gold-button px-6 py-2.5 text-sm">Clear filters</button>
               </div>
             )}
@@ -369,7 +369,7 @@ const AllRooms = () => {
                   {filteredRooms.map((room, index) => (
                     <motion.article
                       key={room._id}
-                      initial={{ opacity: 0, y: 16 }}
+                      initial={false}
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.4, delay: index * 0.04 }}
@@ -396,7 +396,7 @@ const AllRooms = () => {
                           {formatPrice(room.pricePerNight)} / night
                         </div>
                         {(room.rating || room.stars) >= 4.5 && (
-                          <div className="absolute top-3 right-3 bg-[#D4A85F]/90 text-[#1b1d20] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.15em]">
+                          <div className="absolute top-3 right-3 bg-gold/90 text-espresso px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.15em]">
                             Featured
                           </div>
                         )}
@@ -407,7 +407,7 @@ const AllRooms = () => {
                           <Link
                             to={`/rooms/${room._id}`}
                             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                            className="font-playfair text-lg text-white hover:text-[#D4A85F] transition-colors"
+                            className="font-playfair text-lg text-white hover:text-gold transition-colors"
                           >
                             {room.hotel?.name || "Luxury Hotel"}
                           </Link>

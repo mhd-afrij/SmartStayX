@@ -24,12 +24,18 @@ import ServiceManagement from './hotelOwner/pages/ServiceManagement';
 import ReviewsManagement from './hotelOwner/pages/ReviewsManagement';
 import TestimonialsManagement from './hotelOwner/pages/TestimonialsManagement';
 import DestinationManagement from './hotelOwner/pages/DestinationManagement';
+import FrontDesk from './hotelOwner/pages/FrontDesk';
+import Housekeeping from './hotelOwner/pages/Housekeeping';
+import Pricing from './hotelOwner/pages/Pricing';
+import Reports from './hotelOwner/pages/Reports';
+import Analytics from './hotelOwner/pages/Analytics';
 import { Toaster } from 'react-hot-toast';
 import { useAppContext } from "./context/AppContext";
 import { motion } from 'framer-motion';
 
 const TripPlanner = lazy(() => import('./pages/TripPlanner'));
 const Blog = lazy(() => import('./pages/Blog'));
+const GuestHub = lazy(() => import('./pages/GuestHub'));
 
 // App — Root layout with navbar, routes, footer, chatbot, and scroll progress bar
 const App = () => {
@@ -57,7 +63,7 @@ const App = () => {
       {/* Scroll progress indicator */}
       <div className='fixed left-0 top-0 z-[70] h-1 w-full bg-white/5'>
         <motion.div
-          className='h-full bg-[linear-gradient(90deg,#D4A85F_0%,#F5D08A_52%,#FFF3D6_100%)]'
+          className='h-full bg-[linear-gradient(90deg,var(--color-secondary)_0%,var(--color-primary)_52%,var(--color-border-strong)_100%)]'
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
@@ -75,15 +81,20 @@ const App = () => {
           <Route path="/rooms" element={<AllRooms />} />
           <Route path='/rooms/:id' element={<RoomDetails />} />
           <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/my-account" element={
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
+              <GuestHub />
+            </Suspense>
+          } />
           <Route path="/about" element={<About />} />
           <Route path="/trip-planner" element={
-            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#07111f]"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[#D4A85F] border-t-transparent" /></div>}>
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
               <TripPlanner />
             </Suspense>
           } />
           <Route path="/experience" element={<Experience />} />
           <Route path="/blog" element={
-            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#07111f]"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[#D4A85F] border-t-transparent" /></div>}>
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
               <Blog />
             </Suspense>
           } />
@@ -101,6 +112,11 @@ const App = () => {
             <Route path='reviews' element={<ReviewsManagement />} />
             <Route path='testimonials' element={<TestimonialsManagement />} />
             <Route path='destinations' element={<DestinationManagement />} />
+            <Route path='front-desk' element={<FrontDesk />} />
+            <Route path='housekeeping' element={<Housekeeping />} />
+            <Route path='pricing' element={<Pricing />} />
+            <Route path='reports' element={<Reports />} />
+            <Route path='analytics' element={<Analytics />} />
           </Route>
         </Routes>
         </ErrorBoundary>

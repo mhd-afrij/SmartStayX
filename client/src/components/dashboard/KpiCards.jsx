@@ -114,29 +114,29 @@ const cards = [
     key: "bookings",
     icon: CalendarCheck,
     label: "Total Bookings",
-    color: "#4F46E5",
-    glow: "rgba(79,70,229,0.15)",
+    color: "var(--color-primary)",
+    glow: "var(--color-primary-subtle)",
   },
   {
     key: "revenue",
     icon: DollarSign,
     label: "Revenue",
-    color: "#22C55E",
-    glow: "rgba(34,197,94,0.15)",
+    color: "var(--color-success)",
+    glow: "var(--color-success-bg)",
   },
   {
     key: "occupancy",
     icon: Percent,
     label: "Occupancy",
-    color: "#F59E0B",
-    glow: "rgba(245,158,11,0.15)",
+    color: "var(--color-warning)",
+    glow: "var(--color-warning-bg)",
   },
   {
     key: "rating",
     icon: Star,
     label: "Guest Rating",
-    color: "#D4A85F",
-    glow: "rgba(212,168,95,0.15)",
+    color: "var(--color-primary)",
+    glow: "var(--color-primary-subtle)",
   },
 ];
 
@@ -197,7 +197,7 @@ const KpiCards = ({ data, currency }) => {
   return (
     <motion.div
       variants={containerVariants}
-      initial="hidden"
+      initial={false}
       animate="visible"
       className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
     >
@@ -207,7 +207,7 @@ const KpiCards = ({ data, currency }) => {
           <motion.div
             key={card.key}
             variants={cardVariants}
-            className="group relative rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden transition-all duration-300 hover:border-white/[0.12] hover:bg-white/[0.06]"
+            className="group relative rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden transition-all duration-300 hover:border-adaptive/[0.12] hover:bg-adaptive/[0.06]"
           >
             <div
               className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
@@ -218,7 +218,7 @@ const KpiCards = ({ data, currency }) => {
             <div className="relative z-10 p-5">
               <div className="flex items-start justify-between mb-4">
                 <div
-                  className="w-10 h-10 rounded-xl border border-white/[0.06] flex items-center justify-center"
+                  className="w-10 h-10 rounded-xl border border-adaptive/[0.06] flex items-center justify-center"
                   style={{
                     background: `linear-gradient(135deg, ${card.color}15, transparent)`,
                   }}
@@ -229,8 +229,8 @@ const KpiCards = ({ data, currency }) => {
                   <div
                     className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
                       metric.trend >= 0
-                        ? "text-[#22C55E] bg-[#22C55E]/10"
-                        : "text-[#EF4444] bg-[#EF4444]/10"
+                        ? "text-ok bg-ok/10"
+                        : "text-alert bg-alert/10"
                     }`}
                   >
                     {metric.trend >= 0 ? (
@@ -245,10 +245,10 @@ const KpiCards = ({ data, currency }) => {
 
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-xs font-medium text-white/40 uppercase tracking-wider mb-1">
+                  <p className="text-xs font-medium text-adaptive/40 uppercase tracking-wider mb-1">
                     {card.label}
                   </p>
-                  <p className="text-2xl font-bold text-white font-space tracking-tight">
+                  <p className="text-2xl font-bold text-adaptive font-space tracking-tight">
                     {metric.prefix || ""}
                     <AnimatedCounter
                       value={metric.value}
