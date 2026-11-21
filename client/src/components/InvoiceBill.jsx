@@ -20,14 +20,14 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
         />
         <style>{`
           :root {
-            --ink: #0f172a;
-            --muted: #64748b;
+            --ink: var(--palette-black);
+            --muted: var(--color-primary);
             --line: #dbe4f0;
-            --brandA: #0f766e;
+            --brandA: var(--color-primary);
             --brandB: #0ea5e9;
             --accent: #f59e0b;
             --accentSoft: rgba(245, 158, 11, 0.14);
-            --paper: #f8fbff;
+            --paper: #FFFFFF;
           }
           * { box-sizing: border-box; }
           body {
@@ -37,7 +37,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             background:
               radial-gradient(circle at top left, rgba(14,165,233,0.16), transparent 28%),
               radial-gradient(circle at bottom right, rgba(15,118,110,0.12), transparent 24%),
-              linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+              linear-gradient(180deg, #FFFFFF 0%, #ffffff 100%);
           }
           .page {
             max-width: 1120px;
@@ -50,7 +50,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             border-radius: 28px;
             border: 1px solid rgba(219, 228, 240, 0.95);
             background: rgba(255, 255, 255, 0.96);
-            box-shadow: 0 28px 70px rgba(15, 23, 42, 0.1);
+            box-shadow: 0 28px 70px color-mix(in srgb, var(--palette-black) 10%, transparent);
           }
           .invoiceShell::before {
             content: "";
@@ -83,7 +83,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             background: rgba(255, 255, 255, 0.95);
             padding: 12px;
             object-fit: contain;
-            box-shadow: 0 18px 34px rgba(15, 23, 42, 0.22);
+            box-shadow: 0 18px 34px color-mix(in srgb, var(--palette-black) 22%, transparent);
           }
           .eyebrow {
             display: inline-flex;
@@ -159,7 +159,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             border: 1px solid var(--line);
             border-radius: 22px;
             background: rgba(255,255,255,0.985);
-            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+            box-shadow: 0 10px 28px color-mix(in srgb, var(--palette-black) 5%, transparent);
           }
           .panelPad { padding: 18px; }
           .sectionLabel {
@@ -190,7 +190,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
           .chip {
             border-radius: 18px;
             border: 1px solid rgba(148, 163, 184, 0.18);
-            background: linear-gradient(180deg, #f8fbff, #ffffff);
+            background: linear-gradient(180deg, #FFFFFF, #ffffff);
             padding: 12px 14px;
           }
           .chipLabel {
@@ -219,7 +219,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             color: var(--muted);
             background:
               radial-gradient(circle at top left, rgba(14,165,233,0.14), transparent 30%),
-              linear-gradient(180deg, #f8fbff, #ffffff);
+              linear-gradient(180deg, #FFFFFF, #ffffff);
           }
           .mediaCaption {
             padding: 14px 16px 16px;
@@ -239,7 +239,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             padding: 7px 10px;
             border-radius: 999px;
             background: rgba(15, 118, 110, 0.08);
-            color: #0f766e;
+            color: var(--color-primary);
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 0.08em;
@@ -249,7 +249,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #0f766e;
+            background: var(--color-primary);
             box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.12);
           }
           .breakdown {
@@ -275,7 +275,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
           }
-          .negative { color: #0f766e; }
+          .negative { color: var(--color-primary); }
           .footer {
             display: flex;
             justify-content: space-between;
@@ -312,7 +312,7 @@ const InvoiceBill = ({ booking, pricing, invoiceNumber, logoPng, roomCover, book
             border-radius: 16px;
             object-fit: cover;
             border: 2px solid rgba(255,255,255,0.4);
-            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.18);
+            box-shadow: 0 16px 32px color-mix(in srgb, var(--palette-black) 18%, transparent);
             margin-top: 12px;
           }
           @media print {

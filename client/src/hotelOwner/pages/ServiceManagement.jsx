@@ -123,56 +123,56 @@ const ServiceManagement = () => {
   ]
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 pb-10">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6 pb-10">
       <div>
-        <h1 className="text-xl font-bold text-white tracking-tight">Service Requests</h1>
-        <p className="text-sm text-white/40 mt-1">View, filter, and manage all guest service requests across your properties.</p>
+        <h1 className="text-xl font-bold text-adaptive tracking-tight">Service Requests</h1>
+        <p className="text-sm text-adaptive/40 mt-1">View, filter, and manage all guest service requests across your properties.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-5">
         {statCards.map((s) => (
           <div key={s.label} className={`luxury-card p-4 bg-gradient-to-br ${s.color}`}>
-            <p className="text-xs uppercase tracking-[0.15em] text-white/50">{s.label}</p>
+            <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">{s.label}</p>
             <p className={`mt-2 text-2xl font-bold ${s.textColor}`}>{s.value}</p>
           </div>
         ))}
       </div>
 
       <div className="luxury-card overflow-hidden">
-        <div className="p-4 border-b border-white/8 flex flex-wrap items-center gap-3">
+        <div className="p-4 border-b border-adaptive/8 flex flex-wrap items-center gap-3">
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
             className="luxury-select text-sm min-w-[8rem]"
           >
-            <option value="all" className="bg-[#0d1728]">All Types</option>
-            {SERVICE_TYPES.map((t) => <option key={t} value={t} className="bg-[#0d1728]">{t}</option>)}
+            <option value="all" className="bg-ink">All Types</option>
+            {SERVICE_TYPES.map((t) => <option key={t} value={t} className="bg-ink">{t}</option>)}
           </select>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="luxury-select text-sm min-w-[8rem]"
           >
-            <option value="all" className="bg-[#0d1728]">All Statuses</option>
+            <option value="all" className="bg-ink">All Statuses</option>
             {STATUS_OPTIONS.map((t) => (
-              <option key={t} value={t} className="bg-[#0d1728]">
+              <option key={t} value={t} className="bg-ink">
                 {t.charAt(0).toUpperCase() + t.slice(1)}
               </option>
             ))}
           </select>
-          <span className="text-xs text-white/40 ml-auto">{filtered.length} request{filtered.length !== 1 ? "s" : ""}</span>
+          <span className="text-xs text-adaptive/40 ml-auto">{filtered.length} request{filtered.length !== 1 ? "s" : ""}</span>
         </div>
 
         {loading ? (
           <div className="p-8 text-center">
-            <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-[#D4A85F] border-t-transparent" />
-            <p className="mt-3 text-sm text-white/40">Loading requests...</p>
+            <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-gold border-t-transparent" />
+            <p className="mt-3 text-sm text-adaptive/40">Loading requests...</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px] text-sm">
               <thead>
-                <tr className="border-b border-white/8 text-white/50 text-xs uppercase tracking-[0.15em]">
+                <tr className="border-b border-adaptive/8 text-adaptive/50 text-xs uppercase tracking-[0.15em]">
                   <th className="py-4 px-5 text-left font-medium">Type</th>
                   <th className="py-4 px-5 text-left font-medium">Details</th>
                   <th className="py-4 px-5 text-left font-medium">Room</th>
@@ -184,18 +184,18 @@ const ServiceManagement = () => {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {filtered.map((r) => (
-                  <tr key={r._id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={r._id} className="hover:bg-adaptive/[0.02] transition-colors">
                     <td className="py-4 px-5">
-                      <span className="font-medium text-white">{r.serviceType}</span>
+                      <span className="font-medium text-adaptive">{r.serviceType}</span>
                     </td>
                     <td className="py-4 px-5 max-w-[200px]">
-                      <span className="text-white/60 truncate block">{r.requestDetails || "-"}</span>
+                      <span className="text-adaptive/60 truncate block">{r.requestDetails || "-"}</span>
                     </td>
-                    <td className="py-4 px-5 text-white/70">{r.room?.roomType || "N/A"}</td>
+                    <td className="py-4 px-5 text-adaptive/70">{r.room?.roomType || "N/A"}</td>
                     <td className="py-4 px-5">
-                      <span className="text-white/70">{r.staffAssigned?.name || "Unassigned"}</span>
+                      <span className="text-adaptive/70">{r.staffAssigned?.name || "Unassigned"}</span>
                     </td>
-                    <td className="py-4 px-5 text-xs text-white/40">{formatDate(r.createdAt)}</td>
+                    <td className="py-4 px-5 text-xs text-adaptive/40">{formatDate(r.createdAt)}</td>
                     <td className="py-4 px-5">
                       <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${statusBadge(r.status)}`}>
                         {r.status}
@@ -208,7 +208,7 @@ const ServiceManagement = () => {
                             <button
                               onClick={() => handleUpdateStatus(r._id, "completed")}
                               disabled={processingId === r._id}
-                              className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-emerald-400 transition-colors disabled:opacity-40"
+                              className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-emerald-400 transition-colors disabled:opacity-40"
                               title="Mark completed"
                             >
                               <CheckCircle className="w-4 h-4" />
@@ -216,7 +216,7 @@ const ServiceManagement = () => {
                             <button
                               onClick={() => handleUpdateStatus(r._id, "cancelled")}
                               disabled={processingId === r._id}
-                              className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-rose-400 transition-colors disabled:opacity-40"
+                              className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-rose-400 transition-colors disabled:opacity-40"
                               title="Cancel"
                             >
                               <XCircle className="w-4 h-4" />
@@ -227,7 +227,7 @@ const ServiceManagement = () => {
                           <button
                             onClick={() => handleUpdateStatus(r._id, "cancelled")}
                             disabled={processingId === r._id}
-                            className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-rose-400 transition-colors disabled:opacity-40"
+                            className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-rose-400 transition-colors disabled:opacity-40"
                             title="Cancel"
                           >
                             <XCircle className="w-4 h-4" />
@@ -250,8 +250,8 @@ const ServiceManagement = () => {
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={7} className="py-16 text-center">
-                      <ConciergeBell className="w-10 h-10 mx-auto text-white/20 mb-3" />
-                      <p className="text-white/40">No service requests found.</p>
+                      <ConciergeBell className="w-10 h-10 mx-auto text-adaptive/20 mb-3" />
+                      <p className="text-adaptive/40">No service requests found.</p>
                     </td>
                   </tr>
                 )}

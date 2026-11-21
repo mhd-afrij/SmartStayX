@@ -170,20 +170,20 @@ const DestinationManagement = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       className="space-y-6 pb-10"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Destination Management</h1>
-          <p className="text-sm text-white/40 mt-1">
+          <h1 className="text-xl font-bold text-adaptive tracking-tight">Destination Management</h1>
+          <p className="text-sm text-adaptive/40 mt-1">
             Create and manage travel destinations featured on your platform.
           </p>
         </div>
         <button
           onClick={startCreate}
-          className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] hover:shadow-lg hover:shadow-[#D4A85F]/20 transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all"
         >
           <Plus className="w-4 h-4" />
           Add Destination
@@ -191,15 +191,15 @@ const DestinationManagement = () => {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-adaptive">
               {editingId ? "Edit Destination" : "New Destination"}
             </h3>
             <button
               type="button"
               onClick={resetForm}
-              className="p-1.5 rounded-lg border border-white/[0.06] text-white/30 hover:text-white/60 transition-all"
+              className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-adaptive/60 transition-all"
             >
               <X className="w-4 h-4" />
             </button>
@@ -208,10 +208,10 @@ const DestinationManagement = () => {
           <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-white/60 mb-1.5">Destination Image</p>
+                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Destination Image</p>
                 <label
                   htmlFor="dest-image"
-                  className="block border border-dashed border-white/[0.08] rounded-xl p-2 cursor-pointer hover:bg-white/[0.04] transition"
+                  className="block border border-dashed border-adaptive/[0.08] rounded-xl p-2 cursor-pointer hover:bg-adaptive/[0.04] transition"
                 >
                   <img
                     src={preview || "https://placehold.co/400x300?text=No+Image"}
@@ -232,50 +232,50 @@ const DestinationManagement = () => {
             <div className="space-y-4">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-white/60 mb-1.5">Destination Name</p>
+                  <p className="text-sm font-medium text-adaptive/60 mb-1.5">Destination Name</p>
                   <input
                     type="text"
                     value={form.name}
                     onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
                     required
                   />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-white/60 mb-1.5">Country</p>
+                  <p className="text-sm font-medium text-adaptive/60 mb-1.5">Country</p>
                   <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30" />
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30" />
                     <input
                       type="text"
                       value={form.country}
                       onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
-                      className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+                      className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
                       placeholder="e.g. Maldives"
                     />
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-white/60 mb-1.5">Hotel Count</p>
+                  <p className="text-sm font-medium text-adaptive/60 mb-1.5">Hotel Count</p>
                   <div className="relative">
-                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30" />
+                    <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30" />
                     <input
                       type="text"
                       value={form.hotelCount}
                       onChange={(e) => setForm((prev) => ({ ...prev, hotelCount: e.target.value }))}
-                      className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+                      className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
                       placeholder="e.g. 32 resorts"
                     />
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-white/60 mb-1.5">Temperature</p>
+                  <p className="text-sm font-medium text-adaptive/60 mb-1.5">Temperature</p>
                   <div className="relative">
-                    <Thermometer className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30" />
+                    <Thermometer className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30" />
                     <input
                       type="text"
                       value={form.temperature}
                       onChange={(e) => setForm((prev) => ({ ...prev, temperature: e.target.value }))}
-                      className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+                      className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
                       placeholder="e.g. 29°C"
                     />
                   </div>
@@ -283,11 +283,11 @@ const DestinationManagement = () => {
               </div>
 
               <div>
-                <p className="text-sm font-medium text-white/60 mb-1.5">Description</p>
+                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Description</p>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors h-24 resize-none"
+                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors h-24 resize-none"
                   placeholder="Describe the destination..."
                 />
               </div>
@@ -297,24 +297,24 @@ const DestinationManagement = () => {
                   type="checkbox"
                   checked={form.featured}
                   onChange={(e) => setForm((prev) => ({ ...prev, featured: e.target.checked }))}
-                  className="w-4 h-4 rounded border-white/[0.06] bg-white/[0.04] text-[#D4A85F] focus:ring-[#D4A85F]/30"
+                  className="w-4 h-4 rounded border-adaptive/[0.06] bg-adaptive/[0.04] text-gold focus:ring-gold/30"
                 />
-                <Star className="w-3.5 h-3.5 text-[#D4A85F]" />
-                <span className="text-sm text-white/60">Featured destination</span>
+                <Star className="w-3.5 h-3.5 text-gold" />
+                <span className="text-sm text-adaptive/60">Featured destination</span>
               </label>
 
               <div className="flex items-center gap-2 pt-2">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] hover:shadow-lg hover:shadow-[#D4A85F]/20 transition-all disabled:opacity-50"
+                  className="px-5 py-2.5 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all disabled:opacity-50"
                 >
                   {saving ? "Saving..." : editingId ? "Update Destination" : "Create Destination"}
                 </button>
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="px-4 py-2.5 text-sm font-medium rounded-xl border border-white/[0.06] text-white/50 hover:text-white hover:bg-white/[0.06] transition-all"
+                  className="px-4 py-2.5 text-sm font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/50 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all"
                 >
                   Cancel
                 </button>
@@ -324,24 +324,24 @@ const DestinationManagement = () => {
         </form>
       )}
 
-      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden">
+      <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-white/[0.08]">
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Image</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Name</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Country</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Details</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Featured</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-white/50 uppercase tracking-[0.15em]">Actions</th>
+              <tr className="border-b border-adaptive/[0.08]">
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Image</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Name</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Country</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Details</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Featured</th>
+                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Actions</th>
               </tr>
             </thead>
             <tbody>
               {destinations.map((dest) => (
                 <tr
                   key={dest._id}
-                  className="border-t border-white/[0.04] hover:bg-white/[0.02] transition-colors"
+                  className="border-t border-adaptive/[0.04] hover:bg-adaptive/[0.02] transition-colors"
                 >
                   <td className="py-3 px-4">
                     <img
@@ -350,33 +350,33 @@ const DestinationManagement = () => {
                       className="w-16 h-10 object-cover rounded-lg"
                     />
                   </td>
-                  <td className="py-3 px-4 text-white/80 font-medium">{dest.name}</td>
-                  <td className="py-3 px-4 text-white/60">{dest.country}</td>
-                  <td className="py-3 px-4 text-white/60">
+                  <td className="py-3 px-4 text-adaptive/80 font-medium">{dest.name}</td>
+                  <td className="py-3 px-4 text-adaptive/60">{dest.country}</td>
+                  <td className="py-3 px-4 text-adaptive/60">
                     <span className="text-xs">{dest.hotelCount}</span>
                     {dest.temperature && (
-                      <span className="text-xs ml-2 text-white/40">| {dest.temperature}</span>
+                      <span className="text-xs ml-2 text-adaptive/40">| {dest.temperature}</span>
                     )}
                   </td>
                   <td className="py-3 px-4">
                     {dest.featured ? (
-                      <span className="text-[#D4A85F] text-xs">Featured</span>
+                      <span className="text-gold text-xs">Featured</span>
                     ) : (
-                      <span className="text-white/30 text-xs">No</span>
+                      <span className="text-adaptive/30 text-xs">No</span>
                     )}
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => startEdit(dest)}
-                        className="p-1.5 rounded-lg border border-white/[0.06] text-white/30 hover:text-[#D4A85F] hover:border-[#D4A85F]/20 hover:bg-[#D4A85F]/10 transition-all"
+                        className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-gold hover:border-gold/20 hover:bg-gold/10 transition-all"
                         title="Edit"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDelete(dest._id)}
-                        className="p-1.5 rounded-lg border border-white/[0.06] text-white/30 hover:text-red-400 hover:border-red-400/20 hover:bg-red-400/10 transition-all"
+                        className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-red-400 hover:border-red-400/20 hover:bg-red-400/10 transition-all"
                         title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -391,15 +391,15 @@ const DestinationManagement = () => {
 
         {loading && (
           <div className="flex items-center justify-center p-8">
-            <div className="w-5 h-5 rounded-full border-2 border-[#D4A85F]/30 border-t-[#D4A85F] animate-spin" />
-            <span className="ml-3 text-sm text-white/40">Loading destinations...</span>
+            <div className="w-5 h-5 rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin" />
+            <span className="ml-3 text-sm text-adaptive/40">Loading destinations...</span>
           </div>
         )}
 
         {!loading && destinations.length === 0 && (
           <div className="p-12 text-center">
-            <Globe className="w-12 h-12 mx-auto mb-3 text-white/20" />
-            <p className="text-white/50 text-sm">No destinations yet. Create your first one!</p>
+            <Globe className="w-12 h-12 mx-auto mb-3 text-adaptive/20" />
+            <p className="text-adaptive/50 text-sm">No destinations yet. Create your first one!</p>
           </div>
         )}
       </div>

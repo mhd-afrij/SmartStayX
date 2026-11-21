@@ -7,6 +7,10 @@ const itineraryItemSchema = new mongoose.Schema(
     title: { type: String, required: true, trim: true }, // Name of the place or activity
     address: { type: String, default: "" }, // Address of the location
     day: { type: Number, default: 1, min: 1 }, // Which day of the trip this item falls on
+    date: { type: String, default: "" }, // ISO date of this day
+    slot: { type: String, default: "" }, // morning / afternoon / evening slot
+    time: { type: String, default: "" }, // Suggested local start time (HH:mm)
+    durationMinutes: { type: Number, default: 0 }, // Realistic time allowance
     notes: { type: String, default: "" }, // User notes for this item
     placeId: { type: String, default: "" }, // Google Maps or external place ID
     rating: { type: Number, default: 0 }, // Rating of the place

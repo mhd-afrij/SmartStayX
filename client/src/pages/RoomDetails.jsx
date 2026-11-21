@@ -37,7 +37,7 @@ const getCallouts = (pricing) => {
 
 // Skeleton — Loading skeleton placeholder for room details page
 const Skeleton = () => (
-  <div className="pt-24 min-h-screen bg-[#07111f]">
+  <div className="pt-24 min-h-screen bg-ink">
     <div className="mx-auto max-w-[1200px] px-4 md:px-8 lg:px-10 py-8 animate-pulse">
       <div className="h-4 w-48 rounded bg-white/5 mb-8" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -237,7 +237,7 @@ const RoomDetails = () => {
 
   if (!room) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#07111f]">
+      <div className="flex min-h-screen items-center justify-center bg-ink">
         <div className="text-center">
           <p className="font-playfair text-2xl text-white mb-2">Room not found</p>
           <Link to="/rooms" className="gold-button inline-flex px-6 py-3 text-sm">Browse rooms</Link>
@@ -255,15 +255,15 @@ const RoomDetails = () => {
   })();
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#07111f] pt-24 pb-16">
+    <div className="relative min-h-screen overflow-hidden bg-ink pt-24 pb-16">
       <div className="absolute inset-0 mesh-glow opacity-40" />
 
       <div className="relative mx-auto max-w-[1200px] px-4 md:px-8 lg:px-10">
         {/* Breadcrumb */}
         <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-white/40">
-          <Link to="/" className="hover:text-[#D4A85F] transition-colors">Home</Link>
+          <Link to="/" className="hover:text-gold transition-colors">Home</Link>
           <span>/</span>
-          <Link to="/rooms" className="hover:text-[#D4A85F] transition-colors">Rooms</Link>
+          <Link to="/rooms" className="hover:text-gold transition-colors">Rooms</Link>
           <span>/</span>
           <span className="text-white/70">{room.hotel?.name}</span>
         </div>
@@ -277,7 +277,7 @@ const RoomDetails = () => {
                 <h1 className="text-3xl md:text-4xl font-playfair text-white">
                   {room.hotel?.name}
                 </h1>
-                <span className="text-xs uppercase tracking-widest font-semibold text-[#F5D08A] border border-[#D4A85F]/30 px-3 py-1 rounded-full">
+                <span className="text-xs uppercase tracking-widest font-semibold text-ivory border border-gold/30 px-3 py-1 rounded-full">
                   {room.roomType}
                 </span>
               </div>
@@ -293,7 +293,7 @@ const RoomDetails = () => {
 
             {/* Image gallery */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <div className="lg:col-span-2 rounded-[2rem] overflow-hidden bg-[#0d1728] aspect-[16/9] max-h-[360px] border border-white/10">
+              <div className="lg:col-span-2 rounded-[2rem] overflow-hidden bg-ink aspect-[16/9] max-h-[360px] border border-white/10">
                 {mainImage ? (
                   <img src={mainImage} alt="Room" className="w-full h-full object-cover" />
                 ) : (
@@ -307,7 +307,7 @@ const RoomDetails = () => {
                     onClick={() => setMainImage(image)}
                     key={`${image}-${index}`}
                     className={`overflow-hidden rounded-2xl border transition aspect-[16/9] ${
-                      mainImage === image ? "border-[#D4A85F]" : "border-white/10"
+                      mainImage === image ? "border-gold" : "border-white/10"
                     }`}
                   >
                     <img src={image} alt="Room Image" className="w-full h-full object-cover" />
@@ -381,17 +381,17 @@ const RoomDetails = () => {
                 <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-sm">
                   {room.hotel?.contact ? (
                     <div className="flex items-center gap-2 text-white/70">
-                      <svg className="w-4 h-4 text-[#D4A85F] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 text-gold shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                       </svg>
-                      <a href={`tel:${room.hotel.contact}`} className="hover:text-[#D4A85F] transition-colors">{room.hotel.contact}</a>
+                      <a href={`tel:${room.hotel.contact}`} className="hover:text-gold transition-colors">{room.hotel.contact}</a>
                     </div>
                   ) : (
                     <p className="text-white/40">No contact information available.</p>
                   )}
                   {room.hotel?.address && (
                     <div className="flex items-center gap-2 text-white/70">
-                      <svg className="w-4 h-4 text-[#D4A85F] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 text-gold shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
@@ -428,7 +428,7 @@ const RoomDetails = () => {
                     <span>Multiplier</span>
                     <span className="text-white">{pricePreview.priceMultiplier.toFixed(2)}x</span>
                   </div>
-                  <div className="flex justify-between font-medium text-[#F5D08A] border-t border-white/10 pt-2 mt-2">
+                  <div className="flex justify-between font-medium text-ivory border-t border-white/10 pt-2 mt-2">
                     <span>{pricePreview.nights} {pricePreview.nights > 1 ? "nights" : "night"} total</span>
                     <span>{formatPrice(pricePreview.totalPrice)}</span>
                   </div>

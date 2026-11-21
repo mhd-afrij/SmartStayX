@@ -20,7 +20,8 @@ const connectDB = async () => {
       retryWrites: true,
     })
   } catch (error) {
-    console.error('Error connecting to the database', error)
+    // Never print the raw error: Mongoose can include the credential-bearing URI.
+    console.error('Error connecting to the database:', error.message)
     throw error
   }
 }

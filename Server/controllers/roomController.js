@@ -18,6 +18,13 @@ const isRoomOwnedByUser = async (room, userId) => {
   return ownerHotelIds.includes(room.hotel._id.toString());
 };
 
+const INVENTORY_FIELDS = [
+  'roomNumber', 'bedType', 'maxGuests', 'sizeSqFt', 'floor', 'housekeepingStatus', 'maintenanceStatus',
+];
+const pickInventory = (body = {}) => Object.fromEntries(
+  INVENTORY_FIELDS.filter((key) => body[key] !== undefined).map((key) => [key, body[key]])
+);
+
 // Create a room for an owned hotel with Cloudinary image upload
 export const createRoom = async (req, res) => {
   try {
@@ -51,6 +58,7 @@ export const createRoom = async (req, res) => {
       pricePerNight: +pricePerNight,
       amenities: JSON.parse(amenities),
       images,
+      ...pickInventory(req.body),
     });
 
     res.json({ success: true, message: "Room Created successfully" });
@@ -71,7 +79,8 @@ export const getRooms = async (req, res, next) => {
       if (maxPrice) filter.pricePerNight.$lte = Number(maxPrice);
     }
     if (destination) {
-      filter.hotelCity = { $regex: destination.trim(), $options: 'i' };
+      // Escape user input before building a regex to avoid ReDoS.
+      filter.hotelCity = { $regex: destination.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
     }
     const data = await roomService.getRooms({ page, limit, filter });
     res.json({ success: true, ...data });
@@ -193,6 +202,8 @@ export const updateRoom = async (req, res) => {
     if (isAvailable !== undefined) {
       room.isAvailable = Boolean(isAvailable);
     }
+
+    Object.assign(room, pickInventory(req.body));
 
     await room.save();
     return res.json({ success: true, message: "Room updated successfully", room });

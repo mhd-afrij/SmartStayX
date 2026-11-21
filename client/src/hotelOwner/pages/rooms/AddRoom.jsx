@@ -94,39 +94,39 @@ const AddRoom = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       className="space-y-6 pb-10"
     >
       <div>
-        <h1 className="text-xl font-bold text-white tracking-tight">Add Room</h1>
-        <p className="text-sm text-white/40 mt-1">
+        <h1 className="text-xl font-bold text-adaptive tracking-tight">Add Room</h1>
+        <p className="text-sm text-adaptive/40 mt-1">
           Add photos, set pricing, and choose amenities to create a great listing.
         </p>
       </div>
 
-      <form onSubmit={onSubmitHandler} className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-6">
+      <form onSubmit={onSubmitHandler} className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-6">
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
             <div>
-              <p className="text-sm font-medium text-white/60 mb-2">Images</p>
-              <p className="text-xs text-white/30 mb-3">Upload up to 4 photos (first will be the cover).</p>
+              <p className="text-sm font-medium text-adaptive/60 mb-2">Images</p>
+              <p className="text-xs text-adaptive/30 mb-3">Upload up to 4 photos (first will be the cover).</p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {Object.keys(images).map((key) => (
                   <label
                     htmlFor={`roomImage${key}`}
                     key={key}
-                    className="relative border border-dashed border-white/[0.08] rounded-xl aspect-video flex items-center justify-center bg-white/[0.02] hover:border-[#D4A85F]/30 transition cursor-pointer overflow-hidden group"
+                    className="relative border border-dashed border-adaptive/[0.08] rounded-xl aspect-video flex items-center justify-center bg-adaptive/[0.02] hover:border-gold/30 transition cursor-pointer overflow-hidden group"
                   >
                     {key === "1" && (
-                      <span className="absolute top-2 left-2 z-10 text-[9px] uppercase tracking-wide bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] px-2 py-0.5 rounded-full font-medium">
+                      <span className="absolute top-2 left-2 z-10 text-[9px] uppercase tracking-wide bg-gold text-on-accent px-2 py-0.5 rounded-full font-medium">
                         Cover
                       </span>
                     )}
                     {images[key] ? (
                       <img src={URL.createObjectURL(images[key])} alt="upload" className="h-full w-full object-cover" />
                     ) : (
-                      <div className="flex flex-col items-center gap-1 text-white/30 group-hover:text-white/50 transition-colors">
+                      <div className="flex flex-col items-center gap-1 text-adaptive/30 group-hover:text-adaptive/50 transition-colors">
                         <Image className="w-5 h-5" />
                         <span className="text-[10px]">Upload</span>
                       </div>
@@ -141,28 +141,28 @@ const AddRoom = () => {
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className="md:col-span-2">
-                <p className="text-sm font-medium text-white/60 mb-1.5">Hotel Name</p>
+                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Hotel Name</p>
                 <div className="relative">
                   <select
                     value={selectedHotel || ''}
                     onChange={(e) => setSelectedHotel(e.target.value)}
-                    className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors cursor-pointer"
+                    className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
                   >
-                    <option value="" className="bg-[#0B1220]">Select hotel</option>
+                    <option value="" className="bg-ink">Select hotel</option>
                     {hotels.map((hotel) => (
-                      <option key={hotel._id} value={hotel._id} className="bg-[#0B1220]">{hotel.name}</option>
+                      <option key={hotel._id} value={hotel._id} className="bg-ink">{hotel.name}</option>
                     ))}
                   </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30 pointer-events-none" />
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
                 </div>
               </div>
               <div>
-                <p className="text-sm font-medium text-white/60 mb-1.5">City</p>
+                <p className="text-sm font-medium text-adaptive/60 mb-1.5">City</p>
                 <input
                   type="text"
                   value={hotels.find(h => h._id === selectedHotel)?.city || ''}
                   disabled
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.02] text-white/40 outline-none"
+                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.02] text-adaptive/40 outline-none"
                   placeholder="Auto-filled"
                 />
               </div>
@@ -170,29 +170,29 @@ const AddRoom = () => {
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className="md:col-span-2">
-                <p className="text-sm font-medium text-white/60 mb-1.5">Room Type</p>
+                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Room Type</p>
                 <div className="relative">
                   <select
                     value={inputs.roomType}
                     onChange={(e) => setInputs({ ...inputs, roomType: e.target.value })}
-                    className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors cursor-pointer"
+                    className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
                   >
-                    <option value="" className="bg-[#0B1220]">Select room type</option>
-                    <option value="Single Bed" className="bg-[#0B1220]">Single Bed</option>
-                    <option value="Double Bed" className="bg-[#0B1220]">Double Bed</option>
-                    <option value="Luxury Room" className="bg-[#0B1220]">Luxury Room</option>
-                    <option value="Family Suite" className="bg-[#0B1220]">Family Suite</option>
+                    <option value="" className="bg-ink">Select room type</option>
+                    <option value="Single Bed" className="bg-ink">Single Bed</option>
+                    <option value="Double Bed" className="bg-ink">Double Bed</option>
+                    <option value="Luxury Room" className="bg-ink">Luxury Room</option>
+                    <option value="Family Suite" className="bg-ink">Family Suite</option>
                   </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30 pointer-events-none" />
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
                 </div>
               </div>
               <div>
-                <p className="text-sm font-medium text-white/60 mb-1.5">Price / night</p>
+                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Price / night</p>
                 <input
                   type="number"
                   min={0}
                   placeholder="0"
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
                   value={inputs.pricePerNight}
                   onChange={(e) => setInputs({ ...inputs, pricePerNight: e.target.value })}
                 />
@@ -200,7 +200,7 @@ const AddRoom = () => {
             </div>
 
             <div>
-              <p className="text-sm font-medium text-white/60 mb-2">Amenities</p>
+              <p className="text-sm font-medium text-adaptive/60 mb-2">Amenities</p>
               <div className="flex flex-wrap gap-2">
                 {Object.keys(inputs.amenities).map((amenity) => {
                   const selected = inputs.amenities[amenity];
@@ -216,8 +216,8 @@ const AddRoom = () => {
                       }
                       className={`px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
                         selected
-                          ? "border-[#D4A85F]/30 bg-[#D4A85F]/10 text-[#D4A85F]"
-                          : "border-white/[0.06] bg-white/[0.04] text-white/50 hover:text-white/70"
+                          ? "border-gold/30 bg-gold/10 text-gold"
+                          : "border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/50 hover:text-adaptive/70"
                       }`}
                     >
                       {amenity}
@@ -229,20 +229,20 @@ const AddRoom = () => {
 
             <div className="flex items-center gap-3 pt-2">
               <button
-                className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] hover:shadow-lg hover:shadow-[#D4A85F]/20 transition-all disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all disabled:opacity-50"
                 disabled={loading}
                 type="submit"
               >
                 <Plus className="w-4 h-4" />
                 {loading ? "Adding..." : "Add Room"}
               </button>
-              <p className="text-xs text-white/30">Ensure pricing and amenities are accurate before publishing.</p>
+              <p className="text-xs text-adaptive/30">Ensure pricing and amenities are accurate before publishing.</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.04] p-4 space-y-3">
-            <p className="text-sm font-medium text-white/60">Quick tips</p>
-            <ul className="space-y-1.5 text-xs text-white/40">
+          <div className="rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] p-4 space-y-3">
+            <p className="text-sm font-medium text-adaptive/60">Quick tips</p>
+            <ul className="space-y-1.5 text-xs text-adaptive/40">
               {[
                 "Use bright cover photos.",
                 "Match price to room size and amenities.",
@@ -250,7 +250,7 @@ const AddRoom = () => {
                 "Keep at least one image under 1MB for speed.",
               ].map((tip, i) => (
                 <li key={i} className="flex items-start gap-2">
-                  <span className="text-[#D4A85F] mt-0.5">•</span>
+                  <span className="text-gold mt-0.5">•</span>
                   {tip}
                 </li>
               ))}

@@ -181,31 +181,31 @@ const ManageOffers = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       className="space-y-6 pb-10"
     >
       <div>
-        <h1 className="text-xl font-bold text-white tracking-tight">Exclusive Offers</h1>
-        <p className="text-sm text-white/40 mt-1">
+        <h1 className="text-xl font-bold text-adaptive tracking-tight">Exclusive Offers</h1>
+        <p className="text-sm text-adaptive/40 mt-1">
           Create, edit, and retire special deals. Link each offer to a specific room so guests can book directly.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
-        <form onSubmit={handleSubmit} className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5 space-y-4 h-fit">
-          <div className="flex items-center gap-2 pb-2 border-b border-white/[0.06]">
-            <div className="w-7 h-7 rounded-lg bg-[#D4A85F]/10 border border-[#D4A85F]/20 flex items-center justify-center">
-              <Tag className="w-3.5 h-3.5 text-[#D4A85F]" />
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5 space-y-4 h-fit">
+          <div className="flex items-center gap-2 pb-2 border-b border-adaptive/[0.06]">
+            <div className="w-7 h-7 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center">
+              <Tag className="w-3.5 h-3.5 text-gold" />
             </div>
-            <span className="text-sm font-medium text-white">{editingId ? "Edit Offer" : "New Offer"}</span>
+            <span className="text-sm font-medium text-adaptive">{editingId ? "Edit Offer" : "New Offer"}</span>
           </div>
 
           <div>
-            <p className="text-sm font-medium text-white/60 mb-1.5">Offer title</p>
+            <p className="text-sm font-medium text-adaptive/60 mb-1.5">Offer title</p>
             <input
               type="text"
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="Summer escape package"
@@ -213,9 +213,9 @@ const ManageOffers = () => {
           </div>
 
           <div>
-            <p className="text-sm font-medium text-white/60 mb-1.5">Description</p>
+            <p className="text-sm font-medium text-adaptive/60 mb-1.5">Description</p>
             <textarea
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors h-24 resize-none"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors h-24 resize-none"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder="Add a concise guest-facing summary"
@@ -224,19 +224,19 @@ const ManageOffers = () => {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="text-sm font-medium text-white/60 mb-1.5">Discount (%)</p>
+              <p className="text-sm font-medium text-adaptive/60 mb-1.5">Discount (%)</p>
               <input
                 type="number" min={0} max={100}
-                className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-[#D4A85F]/30 transition-colors"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
                 value={form.discountPercent}
                 onChange={(e) => setForm({ ...form, discountPercent: e.target.value })}
               />
             </div>
             <div>
-              <p className="text-sm font-medium text-white/60 mb-1.5">Expires</p>
+              <p className="text-sm font-medium text-adaptive/60 mb-1.5">Expires</p>
               <input
                 type="date"
-                className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors [color-scheme:dark]"
+                className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors "
                 value={form.expiryDate}
                 onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
               />
@@ -244,43 +244,43 @@ const ManageOffers = () => {
           </div>
 
           <div>
-            <p className="text-sm font-medium text-white/60 mb-1.5">Select Hotel</p>
+            <p className="text-sm font-medium text-adaptive/60 mb-1.5">Select Hotel</p>
             <div className="relative">
               <select
-                className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors cursor-pointer"
+                className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
                 value={form.hotelId}
                 onChange={(e) => setForm({ ...form, hotelId: e.target.value, roomId: "" })}
               >
-                <option value="" className="bg-[#0B1220]">Choose a hotel</option>
+                <option value="" className="bg-ink">Choose a hotel</option>
                 {hotels.map((hotel) => (
-                  <option key={hotel._id} value={hotel._id} className="bg-[#0B1220]">
+                  <option key={hotel._id} value={hotel._id} className="bg-ink">
                     {hotel.name} — {hotel.city}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <p className="text-sm font-medium text-white/60 mb-1.5">Link to room</p>
+            <p className="text-sm font-medium text-adaptive/60 mb-1.5">Link to room</p>
             <div className="relative">
               <select
-                className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors cursor-pointer disabled:opacity-40"
+                className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer disabled:opacity-40"
                 value={form.roomId}
                 onChange={(e) => setForm({ ...form, roomId: e.target.value })}
                 disabled={!form.hotelId}
               >
-                <option value="" className="bg-[#0B1220]">
+                <option value="" className="bg-ink">
                   {form.hotelId ? "Select a room" : "Select a hotel first"}
                 </option>
                 {filteredRooms.map((room) => (
-                  <option key={room._id} value={room._id} className="bg-[#0B1220]">
+                  <option key={room._id} value={room._id} className="bg-ink">
                     {room.roomType} — ${room.pricePerNight}/night
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/30 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
             </div>
           </div>
 
@@ -289,14 +289,14 @@ const ManageOffers = () => {
               type="checkbox"
               checked={form.isActive}
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-              className="w-4 h-4 rounded border-white/[0.08] bg-white/[0.04] text-[#D4A85F] focus:ring-[#D4A85F]/30"
+              className="w-4 h-4 rounded border-adaptive/[0.08] bg-adaptive/[0.04] text-gold focus:ring-gold/30"
             />
-            <span className="text-sm text-white/70">Active (visible to guests)</span>
+            <span className="text-sm text-adaptive/70">Active (visible to guests)</span>
           </label>
 
           <div>
-            <p className="text-sm font-medium text-white/60 mb-1.5">Offer image</p>
-            <label className="border border-dashed border-white/[0.08] rounded-xl px-3 py-4 block text-center cursor-pointer hover:bg-white/[0.04] transition">
+            <p className="text-sm font-medium text-adaptive/60 mb-1.5">Offer image</p>
+            <label className="border border-dashed border-adaptive/[0.08] rounded-xl px-3 py-4 block text-center cursor-pointer hover:bg-adaptive/[0.04] transition">
               <input
                 type="file" accept="image/*" hidden
                 onChange={(e) => {
@@ -305,7 +305,7 @@ const ManageOffers = () => {
                   setPreview(file ? safeUrl(URL.createObjectURL(file)) : null);
                 }}
               />
-              <span className="text-xs text-white/40">Click to upload (optional)</span>
+              <span className="text-xs text-adaptive/40">Click to upload (optional)</span>
             </label>
             {preview && safeUrl(preview) && (
               <img src={safeUrl(preview)} alt="preview" className="mt-3 rounded-xl w-full max-h-48 object-cover" />
@@ -316,13 +316,13 @@ const ManageOffers = () => {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gradient-to-r from-[#D4A85F] to-[#F5D08A] text-[#0B1220] hover:shadow-lg hover:shadow-[#D4A85F]/20 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               {saving ? "Saving..." : editingId ? "Update Offer" : "Create Offer"}
             </button>
             {editingId && (
-              <button type="button" className="text-sm text-white/50 hover:text-white" onClick={resetForm}>
+              <button type="button" className="text-sm text-adaptive/50 hover:text-adaptive" onClick={resetForm}>
                 Cancel edit
               </button>
             )}
@@ -331,41 +331,41 @@ const ManageOffers = () => {
 
         <div className="space-y-3">
           {sortedOffers.length === 0 && (
-            <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-8 text-center">
-              <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-[#D4A85F]/20 to-[#D4A85F]/5 border border-[#D4A85F]/20 flex items-center justify-center">
-                <Tag className="w-6 h-6 text-[#D4A85F]/60" />
+            <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-8 text-center">
+              <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-gold/20 flex items-center justify-center">
+                <Tag className="w-6 h-6 text-gold/60" />
               </div>
-              <p className="text-white/50">No offers yet. Add your first deal to boost bookings.</p>
+              <p className="text-adaptive/50">No offers yet. Add your first deal to boost bookings.</p>
             </div>
           )}
 
           {sortedOffers.map((offer) => (
             <motion.div
               key={offer._id}
-              initial={{ opacity: 0, y: 8 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5 hover:border-white/[0.12] transition-all"
+              className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5 hover:border-adaptive/[0.12] transition-all"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1.5 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-semibold text-white truncate">{offer.title}</h3>
+                    <h3 className="text-base font-semibold text-adaptive truncate">{offer.title}</h3>
                     <span
                       className={`shrink-0 px-2 py-0.5 text-[10px] font-medium rounded-full border ${
                         offer.isActive
-                          ? "border-[#22C55E]/20 bg-[#22C55E]/10 text-[#22C55E]"
-                          : "border-[#F59E0B]/20 bg-[#F59E0B]/10 text-[#F59E0B]"
+                          ? "border-ok/20 bg-ok/10 text-ok"
+                          : "border-warn/20 bg-warn/10 text-warn"
                       }`}
                     >
                       {offer.isActive ? "Active" : "Hidden"}
                     </span>
                   </div>
-                  <p className="text-sm text-white/60">{offer.description}</p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/40">
-                    <span className="text-[#D4A85F] font-medium font-space">{offer.discountPercent}% off</span>
+                  <p className="text-sm text-adaptive/60">{offer.description}</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-adaptive/40">
+                    <span className="text-gold font-medium font-space">{offer.discountPercent}% off</span>
                     <span>Expires {new Date(offer.expiryDate).toLocaleDateString()}</span>
                     <span>{offer.hotel?.name || "Hotel"} — {offer.room?.roomType || "Room"}</span>
-                    <Link className="text-[#D4A85F]/70 hover:text-[#D4A85F] underline" to={`/rooms/${offer.room?._id || offer.room}`}>
+                    <Link className="text-gold/70 hover:text-gold underline" to={`/rooms/${offer.room?._id || offer.room}`}>
                       View room
                     </Link>
                   </div>
@@ -375,16 +375,16 @@ const ManageOffers = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-white/[0.06]">
+              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-adaptive/[0.06]">
                 <button
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/[0.06] text-white/50 hover:text-[#D4A85F] hover:border-[#D4A85F]/20 hover:bg-[#D4A85F]/10 transition-all"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-adaptive/[0.06] text-adaptive/50 hover:text-gold hover:border-gold/20 hover:bg-gold/10 transition-all"
                   onClick={() => handleEdit(offer)}
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   Edit
                 </button>
                 <button
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/[0.06] text-white/50 hover:text-[#EF4444] hover:border-[#EF4444]/20 hover:bg-[#EF4444]/10 transition-all"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-adaptive/[0.06] text-adaptive/50 hover:text-alert hover:border-alert/20 hover:bg-alert/10 transition-all"
                   onClick={() => handleDelete(offer._id)}
                 >
                   <Trash2 className="w-3.5 h-3.5" />

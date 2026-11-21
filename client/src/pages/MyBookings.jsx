@@ -26,7 +26,7 @@ const StarInput = ({ value, onChange }) => (
         onClick={() => onChange(star)}
         className="p-0.5 transition-transform hover:scale-110"
       >
-        <svg className={`w-6 h-6 ${star <= value ? "text-[#F5D08A]" : "text-white/20"}`} fill="currentColor" viewBox="0 0 20 20">
+        <svg className={`w-6 h-6 ${star <= value ? "text-ivory" : "text-white/20"}`} fill="currentColor" viewBox="0 0 20 20">
           <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
         </svg>
       </button>
@@ -214,7 +214,7 @@ const MyBookings = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#07111f]">
+            <div className="min-h-screen bg-ink">
                 <div className="mx-auto max-w-6xl px-4 md:px-8 lg:px-10 pt-32 pb-16">
                     <div className="animate-pulse space-y-6">
                         <div className="h-6 w-48 rounded bg-white/5" />
@@ -229,7 +229,7 @@ const MyBookings = () => {
     }
 
     return (
-        <div className="relative min-h-screen overflow-hidden bg-[#07111f] pt-24 pb-16">
+        <div className="relative min-h-screen overflow-hidden bg-ink pt-24 pb-16">
             <div className="absolute inset-0 mesh-glow opacity-40" />
 
             <div className="relative mx-auto max-w-6xl px-4 md:px-8 lg:px-10">
@@ -249,7 +249,7 @@ const MyBookings = () => {
                                 onClick={() => setActiveTab(tab.id)}
                                 className={`px-3.5 py-1.5 rounded-xl font-medium transition-all ${
                                     activeTab === tab.id
-                                        ? 'bg-[#163B2C] text-[#FAF8F5] shadow-xs'
+                                        ? 'bg-gold text-on-accent shadow-xs'
                                         : 'text-white/60 hover:text-white hover:bg-white/5'
                                 }`}
                             >
@@ -299,7 +299,7 @@ const MyBookings = () => {
                                             <span>{translate('guests')}: {booking.guests}</span>
                                         </div>
                                         <p className="text-sm text-white mt-1">
-                                            {translate('total')}: <span className="text-[#F5D08A] font-medium">{formatPrice(booking.totalPrice)}</span>
+                                            {translate('total')}: <span className="text-ivory font-medium">{formatPrice(booking.totalPrice)}</span>
                                         </p>
                                         <div className="text-xs text-white/40 leading-5">
                                             <p>{translate('base')}: {formatPrice(pricing.basePerNight)} x {pricing.nights} {nightLabel}</p>
@@ -355,7 +355,7 @@ const MyBookings = () => {
                                             {booking.status === BOOKING_STATUS.CONFIRMED && (
                                                 <button
                                                     onClick={() => setServiceModal({ open: true, roomId: booking.room?._id, hotelId: booking.hotel?._id })}
-                                                    className="text-xs px-4 py-2 rounded-full border border-[#D4A85F]/30 text-[#F5D08A] hover:bg-[#D4A85F]/10 transition"
+                                                    className="text-xs px-4 py-2 rounded-full border border-gold/30 text-ivory hover:bg-gold/10 transition"
                                                 >
                                                     {translate('requestService')}
                                                 </button>
@@ -366,7 +366,7 @@ const MyBookings = () => {
                                                         setReviewForm({ rating: 0, satisfaction: "", comment: "" })
                                                         setReviewModal({ open: true, booking })
                                                     }}
-                                                    className="text-xs px-4 py-2 rounded-full border border-[#D4A85F]/30 text-[#F5D08A] hover:bg-[#D4A85F]/10 transition"
+                                                    className="text-xs px-4 py-2 rounded-full border border-gold/30 text-ivory hover:bg-gold/10 transition"
                                                 >
                                                     Write a Review
                                                 </button>
@@ -455,9 +455,9 @@ const MyBookings = () => {
                                     onChange={(e) => setReviewForm((p) => ({ ...p, satisfaction: e.target.value }))}
                                     className="luxury-select text-sm w-full"
                                 >
-                                    <option value="" className="bg-[#0d1728]">Select satisfaction level</option>
+                                    <option value="" className="bg-ink">Select satisfaction level</option>
                                     {SATISFACTION_OPTIONS.map((opt) => (
-                                        <option key={opt.value} value={opt.value} className="bg-[#0d1728]">{opt.label}</option>
+                                        <option key={opt.value} value={opt.value} className="bg-ink">{opt.label}</option>
                                     ))}
                                 </select>
                             </div>

@@ -14,7 +14,7 @@ const Experience = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#07111f]">
+    <div className="min-h-screen bg-ink">
       <section className="luxury-section pt-32">
         <div className="mx-auto max-w-7xl">
           <div className="grid lg:grid-cols-3 gap-10">
@@ -30,13 +30,13 @@ const Experience = () => {
                 {highlights.map((item, index) => (
                   <motion.div
                     key={item.title}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={false}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.4, delay: index * 0.06 }}
                     className="luxury-card-soft p-6"
                   >
-                    <p className="font-space text-xs uppercase tracking-[0.24em] text-[#D4A85F] mb-3">{String(index + 1).padStart(2, '0')}</p>
+                    <p className="font-space text-xs uppercase tracking-[0.24em] text-gold mb-3">{String(index + 1).padStart(2, '0')}</p>
                     <h3 className="font-playfair text-xl text-white mb-3">{item.title}</h3>
                     <p className="text-sm text-white/60 leading-relaxed">{item.text}</p>
                   </motion.div>

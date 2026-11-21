@@ -8,12 +8,12 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 // Color mapping for each booking status on the calendar
 const statusColor = {
-  pending: "bg-[#F59E0B]",
-  confirmed: "bg-[#4F46E5]",
-  checked_in: "bg-[#22C55E]",
-  checked_out: "bg-[#D4A85F]",
-  cancelled: "bg-[#EF4444]/50",
-  expired: "bg-[#6B7280]/50",
+  pending: "bg-warn",
+  confirmed: "bg-gold",
+  checked_in: "bg-ok",
+  checked_out: "bg-gold",
+  cancelled: "bg-alert/50",
+  expired: "bg-gold/50",
 };
 
 // CalendarView — Monthly calendar grid showing booking dates and availability
@@ -65,11 +65,11 @@ const CalendarView = ({ bookings = [] }) => {
     cells.push(
       <div
         key={day}
-        className={`h-24 rounded-xl border border-white/[0.04] bg-white/[0.02] p-1.5 transition-colors hover:bg-white/[0.04] ${
-          isToday(day) ? "border-[#D4A85F]/40 ring-1 ring-[#D4A85F]/20" : ""
+        className={`h-24 rounded-xl border border-adaptive/[0.04] bg-adaptive/[0.02] p-1.5 transition-colors hover:bg-adaptive/[0.04] ${
+          isToday(day) ? "border-gold/40 ring-1 ring-gold/20" : ""
         }`}
       >
-        <span className={`text-[10px] font-space ${isToday(day) ? "text-[#F5D08A]" : "text-white/40"}`}>
+        <span className={`text-[10px] font-space ${isToday(day) ? "text-ivory" : "text-adaptive/40"}`}>
           {day}
         </span>
         <div className="mt-0.5 space-y-0.5">
@@ -77,11 +77,11 @@ const CalendarView = ({ bookings = [] }) => {
             <div
               key={b._id}
               title={`${b.guestDisplayName || b.user?.name || b.user?.username || "Guest"} - ${b.status}`}
-              className={`h-1.5 rounded-full ${statusColor[b.status] || "bg-white/20"}`}
+              className={`h-1.5 rounded-full ${statusColor[b.status] || "bg-adaptive/20"}`}
             />
           ))}
           {dayBookings.length > 3 && (
-            <span className="text-[8px] text-white/30">+{dayBookings.length - 3}</span>
+            <span className="text-[8px] text-adaptive/30">+{dayBookings.length - 3}</span>
           )}
         </div>
       </div>
@@ -90,33 +90,33 @@ const CalendarView = ({ bookings = [] }) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.15 }}
-      className="relative rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl overflow-hidden"
+      className="relative rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden"
     >
       {/* Calendar header */}
       <div className="p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#D4A85F]/10 border border-[#D4A85F]/20 flex items-center justify-center">
-              <CalendarDays className="w-4 h-4 text-[#D4A85F]" />
+            <div className="w-8 h-8 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center">
+              <CalendarDays className="w-4 h-4 text-gold" />
             </div>
-            <h3 className="text-sm font-medium text-white">Occupancy Calendar</h3>
+            <h3 className="text-sm font-medium text-adaptive">Occupancy Calendar</h3>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={prevMonth}
-              className="p-1.5 rounded-lg border border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.06] transition-all"
+              className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] transition-all"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="text-sm text-white/70 font-space min-w-[120px] text-center">
+            <span className="text-sm text-adaptive/70 font-space min-w-[120px] text-center">
               {MONTHS[month]} {year}
             </span>
             <button
               onClick={nextMonth}
-              className="p-1.5 rounded-lg border border-white/[0.06] text-white/40 hover:text-white/70 hover:bg-white/[0.06] transition-all"
+              className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] transition-all"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -126,7 +126,7 @@ const CalendarView = ({ bookings = [] }) => {
         {/* Month grid */}
         <div className="grid grid-cols-7 gap-1 mb-1">
           {DAYS.map((d) => (
-            <div key={d} className="text-[10px] font-medium text-white/30 uppercase tracking-wider text-center py-1">
+            <div key={d} className="text-[10px] font-medium text-adaptive/30 uppercase tracking-wider text-center py-1">
               {d}
             </div>
           ))}
@@ -134,11 +134,11 @@ const CalendarView = ({ bookings = [] }) => {
         <div className="grid grid-cols-7 gap-1">{cells}</div>
 
         {/* Legend */}
-        <div className="flex items-center gap-4 mt-4 pt-3 border-t border-white/[0.06]">
+        <div className="flex items-center gap-4 mt-4 pt-3 border-t border-adaptive/[0.06]">
           {Object.entries(statusColor).map(([status, color]) => (
             <div key={status} className="flex items-center gap-1.5">
               <div className={`w-2 h-2 rounded-full ${color}`} />
-              <span className="text-[10px] text-white/40 capitalize">{status}</span>
+              <span className="text-[10px] text-adaptive/40 capitalize">{status}</span>
             </div>
           ))}
         </div>

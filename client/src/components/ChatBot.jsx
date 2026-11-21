@@ -1,228 +1,233 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Sparkles, User, Bot, Clock, ExternalLink } from 'lucide-react';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { MessageSquare, X, Send, Sparkles, Bot, ArrowUpRight, WifiOff } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import API_ENDPOINTS from '../config/endpoints';
 
-// ChatBot — 2026 Editorial Luxury AI Concierge with intent matching, real booking context, and LLM fallback
+// Instant, offline-safe guidance. The server returns the authoritative answer when available.
+const LOCAL_RULES = [
+  { words: ['cancel', 'refund', 'policy'], text: 'Reservations can be managed in My Bookings. Complimentary cancellation is available up to 48 hours before check-in.' },
+  { words: ['pay', 'payment', 'card', 'stripe'], text: 'SmartStayX supports secure Stripe checkout and pay-at-hotel. Complete payment from My Bookings.' },
+  { words: ['room', 'suite', 'available', 'availability', 'hotel'], text: 'I can look up live rooms and availability for your dates. Tell me the city and when you plan to stay.' },
+  { words: ['price', 'pricing', 'discount', 'dynamic'], text: 'Our dynamic pricing rewards early bookings, longer stays and returning guests, with clear seasonal adjustments.' },
+  { words: ['trip', 'itinerary', 'plan', 'itinerary'], text: 'Our AI Trip Planner builds a day-by-day itinerary from real places and your travel dates. Find it in the navigation.' },
+  { words: ['support', 'housekeeping', 'maintenance'], text: 'Our guest relations team is available 24/7; housekeeping and maintenance requests can be made after check-in.' },
+];
+
+const GREETINGS = {
+  ar: 'مرحباً بكم في سمارت ستاي إكس. أنا مرافقكم الشخصي. كيف يمكنني مساعدتكم اليوم؟',
+  de: 'Willkommen bei SmartStayX. Ich bin Ihr Concierge. Wie kann ich Ihnen heute helfen?',
+  en: 'Welcome to SmartStayX. I am your personal hospitality concierge. How may I assist your stay or reservation today?',
+  es: 'Bienvenido a SmartStayX. Soy su conserje personal. ¿En qué puedo ayudarle hoy?',
+  fr: 'Bienvenue chez SmartStayX. Je suis votre concierge personnel. Comment puis-je vous aider ?',
+  hi: 'SmartStayX में आपका स्वागत है। मैं आपका निजी कंसियर्ज हूँ, आज मैं आपकी क्या मदद कर सकता हूँ?',
+  ms: 'Selamat datang ke SmartStayX. Saya concierge peribadi anda. Bagaimana saya boleh membantu?',
+  si: 'SmartStayX වෙත සාදරයෙන් පිළිගනිමු. අද මම ඔබට කොහොම උදව් කරන්නද?',
+  ta: 'SmartStayX இல் உங்களை வரவேற்கிறோம். இன்று நான் எவ்வாறு உதவ முடியும்?',
+  zh: '欢迎来到 SmartStayX。我是您的私人礼宾，今天能为您做些什么？',
+};
+
+const DEFAULT_QUICK_PROMPTS = [
+  'How does dynamic pricing work?',
+  'Check cancellation policy',
+  'Recommend popular stays',
+  'Plan a custom itinerary',
+];
+
+const localRuleAnswer = (query) =>
+  LOCAL_RULES.find((rule) => rule.words.some((word) => query.toLowerCase().includes(word)))?.text ||
+  'I can help with bookings, live availability, cancellations, payments and bespoke travel plans. Tell me what you need.';
+
+// ChatBot — premium concierge drawer: instant rule answer, server AI upgrade, real stay cards.
 const ChatBot = () => {
-  const { user, getToken, axios, navigate } = useAppContext();
+  const { user, getToken, axios, navigate, selectedLanguage, formatPrice } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      text: "Welcome to SmartStayX. I am your personal hospitality concierge. How may I assist your stay or reservation today?",
-      sender: 'bot',
-      timestamp: new Date(),
-    },
+  const [messages, setMessages] = useState(() => [
+    { id: 1, text: GREETINGS.en, sender: 'bot', source: 'rule', timestamp: new Date() },
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [quickPrompts, setQuickPrompts] = useState(DEFAULT_QUICK_PROMPTS);
+  const [offline, setOffline] = useState(false);
   const messagesEndRef = useRef(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const inputRef = useRef(null);
 
   useEffect(() => {
-    scrollToBottom();
+    setMessages((prev) => (prev[0]?.sender === 'bot' ? [
+      { ...prev[0], text: GREETINGS[selectedLanguage] || GREETINGS.en },
+      ...prev.slice(1),
+    ] : prev));
+  }, [selectedLanguage]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [messages, isOpen]);
 
-  // Predefined luxury concierge responses
-  const conciergeKnowledge = {
-    booking:
-      "To reserve your stay, explore our handpicked collection on the Rooms page, select your dates, and click 'Reserve Now'. We support both instant Stripe card payments and Pay-at-Hotel convenience.",
-    cancel:
-      "Reservations can be managed directly in 'My Bookings'. Complimentary cancellations are available up to 48 hours prior to scheduled check-in.",
-    payment:
-      "SmartStayX processes secure transactions via Stripe Checkout, supporting Visa, Mastercard, American Express, Apple Pay, and Google Pay, as well as on-arrival settlement.",
-    rooms:
-      "Our properties feature Deluxe King Suites, Panoramic Ocean Villas, Heritage Penthouses, and Executive Studios, each equipped with bespoke comforts and high-speed fiber WiFi.",
-    pricing:
-      "SmartStayX utilizes transparent dynamic pricing that rewards early bookings, extended stays (7+ nights), and returning loyalty members, with automatic seasonal adjustments.",
-    planner:
-      "Looking for a custom itinerary? Our AI Trip Planner curates personalized destination guides, nearby attractions, and fine dining suggestions tailored to your travel style.",
-    support:
-      "Our 24/7 guest relations team can be reached directly via this concierge or by emailing concierge@smartstayx.com.",
-  };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    inputRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
-  const getRuleResponse = (query) => {
-    const q = query.toLowerCase();
-    if (q.includes('book') || q.includes('reserve') || q.includes('rate')) return conciergeKnowledge.booking;
-    if (q.includes('cancel') || q.includes('refund') || q.includes('policy')) return conciergeKnowledge.cancel;
-    if (q.includes('pay') || q.includes('stripe') || q.includes('card')) return conciergeKnowledge.payment;
-    if (q.includes('room') || q.includes('suite') || q.includes('amenit')) return conciergeKnowledge.rooms;
-    if (q.includes('price') || q.includes('dynamic') || q.includes('discount')) return conciergeKnowledge.pricing;
-    if (q.includes('trip') || q.includes('plan') || q.includes('itinerary')) return conciergeKnowledge.planner;
-    return null;
-  };
-
-  const handleSendMessage = async (e) => {
-    e?.preventDefault();
+  const handleSendMessage = async (event) => {
+    event?.preventDefault();
     const query = inputValue.trim();
     if (!query || isLoading) return;
 
-    const userMsg = {
-      id: Date.now(),
-      text: query,
-      sender: 'user',
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+    const now = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      { id: now, text: query, sender: 'user', timestamp: new Date() },
+      { id: now + 1, text: localRuleAnswer(query), sender: 'bot', source: 'rule', pending: Boolean(user), timestamp: new Date() },
+    ]);
     setInputValue('');
+    if (!user) return;
+
     setIsLoading(true);
-
+    setOffline(false);
     try {
-      // 1. Try rule-based first
-      const ruleAnswer = getRuleResponse(query);
+      const token = await getToken();
+      // Only the question and locale leave the browser — no names, emails or booking identifiers.
+      const { data } = await axios.post(
+        API_ENDPOINTS.chat.message,
+        { message: query, locale: selectedLanguage },
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
+      if (!data?.success || !data?.reply) throw new Error('No concierge reply');
 
-      // 2. Query backend /api/chat/message if user is logged in
-      let serverAnswer = null;
-      if (user) {
-        try {
-          const token = await getToken();
-          const { data } = await axios.post(
-            '/api/chat/message',
-            { message: query },
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-          if (data?.success && data?.reply) {
-            serverAnswer = data.reply;
-          }
-        } catch {
-          // Fall back gracefully
-        }
-      }
-
-      const replyText =
-        serverAnswer ||
-        ruleAnswer ||
-        "I would be delighted to assist you with hotel reservations, dynamic pricing quotes, stay modifications, or bespoke travel recommendations. You may also view your reservations directly under 'My Bookings'.";
-
-      setTimeout(() => {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now() + 1,
-            text: replyText,
-            sender: 'bot',
-            timestamp: new Date(),
-          },
-        ]);
-        setIsLoading(false);
-      }, 400);
+      setMessages((prev) => prev.map((message) => message.id === now + 1 ? {
+        ...message,
+        text: data.reply,
+        source: data.source || 'ai',
+        pending: false,
+        stays: data.data?.stays || [],
+      } : message));
+      if (Array.isArray(data.quickActions) && data.quickActions.length) setQuickPrompts(data.quickActions.slice(0, 4));
     } catch {
+      // Keep the instant rule answer; mark it as offline guidance rather than failing silently.
+      setOffline(true);
+      setMessages((prev) => prev.map((message) => message.id === now + 1 ? { ...message, pending: false } : message));
+    } finally {
       setIsLoading(false);
     }
   };
 
-  const quickPrompts = [
-    "How does dynamic pricing work?",
-    "Check cancellation policy",
-    "Recommend popular stays",
-    "Plan a custom itinerary",
-  ];
-
   return (
-    <div className="fixed bottom-6 right-6 z-50 select-none">
+    <div className="fixed bottom-6 right-6 z-50">
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.94 }}
+          <Motion.section
+            id="concierge-panel"
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.94 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="w-[92vw] sm:w-[400px] h-[560px] bg-[#FFFFFF] dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 rounded-3xl shadow-2xl flex flex-col mb-4 overflow-hidden"
+            exit={{ opacity: 0, y: 20, scale: 0.96 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            aria-label="SmartStayX concierge"
+            className="w-[min(92vw,420px)] h-[min(76vh,620px)] mb-4 flex flex-col overflow-hidden rounded-[28px] border border-gold/30 bg-white dark:bg-ink shadow-[0_30px_80px_-20px_rgba(0,0,0,0.55)]"
           >
-            {/* Concierge Header */}
-            <div className="bg-[#163B2C] text-[#FAF8F5] p-4 px-5 flex items-center justify-between border-b border-[#20523E]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#C49A47] text-[#0A1C14] flex items-center justify-center font-bold shadow-md">
-                  <Sparkles className="w-5 h-5" />
+            <header className="relative bg-gradient-to-br from-gold via-bronze to-gold px-5 py-4 text-on-accent">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black/20 ring-1 ring-white/25">
+                    <Sparkles className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="font-playfair text-base font-semibold leading-tight">SmartStayX Concierge</h2>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-on-accent/80">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                      {offline ? 'Instant guidance · live AI offline' : 'AI-powered hospitality assistant'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-playfair text-base font-semibold leading-tight">
-                    SmartStayX Concierge
-                  </h3>
-                  <p className="text-[11px] text-[#FAF8F5]/70 flex items-center gap-1.5 mt-0.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    AI-Powered Hospitality Assistant
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="rounded-full p-1.5 transition-colors hover:bg-black/20"
+                  aria-label="Close concierge"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-full hover:bg-white/10 text-white/80 hover:text-white transition-colors"
-                aria-label="Close concierge"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            </header>
 
-            {/* Conversation Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FAF8F5] dark:bg-[#0D1A14]">
-              {messages.map((m) => {
-                const isUser = m.sender === 'user';
+            <div
+              role="log"
+              aria-live="polite"
+              aria-label="Concierge conversation"
+              className="flex-1 space-y-4 overflow-y-auto bg-ivory/40 px-4 py-5 dark:bg-black/20"
+            >
+              {messages.map((message) => {
+                const isUser = message.sender === 'user';
                 return (
-                  <div
-                    key={m.id}
-                    className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}
-                  >
+                  <div key={message.id} className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}>
                     {!isUser && (
-                      <div className="w-7 h-7 rounded-full bg-[#163B2C] text-[#FAF8F5] flex items-center justify-center shrink-0 mb-0.5 shadow-sm">
-                        <Bot className="w-3.5 h-3.5" />
-                      </div>
+                      <span className="mb-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold text-on-accent">
+                        <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
                     )}
-                    <div
-                      className={`max-w-[80%] px-4 py-3 rounded-2xl text-xs sm:text-sm leading-relaxed ${
-                        isUser
-                          ? 'bg-[#163B2C] text-[#FAF8F5] rounded-br-none shadow-sm'
-                          : 'bg-[#FFFFFF] dark:bg-[#193025] text-black dark:text-[#FAF8F5] rounded-bl-none border border-[#E8DFD3] dark:border-white/5 shadow-sm'
-                      }`}
-                    >
-                      <p>{m.text}</p>
-                      <span
-                        className={`block text-[9px] mt-1 text-right ${
-                          isUser ? 'text-white/60' : 'text-black/40 dark:text-white/40'
-                        }`}
-                      >
-                        {new Date(m.timestamp).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                    <div className={`max-w-[82%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm ${
+                      isUser
+                        ? 'rounded-br-none bg-gold text-on-accent'
+                        : 'rounded-bl-none border border-gold/15 bg-white text-black dark:border-white/10 dark:bg-espresso dark:text-on-accent'
+                    }`}>
+                      <p>{message.text}</p>
+                      {message.pending && isLoading && (
+                        <span className="mt-2 block text-[10px] uppercase tracking-widest text-black/40 dark:text-white/40">
+                          Refining…
+                        </span>
+                      )}
+                      {message.source === 'rule' && offline && (
+                        <span className="mt-2 flex items-center gap-1 text-[10px] text-black/50 dark:text-white/50">
+                          <WifiOff className="h-3 w-3" aria-hidden="true" /> Live AI unavailable
+                        </span>
+                      )}
+
+                      {message.stays?.length > 0 && (
+                        <ul className="mt-3 space-y-2 border-t border-gold/20 pt-3">
+                          {message.stays.map((stay) => (
+                            <li key={stay.roomId}>
+                              <button
+                                type="button"
+                                onClick={() => { setIsOpen(false); navigate(`/rooms/${stay.roomId}`); }}
+                                className="flex w-full items-center justify-between gap-2 rounded-xl bg-ivory/70 px-3 py-2 text-left transition-colors hover:bg-gold/15 dark:bg-white/5"
+                              >
+                                <span className="min-w-0">
+                                  <span className="block truncate font-semibold">{stay.hotelName}</span>
+                                  <span className="block truncate text-[10px] text-black/50 dark:text-white/50">
+                                    {stay.roomType} · {stay.city}
+                                  </span>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] text-gold">
+                                  {formatPrice(stay.pricePerNight)} <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <span className={`mt-1 block text-right text-[9px] ${isUser ? 'text-white/60' : 'text-black/40 dark:text-white/40'}`}>
+                        {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                   </div>
                 );
               })}
-
-              {isLoading && (
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-[#163B2C] text-[#FAF8F5] flex items-center justify-center shrink-0">
-                    <Bot className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="bg-[#FFFFFF] dark:bg-[#193025] px-4 py-3 rounded-2xl rounded-bl-none border border-[#E8DFD3] dark:border-white/5 shadow-sm flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-[#C49A47] rounded-full animate-bounce" />
-                    <span className="w-1.5 h-1.5 bg-[#C49A47] rounded-full animate-bounce [animation-delay:0.2s]" />
-                    <span className="w-1.5 h-1.5 bg-[#C49A47] rounded-full animate-bounce [animation-delay:0.4s]" />
-                  </div>
-                </div>
-              )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Quick Prompts */}
             {messages.length <= 2 && (
-              <div className="p-3 bg-[#FFFFFF] dark:bg-[#13241C] border-t border-[#E8DFD3] dark:border-white/10 flex flex-wrap gap-1.5">
-                {quickPrompts.map((prompt, idx) => (
+              <div className="flex flex-wrap gap-1.5 border-t border-gold/15 bg-white px-3 py-3 dark:bg-ink">
+                {quickPrompts.map((prompt) => (
                   <button
-                    key={idx}
+                    key={prompt}
                     type="button"
-                    onClick={() => {
-                      setInputValue(prompt);
-                    }}
-                    className="text-[11px] px-2.5 py-1 rounded-full bg-[#E2ECE7] dark:bg-[#193025] text-[#163B2C] dark:text-[#C49A47] hover:bg-[#163B2C] hover:text-[#FAF8F5] transition-colors"
+                    onClick={() => setInputValue(prompt)}
+                    className="rounded-full bg-ivory px-2.5 py-1 text-[11px] text-bronze transition-colors hover:bg-gold hover:text-on-accent dark:bg-white/5 dark:text-gold"
                   >
                     {prompt}
                   </button>
@@ -230,46 +235,46 @@ const ChatBot = () => {
               </div>
             )}
 
-            {/* Message Input Form */}
-            <form
-              onSubmit={handleSendMessage}
-              className="p-3 bg-[#FFFFFF] dark:bg-[#13241C] border-t border-[#E8DFD3] dark:border-white/10 flex items-center gap-2"
-            >
+            <form onSubmit={handleSendMessage} className="flex items-center gap-2 border-t border-gold/15 bg-white p-3 dark:bg-ink">
+              <label htmlFor="concierge-input" className="sr-only">Ask the concierge a question</label>
               <input
+                id="concierge-input"
+                ref={inputRef}
                 type="text"
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Ask concierge anything..."
-                className="flex-1 bg-[#FAF8F5] dark:bg-[#0D1A14] text-black dark:text-white text-xs sm:text-sm px-3.5 py-2.5 rounded-full border border-[#E8DFD3] dark:border-white/10 outline-none focus:border-[#163B2C] dark:focus:border-[#C49A47]"
+                onChange={(event) => setInputValue(event.target.value)}
+                placeholder="Ask concierge anything…"
+                className="min-w-0 flex-1 rounded-full border border-gold/20 bg-transparent px-3.5 py-2.5 text-xs outline-none focus:border-gold sm:text-sm"
               />
               <button
                 type="submit"
                 disabled={!inputValue.trim() || isLoading}
-                className="w-9 h-9 rounded-full bg-[#163B2C] dark:bg-[#C49A47] text-[#FAF8F5] dark:text-[#0A1C14] flex items-center justify-center shrink-0 disabled:opacity-40 transition-transform active:scale-95"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold text-on-accent transition-transform active:scale-95 disabled:opacity-40"
                 aria-label="Send message"
               >
-                <Send className="w-4 h-4" />
+                <Send className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
-          </motion.div>
+          </Motion.section>
         )}
       </AnimatePresence>
 
-      {/* Floating Concierge Pill Button */}
-      <motion.button
+      <Motion.button
         type="button"
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 px-5 py-3 rounded-full bg-[#163B2C] text-[#FAF8F5] border border-[#20523E] shadow-2xl hover:shadow-[0_12px_36px_rgba(22,59,44,0.35)] transition-all"
-        aria-label="Toggle concierge"
+        whileHover={{ scale: 1.04 }}
+        whileTap={{ scale: 0.96 }}
+        onClick={() => setIsOpen((open) => !open)}
+        className="flex items-center gap-2.5 rounded-full border border-gold bg-gold px-5 py-3 text-on-accent shadow-2xl"
+        aria-label={isOpen ? 'Close AI concierge' : 'Open AI concierge'}
+        aria-expanded={isOpen}
+        aria-controls="concierge-panel"
       >
-        <span className="w-2.5 h-2.5 rounded-full bg-[#C49A47] animate-pulse" />
-        <span className="font-space text-xs font-semibold tracking-wider uppercase">
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-on-accent" />
+        <span className="font-space text-xs font-semibold uppercase tracking-wider">
           {isOpen ? 'Close Concierge' : 'AI Concierge'}
         </span>
-        <MessageSquare className="w-4 h-4 ml-0.5 text-[#C49A47]" />
-      </motion.button>
+        <MessageSquare className="ml-0.5 h-4 w-4" aria-hidden="true" />
+      </Motion.button>
     </div>
   );
 };

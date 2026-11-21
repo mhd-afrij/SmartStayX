@@ -1,4 +1,4 @@
-// uploadMIddleware.js — Multer-based file upload handling for images
+// uploadMiddleware.js — Multer-based file upload handling for images
 import multer from "multer"
 
 // Disk storage is kept so controllers can pass req.file.path to Cloudinary.

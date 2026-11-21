@@ -41,28 +41,28 @@ const AIPlannerSection = () => {
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.7 }}
           className="luxury-card-soft relative overflow-hidden p-6 md:p-8"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(212,168,95,0.14),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.06),transparent_26%)]" />
+          <div className="absolute inset-0 mesh-glow" />
           <div className="relative space-y-4">
             <p className="font-space text-xs uppercase tracking-[0.24em] text-white/50">Preview</p>
             <p className="font-playfair text-3xl text-white">3 nights in {previewDest.name}</p>
             <div className="space-y-3 text-sm text-white/70">
               <div className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/5 px-4 py-4">
                 <span>{previewDest.name} stay</span>
-                <span className="text-[#F5D08A]">2 nights</span>
+                <span className="text-ivory">2 nights</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/5 px-4 py-4">
                 <span>Wellness spa afternoon</span>
-                <span className="text-[#F5D08A]">Included</span>
+                <span className="text-ivory">Included</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/5 px-4 py-4">
                 <span>Private transfer</span>
-                <span className="text-[#F5D08A]">Premium</span>
+                <span className="text-ivory">Premium</span>
               </div>
             </div>
           </div>

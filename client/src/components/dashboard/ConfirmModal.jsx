@@ -25,13 +25,13 @@ const ConfirmModal = ({
   }, [open, onCancel]);
 
   const confirmColor =
-    variant === "danger" ? "bg-[#EF4444]" : "bg-[#F59E0B]";
+    variant === "danger" ? "bg-alert" : "bg-warn";
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          initial={{ opacity: 0 }}
+          initial={false}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
@@ -39,7 +39,7 @@ const ConfirmModal = ({
           onClick={onCancel}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
@@ -49,29 +49,29 @@ const ConfirmModal = ({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md mx-4"
           >
-            <div className="rounded-2xl border border-white/[0.06] bg-[#0B1220]/95 backdrop-blur-xl p-6 shadow-2xl">
+            <div className="rounded-2xl border border-adaptive/[0.06] bg-ink/95 backdrop-blur-xl p-6 shadow-2xl">
               {title && (
                 <h3
                   id="confirm-modal-title"
-                  className="text-lg font-semibold text-white mb-2"
+                  className="text-lg font-semibold text-adaptive mb-2"
                 >
                   {title}
                 </h3>
               )}
               {message && (
-                <p className="text-sm text-white/60 mb-6">{message}</p>
+                <p className="text-sm text-adaptive/60 mb-6">{message}</p>
               )}
               <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={onCancel}
-                  className="px-4 py-2 text-sm font-medium rounded-xl border border-white/[0.06] text-white/50 hover:text-white hover:bg-white/[0.06] transition-all"
+                  className="px-4 py-2 text-sm font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/50 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all"
                 >
                   {cancelLabel}
                 </button>
                 <button
                   ref={confirmRef}
                   onClick={onConfirm}
-                  className={`px-4 py-2 text-sm font-medium rounded-xl text-white ${confirmColor} hover:opacity-90 transition-all`}
+                  className={`px-4 py-2 text-sm font-medium rounded-xl text-adaptive ${confirmColor} hover:opacity-90 transition-all`}
                 >
                   {confirmLabel}
                 </button>
