@@ -55,6 +55,10 @@ class BookingService {
     return this.#request("post", API_ENDPOINTS.bookings.checkAvailability, { room, checkInDate, checkOutDate });
   }
 
+  calculatePrice(roomId, checkInDate, checkOutDate, guests) {
+    return this.#request("post", API_ENDPOINTS.bookings.calculatePrice, { roomId, checkInDate, checkOutDate, guests });
+  }
+
   createCheckoutSession(bookingId, token) {
     return this.#request("post", API_ENDPOINTS.bookings.createCheckout, { bookingId }, token);
   }

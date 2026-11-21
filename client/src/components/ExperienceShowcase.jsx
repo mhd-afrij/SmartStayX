@@ -20,9 +20,9 @@ const ExperienceShowcase = () => {
       <div className="mx-auto max-w-7xl space-y-8">
         <Title
           align="left"
-          kicker="Experience categories"
-          title="Immersive categories designed like a private travel reel"
-          subtitle="Move through broad moods rather than a generic hotel grid, with each card carrying its own visual pace and tone."
+          kicker="Signature Experiences"
+          title="Signature experiences to shape your stay"
+          subtitle="From beach days to wellness retreats, choose the rhythm of your trip."
         />
 
         <div className="flex gap-5 overflow-x-auto pb-3 scrollbar-hide">
@@ -34,7 +34,7 @@ const ExperienceShowcase = () => {
               className={`relative min-w-[18rem] flex-1 overflow-hidden rounded-[28px] border border-white/10 ${index === 0 ? 'h-[26rem]' : 'h-[22rem]'}`}
             >
               <img src={experience.image} alt={experience.title} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 hover:scale-110" />
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,17,31,0.12)_0%,rgba(7,17,31,0.78)_58%,rgba(7,17,31,0.96)_100%)]" />
+              <div className="absolute inset-0 image-scrim" />
               <div className="absolute left-5 top-5 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[0.68rem] uppercase tracking-[0.22em] text-white/80 backdrop-blur-xl">
                 Curated moment
               </div>
@@ -43,7 +43,7 @@ const ExperienceShowcase = () => {
                 <p className="mt-3 text-sm leading-7 text-white/72">Luxury that shifts with the rhythm of your trip.</p>
                 <button
                   onClick={() => navigate(`/rooms`)}
-                  className="mt-5 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-[#F5D08A] transition-all hover:gap-3"
+                  className="mt-5 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-ivory transition-all hover:gap-3"
                 >
                   <span>Explore</span>
                   <img src={assets.arrowIcon} alt="arrow" className="w-4" />

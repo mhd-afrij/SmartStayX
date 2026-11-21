@@ -42,15 +42,15 @@ const readQueryLocation = (query) => {
   };
 };
 
-// Extract photo URL from a Google Places place result
-const extractPhotoUrl = (place) => {
+// Photos go through our proxy so the billable Google key never reaches the browser.
+const extractPhotoUrl = (place, baseUrl = "") => {
   const ref = place?.photos?.[0]?.photo_reference;
-  if (!ref || !GOOGLE_API_KEY) return "";
-  return `https://maps.googleapis.com/maps/api/place/photo?maxwidth=900&photo_reference=${encodeURIComponent(ref)}&key=${encodeURIComponent(GOOGLE_API_KEY)}`;
+  if (!ref || !GOOGLE_API_KEY || !baseUrl) return "";
+  return `${baseUrl}/api/places/photo?ref=${encodeURIComponent(ref)}`;
 };
 
 // Normalize Google Places API result into a consistent format
-const normalizePlace = (place) => ({
+const normalizePlace = (place, baseUrl = "") => ({
   placeId: place.place_id,
   name: place.name,
   address: place.vicinity || place.formatted_address || "",
@@ -60,16 +60,42 @@ const normalizePlace = (place) => ({
   lng: place.geometry?.location?.lng,
   types: place.types || [],
   openNow: place.opening_hours?.open_now ?? null,
-  photoUrl: extractPhotoUrl(place),
+  photoUrl: extractPhotoUrl(place, baseUrl),
 });
 
+// Streams a Google Place photo without exposing the API key to the client.
+export const getPlacePhoto = async (req, res) => {
+  const ref = String(req.query.ref || "").trim();
+  if (!/^[A-Za-z0-9_-]{1,512}$/.test(ref)) {
+    return res.status(400).json({ success: false, message: "Invalid photo reference" });
+  }
+  if (!GOOGLE_API_KEY) return res.status(503).end();
+
+  try {
+    const url = new URL("https://maps.googleapis.com/maps/api/place/photo");
+    url.searchParams.set("maxwidth", "900");
+    url.searchParams.set("photo_reference", ref);
+    url.searchParams.set("key", GOOGLE_API_KEY);
+
+    const response = await fetch(url.toString(), { signal: AbortSignal.timeout(8000) });
+    const contentType = response.headers.get("content-type") || "";
+    if (!response.ok || !contentType.startsWith("image/")) return res.status(502).end();
+
+    res.set("Content-Type", contentType);
+    res.set("Cache-Control", "public, max-age=86400");
+    res.send(Buffer.from(await response.arrayBuffer()));
+  } catch {
+    res.status(502).end();
+  }
+};
+
 // Fetch places from Google Places API (text or nearby search) with caching
-const fetchPlaces = async ({ type, radius, queryValue, lat, lng }) => {
+export const fetchPlaces = async ({ type, radius, queryValue, lat, lng, baseUrl = "" }) => {
   if (!GOOGLE_API_KEY) {
     return { source: "missing_key", results: [], message: "GOOGLE_API_KEY is not configured" };
   }
 
-  const cacheKey = `${type}:${radius}:${queryValue || ""}:${lat || ""}:${lng || ""}`;
+  const cacheKey = `${type}:${radius}:${queryValue || ""}:${lat || ""}:${lng || ""}:${baseUrl}`;
   const cached = await getCache(cacheKey);
   if (cached) return cached;
 
@@ -84,12 +110,16 @@ const fetchPlaces = async ({ type, radius, queryValue, lat, lng }) => {
   const url = new URL(endpoint);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
 
-  const response = await fetch(url.toString());
+  const response = await fetch(url.toString(), { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) return { source: 'unavailable', results: [], message: 'Places provider unavailable' };
   const data = await response.json();
+  if (data?.status && !['OK', 'ZERO_RESULTS'].includes(data.status)) {
+    return { source: 'unavailable', results: [], message: data.status };
+  }
 
   const payload = {
-    source: "google",
-    results: Array.isArray(data.results) ? data.results.map(normalizePlace) : [],
+    source: 'google',
+    results: Array.isArray(data.results) ? data.results.map((place) => normalizePlace(place, baseUrl)) : [],
   };
 
   await setCache(cacheKey, payload);
@@ -112,6 +142,7 @@ export const getAttractions = async (req, res) => {
       queryValue,
       lat: location.lat,
       lng: location.lng,
+      baseUrl: `${req.protocol}://${req.get('host')}`,
     });
 
     res.json({
@@ -121,7 +152,7 @@ export const getAttractions = async (req, res) => {
       attractions: payload.results,
     });
   } catch (error) {
-    res.json({ success: false, message: error.message, attractions: [] });
+    res.json({ success: false, message: "Places service temporarily unavailable", attractions: [] });
   }
 };
 
@@ -141,6 +172,7 @@ export const getRestaurants = async (req, res) => {
       queryValue,
       lat: location.lat,
       lng: location.lng,
+      baseUrl: `${req.protocol}://${req.get('host')}`,
     });
 
     res.json({
@@ -150,7 +182,7 @@ export const getRestaurants = async (req, res) => {
       restaurants: payload.results,
     });
   } catch (error) {
-    res.json({ success: false, message: error.message, restaurants: [] });
+    res.json({ success: false, message: "Places service temporarily unavailable", restaurants: [] });
   }
 };
 
@@ -184,7 +216,7 @@ export const getRoute = async (req, res) => {
       routes: data?.routes || [],
     });
   } catch (error) {
-    res.json({ success: false, message: error.message, route: null });
+    res.json({ success: false, message: "Places service temporarily unavailable", route: null });
   }
 };
 
@@ -199,7 +231,7 @@ export const getItinerary = async (req, res) => {
     const itinerary = await TripItinerary.findOne({ user: req.user._id, tripId: String(tripId) });
     res.json({ success: true, itinerary: itinerary || null });
   } catch (error) {
-    res.json({ success: false, message: error.message });
+    res.json({ success: false, message: "Places service temporarily unavailable" });
   }
 };
 
@@ -243,6 +275,6 @@ export const upsertItineraryItem = async (req, res) => {
 
     res.json({ success: true, message: "Itinerary item added", itinerary });
   } catch (error) {
-    res.json({ success: false, message: error.message });
+    res.json({ success: false, message: "Places service temporarily unavailable" });
   }
 };

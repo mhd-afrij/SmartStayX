@@ -2,6 +2,7 @@
 import Booking from '../models/Booking.js'
 import logger from './logger.js'
 import bookingConfig from '../configs/bookingConfig.js'
+import { notifyCheckInReminder } from './notificationHelper.js'
 
 // Periodic background job that expires pending bookings past their hold window.
 
@@ -24,6 +25,17 @@ export const startBookingCleaner = (options = {}) => {
       // Log count of expired holds if any were released
       if (res.modifiedCount && res.modifiedCount > 0 && logger?.info) {
         logger.info('Released %d expired booking holds', res.modifiedCount)
+      }
+
+      // One-time check-in reminder for confirmed stays starting within 24 hours
+      const dueForReminder = await Booking.find({
+        status: 'confirmed',
+        checkInDate: { $gt: now, $lte: new Date(now.getTime() + 24 * 60 * 60 * 1000) },
+        checkInReminderSent: { $ne: true },
+      }).select('user hotel room')
+      for (const booking of dueForReminder) {
+        await notifyCheckInReminder(booking)
+        await Booking.updateOne({ _id: booking._id }, { $set: { checkInReminderSent: true } })
       }
     } catch (err) {
       logger.error('bookingCleaner error: %s', err.message)

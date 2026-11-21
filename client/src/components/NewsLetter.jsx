@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
+import { Link } from 'react-router-dom'
 import { assets } from '../assets/assets'
 import Title from './Title'
 
@@ -21,13 +22,13 @@ const NewsLetter = () => {
   return (
     <section className="luxury-section">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={false}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
         className="mx-auto max-w-5xl luxury-card relative overflow-hidden px-6 py-16 md:py-20"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(212,168,95,0.12),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.05),transparent_28%)]" />
+        <div className="absolute inset-0 mesh-glow" />
         <div className="relative">
           <Title
             kicker="Stay Connected"
@@ -35,7 +36,14 @@ const NewsLetter = () => {
             subtitle="Join our newsletter and be the first to discover new updates, exclusive offers, and inspiration."
           />
 
-          <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-8">
+          <div className="mt-8 flex justify-center">
+            <Link to="/rooms" className="gold-button px-7 py-3 text-sm uppercase tracking-[0.18em]">
+              Check availability & book
+              <img src={assets.arrowIcon} alt="arrow" className="w-3.5" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-center justify-center gap-4 mt-6">
             <input
               type="email"
               value={email}

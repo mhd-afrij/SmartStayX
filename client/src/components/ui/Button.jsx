@@ -17,17 +17,17 @@ export const Button = ({
 
   const variantClasses = {
     primary:
-      'bg-[#163B2C] hover:bg-[#0F291E] text-[#FAF8F5] shadow-md hover:shadow-lg focus-visible:ring-[#163B2C] rounded-full active:scale-[0.98]',
+      'bg-gold hover:bg-ink text-on-accent shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
     accent:
-      'bg-gradient-to-r from-[#C49A47] to-[#D8B369] text-[#0A1C14] font-semibold shadow-md hover:shadow-lg focus-visible:ring-[#C49A47] rounded-full active:scale-[0.98]',
+      'bg-gold text-on-accent font-semibold shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
     secondary:
-      'bg-[#E2ECE7] hover:bg-[#D1E3DB] text-[#163B2C] dark:bg-[#193025] dark:text-[#E2ECE7] rounded-full',
+      'bg-ivory hover:bg-ivory text-gold dark:bg-espresso dark:text-ivory rounded-full',
     ghost:
       'bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-current border border-black/10 dark:border-white/10 rounded-full',
     danger:
-      'bg-[#B3261E] hover:bg-[#8F1D17] text-white shadow-sm focus-visible:ring-[#B3261E] rounded-full',
+      'bg-alert hover:bg-alert text-on-accent shadow-sm focus-visible:ring-alert rounded-full',
     outline:
-      'border-2 border-[#163B2C] text-[#163B2C] hover:bg-[#163B2C] hover:text-[#FAF8F5] dark:border-[#C49A47] dark:text-[#C49A47] dark:hover:bg-[#C49A47] dark:hover:text-[#0A1C14] rounded-full',
+      'border-2 border-gold text-gold hover:bg-gold hover:text-on-accent dark:border-gold dark:text-gold dark:hover:bg-gold dark:hover:text-on-accent rounded-full',
   };
 
   const sizeClasses = {

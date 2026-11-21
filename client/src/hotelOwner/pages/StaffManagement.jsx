@@ -177,11 +177,11 @@ const StaffManagement = () => {
   ]
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 pb-10">
+    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6 pb-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Staff Management</h1>
-          <p className="text-sm text-white/40 mt-1">Add, edit, remove, and toggle availability for your service staff.</p>
+          <h1 className="text-xl font-bold text-adaptive tracking-tight">Staff Management</h1>
+          <p className="text-sm text-adaptive/40 mt-1">Add, edit, remove, and toggle availability for your service staff.</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -198,7 +198,7 @@ const StaffManagement = () => {
       <div className="grid gap-4 sm:grid-cols-3">
         {statCards.map((s) => (
           <div key={s.label} className={`luxury-card p-5 bg-gradient-to-br ${s.color}`}>
-            <p className="text-xs uppercase tracking-[0.15em] text-white/50">{s.label}</p>
+            <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">{s.label}</p>
             <p className={`mt-2 text-3xl font-bold ${s.textColor}`}>{s.value}</p>
           </div>
         ))}
@@ -207,14 +207,14 @@ const StaffManagement = () => {
       <div className="luxury-card overflow-hidden">
         {loading ? (
           <div className="p-8 text-center">
-            <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-[#D4A85F] border-t-transparent" />
-            <p className="mt-3 text-sm text-white/40">Loading staff...</p>
+            <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-gold border-t-transparent" />
+            <p className="mt-3 text-sm text-adaptive/40">Loading staff...</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-sm">
               <thead>
-                <tr className="border-b border-white/8 text-white/50 text-xs uppercase tracking-[0.15em]">
+                <tr className="border-b border-adaptive/8 text-adaptive/50 text-xs uppercase tracking-[0.15em]">
                   <th className="py-4 px-5 text-left font-medium">Name</th>
                   <th className="py-4 px-5 text-left font-medium">Role</th>
                   <th className="py-4 px-5 text-left font-medium">Workload</th>
@@ -224,20 +224,20 @@ const StaffManagement = () => {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {staff.map((s) => (
-                  <tr key={s._id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={s._id} className="hover:bg-adaptive/[0.02] transition-colors">
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#D4A85F]/20 to-[#F5D08A]/10 flex items-center justify-center text-xs font-bold text-[#F5D08A]">
+                        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-gold/20 to-ivory/10 flex items-center justify-center text-xs font-bold text-ivory">
                           {s.name.charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-medium text-white">{s.name}</span>
+                        <span className="font-medium text-adaptive">{s.name}</span>
                       </div>
                     </td>
                     <td className="py-4 px-5">
-                      <span className="text-white/70">{s.role}</span>
+                      <span className="text-adaptive/70">{s.role}</span>
                     </td>
                     <td className="py-4 px-5">
-                      <span className="text-white/50">{s.workload || 0} active</span>
+                      <span className="text-adaptive/50">{s.workload || 0} active</span>
                     </td>
                     <td className="py-4 px-5">
                       <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
@@ -253,21 +253,21 @@ const StaffManagement = () => {
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => handleToggle(s._id)}
-                          className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-white/70 transition-colors"
+                          className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-adaptive/70 transition-colors"
                           title="Toggle availability"
                         >
                           {s.isAvailable ? <ToggleLeft className="w-4 h-4" /> : <ToggleRight className="w-4 h-4" />}
                         </button>
                         <button
                           onClick={() => openEdit(s)}
-                          className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-[#D4A85F] transition-colors"
+                          className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-gold transition-colors"
                           title="Edit"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(s._id)}
-                          className="p-2 rounded-lg hover:bg-white/5 text-white/40 hover:text-rose-400 transition-colors"
+                          className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-rose-400 transition-colors"
                           title="Delete"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -279,8 +279,8 @@ const StaffManagement = () => {
                 {staff.length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-16 text-center">
-                      <Users className="w-10 h-10 mx-auto text-white/20 mb-3" />
-                      <p className="text-white/40">No staff yet.</p>
+                      <Users className="w-10 h-10 mx-auto text-adaptive/20 mb-3" />
+                      <p className="text-adaptive/40">No staff yet.</p>
                       <button
                         onClick={openAdd}
                         disabled={!selectedHotelId || selectedHotelId === "all"}
@@ -301,15 +301,15 @@ const StaffManagement = () => {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
             className="w-full max-w-md mx-4"
           >
             <div className="luxury-card p-6">
-              <h3 className="text-lg font-playfair text-white">{editing ? "Edit Staff" : "Add Staff"}</h3>
+              <h3 className="text-lg font-playfair text-adaptive">{editing ? "Edit Staff" : "Add Staff"}</h3>
               <div className="mt-5 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-white/60 mb-1.5">Name</label>
+                  <label className="block text-xs font-medium text-adaptive/60 mb-1.5">Name</label>
                   <input
                     type="text"
                     value={form.name}
@@ -319,13 +319,13 @@ const StaffManagement = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/60 mb-1.5">Role</label>
+                  <label className="block text-xs font-medium text-adaptive/60 mb-1.5">Role</label>
                   <select
                     value={form.role}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                     className="luxury-select"
                   >
-                    {ROLES.map((r) => <option key={r} value={r} className="bg-[#0d1728]">{r}</option>)}
+                    {ROLES.map((r) => <option key={r} value={r} className="bg-ink">{r}</option>)}
                   </select>
                 </div>
               </div>

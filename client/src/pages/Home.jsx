@@ -1,18 +1,18 @@
-// Home — Main landing page composing hero, stats, featured destinations, offers, testimonials, and more
+// Home — Landing page composition, ordered to match the guest journey
 import React, { useEffect } from 'react'
 import Hero from '../components/Hero'
+import HotelIntroduction from '../components/HotelIntroduction'
 import StatsSection from '../components/StatsSection'
 import FeaturedDestination from '../components/FeaturedDestination'
-import PopularDestinations from '../components/PopularDestinations'
-import ExclusiveOffer from '../components/ExclusiveOffer'
 import ExperienceShowcase from '../components/ExperienceShowcase'
+import { DiningSection, FacilitiesSection, LocationSection } from '../components/StayDetails'
+import ExclusiveOffer from '../components/ExclusiveOffer'
+import PopularDestinations from '../components/PopularDestinations'
 import Testimonial from '../components/Testimonial'
 import BlogPreviews from '../components/BlogPreviews'
-import SocialWall from '../components/SocialWall'
-import AIPlannerSection from '../components/AIPlannerSection'
 import NewsLetter from '../components/NewsLetter'
 
-// Home — Assembles all landing page sections (hero, stats, destinations, offers, etc.)
+// Home — Navbar and Footer live in App.jsx; this page holds the sections between them.
 const Home = () => {
   useEffect(() => {
     document.title = 'SmartStayX — Discover Your Perfect Gateway Destination';
@@ -20,25 +20,19 @@ const Home = () => {
 
   return (
     <>
-    {/* Hero and discovery sections */}
-    <Hero />
-    <StatsSection />
-    <PopularDestinations />
-    <FeaturedDestination/>
-
-    {/* Experience and offer highlights */}
-    <ExperienceShowcase />
-    <ExclusiveOffer/>
-    <Testimonial/>
-
-    {/* Travel inspiration */}
-    <BlogPreviews />
-    <SocialWall />
-
-    {/* Planning and newsletter signup */}
-    <AIPlannerSection />
-    <NewsLetter/>
-    
+      <Hero />
+      <HotelIntroduction />
+      <StatsSection />
+      <FeaturedDestination />
+      <ExperienceShowcase />
+      <DiningSection />
+      <FacilitiesSection />
+      <ExclusiveOffer />
+      <PopularDestinations />
+      <Testimonial />
+      <BlogPreviews />
+      <LocationSection />
+      <NewsLetter />
     </>
   )
 }

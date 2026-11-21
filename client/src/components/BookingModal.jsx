@@ -4,16 +4,11 @@ import {
   Calendar,
   Users,
   CreditCard,
-  CheckCircle2,
-  Sparkles,
   ShieldCheck,
   ChevronRight,
   ArrowLeft,
   X,
   Printer,
-  Download,
-  Info,
-  Utensils,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import toast from 'react-hot-toast';
@@ -22,7 +17,7 @@ import Button from './ui/Button';
 
 // BookingModal — 2026 Editorial Luxury 9-Step Integrated Booking Engine
 const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
-  const { formatPrice, axios, getToken, user, navigate } = useAppContext();
+  const { formatPrice, axios, getToken, user, navigate, offers } = useAppContext();
 
   // Booking wizard step state: 1: Dates & Occupancy, 2: Rate Plan, 3: Add-ons, 4: Guest Info, 5: Summary & Dynamic Breakdown, 6: Payment, 7: Confirmation
   const [step, setStep] = useState(1);
@@ -39,16 +34,22 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
     specialRequests: '',
   });
   const [paymentChoice, setPaymentChoice] = useState('stripe'); // 'stripe' or 'pay_at_hotel'
+  const [selectedOfferId, setSelectedOfferId] = useState(null);
 
   // Booking Creation Results
   const [bookingResult, setBookingResult] = useState(null);
   const [dynamicPricing, setDynamicPricing] = useState(null);
-  const [serverTotal, setServerTotal] = useState(null);
-  const [confirmationRef, setConfirmationRef] = useState('');
+  const [pricingDetails, setPricingDetails] = useState(null);
 
   const hotel = initialHotel || initialRoom?.hotel || {};
   const hotelName = hotel.name || 'SmartStayX Luxury Resort';
-  const basePricePerNight = Number(initialRoom?.pricePerNight || 250);
+  const basePricePerNight = Number(initialRoom?.pricePerNight) || 0;
+
+  // Only real offers tied to this room are offered as packages
+  const roomOffers = useMemo(() => {
+    if (!initialRoom?._id || !offers?.length) return [];
+    return offers.filter((offer) => (offer.room?._id || offer.room) === initialRoom._id);
+  }, [initialRoom?._id, offers]);
 
   // Sync initial user details when modal opens
   useEffect(() => {
@@ -58,8 +59,8 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
     setLoading(false);
     setBookingResult(null);
     setDynamicPricing(null);
-    setServerTotal(null);
-    setConfirmationRef(`SSX-${Math.floor(100000 + Math.random() * 900000)}`);
+    setPricingDetails(null);
+    setSelectedOfferId(roomOffers[0]?._id || null);
 
     if (user) {
       setGuestDetails((prev) => ({
@@ -77,7 +78,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
     setCheckInDate(tomorrow.toISOString().split('T')[0]);
     setCheckOutDate(dayAfter.toISOString().split('T')[0]);
-  }, [isOpen, initialRoom, user]);
+  }, [isOpen, initialRoom, user, roomOffers]);
 
   // Calculate nights
   const nights = useMemo(() => {
@@ -92,21 +93,25 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
   useEffect(() => {
     if (!isOpen || !initialRoom?._id || !checkInDate || !checkOutDate) return;
     let active = true;
-    axios.post('/api/bookings/calculate-price', {
+    const payload = {
       roomId: initialRoom._id,
       checkInDate,
       checkOutDate,
       guests,
-    }).then(({ data }) => {
+    };
+    if (selectedOfferId) payload.offerId = selectedOfferId;
+
+    axios.post('/api/bookings/calculate-price', payload).then(({ data }) => {
       if (active && data?.success && data.pricing?.totalPrice != null) {
-        setServerTotal(Number(data.pricing.totalPrice));
+        setPricingDetails(data.pricing);
       }
     }).catch(() => {});
     return () => { active = false; };
-  }, [isOpen, initialRoom?._id, checkInDate, checkOutDate, guests]);
+  }, [isOpen, initialRoom?._id, checkInDate, checkOutDate, guests, selectedOfferId]);
 
   const roomTotal = useMemo(() => basePricePerNight * Math.max(nights, 1), [basePricePerNight, nights]);
-  const chargedTotal = dynamicPricing?.totalPrice ?? serverTotal ?? roomTotal;
+  const chargedTotal = dynamicPricing?.totalPrice ?? pricingDetails?.totalPrice ?? roomTotal;
+  const isServerPriced = Boolean(dynamicPricing?.totalPrice || pricingDetails?.totalPrice);
 
   if (!isOpen) return null;
 
@@ -144,6 +149,10 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
   // Step 4 Submit & Create Hold
   const handleFinalizeBooking = async () => {
+    if (!user) {
+      toast.error('Please sign in to complete this booking.');
+      return;
+    }
     if (!guestDetails.name || !guestDetails.email) {
       toast.error('Please provide guest full name and contact email.');
       return;
@@ -157,8 +166,11 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
         checkInDate,
         checkOutDate,
         guests: parseInt(guests, 10),
+        offerId: selectedOfferId || undefined,
         guestDisplayName: guestDetails.name,
         guestEmail: guestDetails.email,
+        guestPhone: guestDetails.phone,
+        specialRequests: guestDetails.specialRequests,
         paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
       };
 
@@ -185,7 +197,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
   const handleExecutePayment = async () => {
     if (paymentChoice === 'pay_at_hotel') {
       setStep(7);
-      toast.success('Reservation confirmed with Pay-at-Hotel!');
+      toast.success('Reservation placed. Payment is due at check-in.');
       return;
     }
 
@@ -216,19 +228,19 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
       onClick={onClose}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 15 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 15 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="relative w-full max-w-3xl bg-[#FAF8F5] dark:bg-[#13241C] border border-[#E8DFD3] dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden my-6"
+        className="relative w-full max-w-3xl bg-panel dark:bg-ink border border-ivory dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden my-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Banner */}
-        <div className="bg-[#163B2C] text-[#FAF8F5] px-6 py-4 flex items-center justify-between border-b border-[#20523E]">
+        <div className="bg-gold text-on-accent px-6 py-4 flex items-center justify-between border-b border-gold">
           <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#C49A47] animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-full bg-gold animate-pulse" />
             <div>
-              <p className="luxury-kicker text-[#C49A47] text-[10px]">SmartStayX Booking Engine</p>
+              <p className="luxury-kicker text-gold text-[10px]">SmartStayX Booking Engine</p>
               <h2 className="font-playfair text-xl font-semibold leading-tight">
                 {initialRoom?.roomType || 'Deluxe Sanctuary'} — {hotelName}
               </h2>
@@ -244,7 +256,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
         </div>
 
         {/* Step Progression Bar */}
-        <div className="px-6 py-3 bg-[#E2ECE7]/50 dark:bg-[#0D1A14] border-b border-[#E8DFD3] dark:border-white/10 flex items-center justify-between overflow-x-auto text-xs">
+        <div className="px-6 py-3 bg-ivory/50 dark:bg-ink border-b border-ivory dark:border-white/10 flex items-center justify-between overflow-x-auto text-xs">
           {[
             { id: 1, label: '1. Dates' },
             { id: 2, label: '2. Rate Plan' },
@@ -258,7 +270,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
               key={st.id}
               className={`flex items-center gap-1.5 whitespace-nowrap px-2 py-1 rounded-full font-medium ${
                 step === st.id
-                  ? 'bg-[#163B2C] text-[#FAF8F5] shadow-xs'
+                  ? 'bg-gold text-on-accent shadow-xs'
                   : step > st.id
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : 'text-black/40 dark:text-white/40'
@@ -273,13 +285,13 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
         <div className="p-6 md:p-8 max-h-[75vh] overflow-y-auto">
           {/* STEP 1: Dates & Guests */}
           {step === 1 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
               <div>
                 <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
                   Select Dates & Occupancy
                 </h3>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-1">
-                  Enjoy guaranteed best rates and flexible check-in when booking direct.
+                  Check live availability and the current rate before continuing.
                 </p>
               </div>
 
@@ -325,16 +337,16 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                     ))}
                   </select>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#E2ECE7] dark:bg-[#193025] flex items-center justify-between">
+                <div className="p-4 rounded-2xl bg-ivory dark:bg-espresso flex items-center justify-between">
                   <div>
                     <span className="text-xs text-black/60 dark:text-white/60 block">Stay Duration</span>
-                    <span className="text-lg font-bold font-space text-[#163B2C] dark:text-[#C49A47]">
+                    <span className="text-lg font-bold font-space text-gold dark:text-gold">
                       {nights} Night{nights !== 1 ? 's' : ''}
                     </span>
                   </div>
                   <div className="text-right">
                     <span className="text-xs text-black/60 dark:text-white/60 block">Base Rate</span>
-                    <span className="text-lg font-bold font-space text-[#163B2C] dark:text-[#C49A47]">
+                    <span className="text-lg font-bold font-space text-gold dark:text-gold">
                       {formatPrice(basePricePerNight)}/nt
                     </span>
                   </div>
@@ -351,34 +363,43 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
           {/* STEP 2: Rate Plan Selection */}
           {step === 2 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
               <div>
                 <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
-                  Choose Your Preferred Rate Plan
+                  Choose your rate or package
                 </h3>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-1">
-                  Tailored flexibility or upfront value for your stay.
+                  Standard rate, plus the active packages that apply to this room. Meal plans and add-ons are arranged with the property.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4">
-                <div className="p-5 rounded-2xl border-2 border-[#163B2C] dark:border-[#C49A47] bg-white dark:bg-[#193025] shadow-md">
-                  <div className="flex justify-between items-start mb-2">
-                    <span className="font-semibold text-base text-black dark:text-white">
-                      Best Flexible Rate
-                    </span>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 font-medium">
-                      Complimentary Cancellation
-                    </span>
-                  </div>
-                  <p className="text-xs text-black/60 dark:text-white/60 leading-relaxed mb-4">
-                    Full flexibility. Cancel up to 48 hours before check-in with 100% refund guaranteed.
-                  </p>
-                  <p className="text-lg font-bold font-space text-[#163B2C] dark:text-[#C49A47]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOfferId(null)}
+                  aria-pressed={!selectedOfferId}
+                  className={`p-5 rounded-2xl border-2 text-left transition-colors ${!selectedOfferId ? 'border-gold dark:border-gold bg-white dark:bg-espresso' : 'border-ivory dark:border-white/10'}`}
+                >
+                  <span className="block font-semibold text-base text-black dark:text-white">Standard rate</span>
+                  <span className="text-lg font-bold font-space text-gold dark:text-gold">
                     {formatPrice(basePricePerNight)} <span className="text-xs font-normal text-black/50">/ night</span>
-                  </p>
-                </div>
+                  </span>
+                </button>
 
+                {roomOffers.map((offer) => (
+                  <button
+                    key={offer._id}
+                    type="button"
+                    onClick={() => setSelectedOfferId(offer._id)}
+                    aria-pressed={selectedOfferId === offer._id}
+                    className={`p-5 rounded-2xl border-2 text-left transition-colors ${selectedOfferId === offer._id ? 'border-gold dark:border-gold bg-white dark:bg-espresso' : 'border-ivory dark:border-white/10'}`}
+                  >
+                    <span className="block font-semibold text-base text-black dark:text-white">
+                      {offer.title} · {offer.discountPercent}% off
+                    </span>
+                    <span className="block text-xs text-black/60 dark:text-white/60 mt-1">{offer.description}</span>
+                  </button>
+                ))}
               </div>
 
               <div className="pt-4 flex justify-between">
@@ -394,19 +415,19 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
           {/* STEP 3: Add-on Services */}
           {step === 3 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
               <div>
                 <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
                   Enhance Your Stay Experience
                 </h3>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-1">
-                  Optional concierge services arranged exclusively for your arrival.
+                  Extras are not part of this reservation total.
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#193025] border border-[#E8DFD3] dark:border-white/10 text-xs text-black/60 dark:text-white/60">
-                Concierge services (airport transfer, breakfast, spa access) can be arranged at check-in.
-                They are not part of this reservation total.
+              <div className="p-5 rounded-2xl bg-white dark:bg-espresso border border-ivory dark:border-white/10 text-xs text-black/60 dark:text-white/60">
+                Meal plans, transfers, spa access, and other extras are not priced by the reservation API.
+                Arrange them directly with the property.
               </div>
 
               <div className="pt-4 flex justify-between">
@@ -422,13 +443,13 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
           {/* STEP 4: Guest Information */}
           {step === 4 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
               <div>
                 <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
                   Primary Guest Contact
                 </h3>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-1">
-                  Your reservation confirmation and digital key will be delivered here.
+                  Your reservation confirmation will be sent here.
                 </p>
               </div>
 
@@ -500,7 +521,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
           {/* STEP 5: Booking Review & Transparent Dynamic Pricing Breakdown */}
           {step === 5 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
               <div>
                 <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
                   Review Folio & Dynamic Rate Breakdown
@@ -510,7 +531,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#193025] border border-[#E8DFD3] dark:border-white/10 space-y-3.5">
+              <div className="p-5 rounded-2xl bg-white dark:bg-espresso border border-ivory dark:border-white/10 space-y-3.5">
                 <div className="flex justify-between items-center pb-3 border-b border-black/5 dark:border-white/5">
                   <div>
                     <span className="font-semibold text-sm text-black dark:text-white block">
@@ -525,16 +546,47 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                   </span>
                 </div>
 
+                {pricingDetails ? (
+                  <div className="space-y-2 text-xs text-black/70 dark:text-white/70">
+                    <div className="flex justify-between gap-4">
+                      <span>Base rate × nights</span>
+                      <span>{formatPrice(pricingDetails.basePricePerNight)} × {pricingDetails.nights}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span>Rate multiplier</span>
+                      <span>×{pricingDetails.priceMultiplier ?? 1}</span>
+                    </div>
+                    {(pricingDetails.adjustments || []).map((adjustment) => (
+                      <div key={adjustment.type} className="flex justify-between gap-4">
+                        <span>{adjustment.label}</span>
+                        <span>
+                          {adjustment.isMultiplicative
+                            ? `×${adjustment.value}`
+                            : `${adjustment.value > 0 ? '+' : ''}${Math.round(adjustment.value * 100)}%`}
+                        </span>
+                      </div>
+                    ))}
+                    <div className="flex justify-between gap-4 border-t border-black/5 dark:border-white/5 pt-2">
+                      <span>Nightly rate after adjustments</span>
+                      <span>{formatPrice(pricingDetails.dynamicPricePerNight)}</span>
+                    </div>
+                    <p className="text-[11px] text-black/50 dark:text-white/50">
+                      Taxes and incidentals are not itemized by the reservation API; the property will show any applicable charges at check-in.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-black/50 dark:text-white/50">
+                    Estimate only. The reservation system confirms the final total before payment.
+                  </p>
+                )}
+
                 <div className="flex justify-between items-center pt-2">
                   <div>
                     <span className="text-base font-bold text-black dark:text-white block">
-                      Total Guaranteed Amount
-                    </span>
-                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                      Calculated by the reservation system
+                      {isServerPriced ? 'Total from reservation system' : 'Estimated total'}
                     </span>
                   </div>
-                  <span className="text-2xl font-bold font-space text-[#163B2C] dark:text-[#C49A47]">
+                  <span className="text-2xl font-bold font-space text-gold dark:text-gold">
                     {formatPrice(chargedTotal)}
                   </span>
                 </div>
@@ -550,11 +602,11 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                     onClick={() => setPaymentChoice('stripe')}
                     className={`p-4 rounded-xl border cursor-pointer flex items-center gap-3 transition-all ${
                       paymentChoice === 'stripe'
-                        ? 'border-[#163B2C] dark:border-[#C49A47] bg-white dark:bg-[#193025] shadow-xs'
-                        : 'border-[#E8DFD3] dark:border-white/10'
+                        ? 'border-gold dark:border-gold bg-white dark:bg-espresso shadow-xs'
+                        : 'border-ivory dark:border-white/10'
                     }`}
                   >
-                    <CreditCard className="w-5 h-5 text-[#C49A47]" />
+                    <CreditCard className="w-5 h-5 text-gold" />
                     <div>
                       <p className="font-semibold text-xs text-black dark:text-white">Pay Online via Stripe</p>
                       <p className="text-[10px] text-black/50">Credit / Debit / Apple Pay</p>
@@ -565,8 +617,8 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                     onClick={() => setPaymentChoice('pay_at_hotel')}
                     className={`p-4 rounded-xl border cursor-pointer flex items-center gap-3 transition-all ${
                       paymentChoice === 'pay_at_hotel'
-                        ? 'border-[#163B2C] dark:border-[#C49A47] bg-white dark:bg-[#193025] shadow-xs'
-                        : 'border-[#E8DFD3] dark:border-white/10'
+                        ? 'border-gold dark:border-gold bg-white dark:bg-espresso shadow-xs'
+                        : 'border-ivory dark:border-white/10'
                     }`}
                   >
                     <ShieldCheck className="w-5 h-5 text-emerald-600" />
@@ -591,27 +643,27 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
           {/* STEP 6: Payment Execution */}
           {step === 6 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
               <div className="text-center py-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-600 mx-auto flex items-center justify-center mb-3">
                   <ShieldCheck className="w-8 h-8" />
                 </div>
                 <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
-                  Reservation Held Successfully
+                  Reservation placed
                 </h3>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-1 max-w-md mx-auto">
-                  Your room hold has been reserved. Complete payment to secure your instant confirmation voucher.
+                  Pay online to secure the stay, or review the pay-at-hotel details below. Final confirmation comes from the reservation system.
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#E2ECE7]/50 dark:bg-[#0D1A14] border border-[#E8DFD3] dark:border-white/10 flex items-center justify-between">
+              <div className="p-5 rounded-2xl bg-ivory/50 dark:bg-ink border border-ivory dark:border-white/10 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-black/50 block">Amount to Settle</span>
-                  <span className="text-2xl font-bold font-space text-[#163B2C] dark:text-[#C49A47]">
+                  <span className="text-2xl font-bold font-space text-gold dark:text-gold">
                     {formatPrice(chargedTotal)}
                   </span>
                 </div>
-                <StatusBadge status={paymentChoice === 'stripe' ? 'pending' : 'confirmed'} />
+                <StatusBadge status={bookingResult?.status || 'pending'} />
               </div>
 
               <div className="pt-4 flex justify-between">
@@ -619,23 +671,23 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                   <ArrowLeft className="w-4 h-4 mr-1" /> Back
                 </Button>
                 <Button variant="primary" size="lg" loading={loading} onClick={handleExecutePayment}>
-                  {paymentChoice === 'stripe' ? 'Proceed to Secure Stripe Gateway' : 'Confirm Pay-At-Hotel Booking'}
+                  {paymentChoice === 'stripe' ? 'Proceed to Secure Stripe Gateway' : 'Review pay-at-hotel details'}
                 </Button>
               </div>
             </motion.div>
           )}
 
-          {/* STEP 7: Instant Booking Pass & Confirmation Voucher */}
+          {/* STEP 7: Reservation record from the server */}
           {step === 7 && (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-6">
-              {/* Voucher Pass Card */}
+            <motion.div initial={false} animate={{ opacity: 1, scale: 1 }} className="space-y-6">
+              {/* Reservation details */}
               <div
-                id="booking-voucher"
-                className="p-6 md:p-8 rounded-3xl bg-white dark:bg-[#193025] border-2 border-[#163B2C] dark:border-[#C49A47] shadow-xl relative overflow-hidden"
+                id="booking-summary"
+                className="p-6 md:p-8 rounded-3xl bg-white dark:bg-espresso border-2 border-gold dark:border-gold shadow-xl relative overflow-hidden"
               >
                 <div className="flex justify-between items-start border-b pb-4 mb-4 border-black/10 dark:border-white/10">
                   <div>
-                    <span className="luxury-kicker text-[#C49A47]">Confirmed Stay Voucher</span>
+                    <span className="luxury-kicker text-gold">Reservation Details</span>
                     <h3 className="font-playfair text-2xl font-bold text-black dark:text-white mt-1">
                       {hotelName}
                     </h3>
@@ -645,8 +697,8 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                     <span className="text-[10px] uppercase font-bold tracking-widest text-black/40 dark:text-white/40 block">
                       Reference Code
                     </span>
-                    <span className="text-base font-mono font-bold text-[#163B2C] dark:text-[#C49A47]">
-                      {bookingResult?.idempotencyKey || bookingResult?._id || confirmationRef}
+                    <span className="text-base font-mono font-bold text-gold dark:text-gold">
+                      {bookingResult?.idempotencyKey || bookingResult?._id}
                     </span>
                   </div>
                 </div>
@@ -668,20 +720,20 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                   </div>
                   <div>
                     <span className="text-black/50 block">Payment</span>
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400 uppercase">
-                      {paymentChoice === 'stripe' ? 'Paid Online' : 'Pay At Hotel'}
+                    <span className="font-semibold text-gold dark:text-gold uppercase">
+                      {bookingResult?.isPaid ? 'Paid online' : paymentChoice === 'stripe' ? 'Awaiting Stripe payment' : 'Pay at hotel'}
                     </span>
                   </div>
                 </div>
 
                 <div className="pt-4 flex justify-between items-center">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                      Reservation Synchronized to Hotel PMS
+                    <StatusBadge status={bookingResult?.status || 'pending'} />
+                    <span className="text-xs font-medium text-black/60 dark:text-white/60">
+                      Status reported by the reservation system
                     </span>
                   </div>
-                  <span className="text-xl font-bold font-space text-[#163B2C] dark:text-[#C49A47]">
+                  <span className="text-xl font-bold font-space text-gold dark:text-gold">
                     {formatPrice(chargedTotal)}
                   </span>
                 </div>
@@ -694,7 +746,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
                   onClick={() => window.print()}
                   icon={Printer}
                 >
-                  Print Confirmation
+                  Print details
                 </Button>
                 <Button
                   variant="primary"

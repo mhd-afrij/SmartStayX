@@ -25,11 +25,11 @@ export const Input = ({
         )}
         <input
           id={id}
-          className={`luxury-input ${Icon ? 'pl-10' : 'pl-4'} pr-4 ${error ? '!border-[#B3261E] focus:!ring-[#B3261E]/20' : ''} ${className}`}
+          className={`luxury-input ${Icon ? 'pl-10' : 'pl-4'} pr-4 ${error ? '!border-alert focus:!ring-alert/20' : ''} ${className}`}
           {...props}
         />
       </div>
-      {error && <p className="text-xs text-[#B3261E] font-medium">{error}</p>}
+      {error && <p className="text-xs text-alert font-medium">{error}</p>}
       {helperText && !error && <p className="text-xs text-black/50 dark:text-white/50">{helperText}</p>}
     </div>
   );
@@ -55,7 +55,7 @@ export const Select = ({
       <div className="relative flex items-center">
         <select
           id={id}
-          className={`luxury-select pr-10 ${error ? '!border-[#B3261E]' : ''} ${className}`}
+          className={`luxury-select pr-10 ${error ? '!border-alert' : ''} ${className}`}
           {...props}
         >
           {options.length > 0
@@ -72,7 +72,7 @@ export const Select = ({
           </svg>
         </div>
       </div>
-      {error && <p className="text-xs text-[#B3261E] font-medium">{error}</p>}
+      {error && <p className="text-xs text-alert font-medium">{error}</p>}
     </div>
   );
 };

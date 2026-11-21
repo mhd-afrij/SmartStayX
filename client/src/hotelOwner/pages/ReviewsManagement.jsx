@@ -66,14 +66,14 @@ const ReviewsManagement = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       className="space-y-6 pb-10"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">Guest Reviews</h1>
-          <p className="text-sm text-white/40 mt-1">
+          <h1 className="text-xl font-bold text-adaptive tracking-tight">Guest Reviews</h1>
+          <p className="text-sm text-adaptive/40 mt-1">
             View and manage all guest reviews across your properties.
           </p>
         </div>
@@ -81,47 +81,47 @@ const ReviewsManagement = () => {
           <select
             value={selectedHotelId}
             onChange={(e) => setSelectedHotelId(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-[#D4A85F]/30 transition-colors"
+            className="px-3 py-2 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors"
           >
-            <option value="all" className="bg-[#0B1220]">All Properties</option>
+            <option value="all" className="bg-ink">All Properties</option>
             {hotels.map((h) => (
-              <option key={h._id} value={h._id} className="bg-[#0B1220]">{h.name}</option>
+              <option key={h._id} value={h._id} className="bg-ink">{h.name}</option>
             ))}
           </select>
         )}
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-12 text-center">
-          <div className="w-5 h-5 mx-auto rounded-full border-2 border-[#D4A85F]/30 border-t-[#D4A85F] animate-spin" />
-          <p className="text-sm text-white/40 mt-3">Loading reviews...</p>
+        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
+          <div className="w-5 h-5 mx-auto rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin" />
+          <p className="text-sm text-adaptive/40 mt-3">Loading reviews...</p>
         </div>
       ) : filteredReviews.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-12 text-center">
-          <Star className="w-10 h-10 mx-auto mb-3 text-white/20" />
-          <p className="text-white/50">No reviews yet</p>
-          <p className="text-xs text-white/30 mt-1">Guest reviews will appear here once guests leave feedback.</p>
+        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
+          <Star className="w-10 h-10 mx-auto mb-3 text-adaptive/20" />
+          <p className="text-adaptive/50">No reviews yet</p>
+          <p className="text-xs text-adaptive/30 mt-1">Guest reviews will appear here once guests leave feedback.</p>
         </div>
       ) : (
         <div className="grid gap-4">
           {filteredReviews.map((review) => (
             <motion.div
               key={review._id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl p-5"
+              className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#D4A85F]/20 to-[#D4A85F]/5 border border-white/[0.06] flex items-center justify-center">
-                      <span className="text-xs font-medium text-white/60">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-adaptive/[0.06] flex items-center justify-center">
+                      <span className="text-xs font-medium text-adaptive/60">
                         {(review.user?.name || review.user?.username || "G").charAt(0)}
                       </span>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-white">{review.user?.name || review.user?.username || "Guest"}</p>
-                      <p className="text-[10px] text-white/30">
+                      <p className="text-sm font-medium text-adaptive">{review.user?.name || review.user?.username || "Guest"}</p>
+                      <p className="text-[10px] text-adaptive/30">
                         {review.hotel?.name || "Unknown Hotel"} — {review.room?.roomType || "Room"}
                       </p>
                     </div>
@@ -129,15 +129,15 @@ const ReviewsManagement = () => {
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          className={`w-3.5 h-3.5 ${i < review.rating ? "text-[#F5D08A] fill-[#F5D08A]" : "text-white/20"}`}
+                          className={`w-3.5 h-3.5 ${i < review.rating ? "text-ivory fill-[var(--palette-ivory)]" : "text-adaptive/20"}`}
                         />
                       ))}
                     </div>
                   </div>
                   {review.comment && (
-                    <p className="text-sm text-white/60 leading-relaxed">{review.comment}</p>
+                    <p className="text-sm text-adaptive/60 leading-relaxed">{review.comment}</p>
                   )}
-                  <p className="text-[10px] text-white/30 mt-2 font-space">
+                  <p className="text-[10px] text-adaptive/30 mt-2 font-space">
                     {new Date(review.createdAt).toLocaleDateString("en-US", {
                       month: "short", day: "numeric", year: "numeric",
                     })}
@@ -147,8 +147,8 @@ const ReviewsManagement = () => {
                   onClick={() => toggleVisibility(review._id, review.isVisible)}
                   className={`shrink-0 p-2 rounded-lg border transition-all ${
                     review.isVisible
-                      ? "border-white/[0.06] text-white/30 hover:text-[#F59E0B] hover:border-[#F59E0B]/20"
-                      : "border-[#EF4444]/20 text-[#EF4444]/60 hover:text-[#EF4444]"
+                      ? "border-adaptive/[0.06] text-adaptive/30 hover:text-warn hover:border-warn/20"
+                      : "border-alert/20 text-alert/60 hover:text-alert"
                   }`}
                   title={review.isVisible ? "Hide review" : "Show review"}
                 >

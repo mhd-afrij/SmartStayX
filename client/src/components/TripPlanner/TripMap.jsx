@@ -76,7 +76,7 @@ const TripMap = ({ destination, hotels }) => {
           zoom={coords ? 12 : zoom}
           scrollWheelZoom={false}
           className='h-full w-full'
-          style={{ background: '#0B1220' }}
+          style={{ background: 'var(--palette-black)' }}
         >
           <TileLayer
             url='https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'

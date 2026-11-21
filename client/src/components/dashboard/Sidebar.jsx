@@ -19,11 +19,17 @@ import {
   MessageSquare,
   Award,
   Globe,
+  FileText,
 } from "lucide-react";
 
 // Owner sidebar navigation links.
 const links = [
   { name: "Dashboard", path: "/Owner", icon: LayoutDashboard },
+  { name: "Front Desk", path: "/Owner/front-desk", icon: CalendarCheck },
+  { name: "Housekeeping", path: "/Owner/housekeeping", icon: ConciergeBell },
+  { name: "Dynamic Pricing", path: "/Owner/pricing", icon: Settings },
+  { name: "Reports", path: "/Owner/reports", icon: FileText },
+  { name: "Analytics", path: "/Owner/analytics", icon: BarChart3 },
   { name: "Hotel Management", path: "/Owner/hotel-management", icon: Building2 },
   { name: "Destinations", path: "/Owner/destinations", icon: Globe },
   { name: "Payments", path: "/Owner/payments", icon: CreditCard },
@@ -47,23 +53,23 @@ const Sidebar = () => {
       className="relative h-full flex-shrink-0 overflow-hidden"
     >
       {/* Sidebar background layers */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0B1220] via-[#0A1020] to-[#080E1A]" />
-      <div className="absolute inset-0 border-r border-white/[0.06]" />
+      <div className="absolute inset-0 bg-ink" />
+      <div className="absolute inset-0 border-r border-adaptive/[0.06]" />
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent" />
 
       {/* Brand and navigation */}
       <div className="relative z-10 flex flex-col h-full py-6">
         <Link to="/Owner" className="flex items-center gap-3 px-6 mb-8">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#D4A85F] to-[#F5D08A] flex items-center justify-center shadow-lg shadow-[#D4A85F]/20">
-            <Hotel className="w-5 h-5 text-[#0B1220]" />
+          <div className="w-9 h-9 rounded-lg bg-gold flex items-center justify-center shadow-lg shadow-gold/20">
+            <Hotel className="w-5 h-5 text-on-accent" />
           </div>
           <AnimatePresence>
             {!collapsed && (
               <motion.span
-                initial={{ opacity: 0, x: -10 }}
+                initial={false}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
-                className="font-space text-lg font-semibold text-white tracking-tight"
+                className="font-space text-lg font-semibold text-adaptive tracking-tight"
               >
                 SmartStayX
               </motion.span>
@@ -83,30 +89,30 @@ const Sidebar = () => {
                 <div
                   className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
                     isActive
-                      ? "bg-gradient-to-r from-[#D4A85F]/15 to-transparent border border-[#D4A85F]/20 shadow-[0_0_20px_rgba(212,168,95,0.08)]"
-                      : "hover:bg-white/[0.04] border border-transparent"
+                      ? "bg-gradient-to-r from-gold/15 to-transparent border border-gold/20 shadow-glow"
+                      : "hover:bg-adaptive/[0.04] border border-transparent"
                   }`}
                 >
                   {isActive && (
                     <motion.div
                       layoutId="sidebar-active"
-                      className="absolute left-0 w-1 h-6 bg-gradient-to-b from-[#D4A85F] to-[#F5D08A] rounded-full"
+                      className="absolute left-0 w-1 h-6 bg-gradient-to-b from-gold to-ivory rounded-full"
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     />
                   )}
                   <item.icon
                     className={`w-5 h-5 shrink-0 transition-colors ${
-                      isActive ? "text-[#F5D08A]" : "text-white/50 group-hover:text-white/80"
+                      isActive ? "text-ivory" : "text-adaptive/50 group-hover:text-adaptive/80"
                     }`}
                   />
                   <AnimatePresence>
                     {!collapsed && (
                       <motion.span
-                        initial={{ opacity: 0, x: -10 }}
+                        initial={false}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -10 }}
                         className={`text-sm font-medium transition-colors ${
-                          isActive ? "text-white" : "text-white/60 group-hover:text-white/80"
+                          isActive ? "text-adaptive" : "text-adaptive/60 group-hover:text-adaptive/80"
                         }`}
                       >
                         {item.name}
@@ -123,12 +129,12 @@ const Sidebar = () => {
         {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-white/[0.08] bg-[#0B1220] flex items-center justify-center hover:bg-white/[0.06] transition-colors z-20"
+          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-adaptive/[0.08] bg-ink flex items-center justify-center hover:bg-adaptive/[0.06] transition-colors z-20"
         >
           {collapsed ? (
-            <ChevronRight className="w-3 h-3 text-white/40" />
+            <ChevronRight className="w-3 h-3 text-adaptive/40" />
           ) : (
-            <ChevronLeft className="w-3 h-3 text-white/40" />
+            <ChevronLeft className="w-3 h-3 text-adaptive/40" />
           )}
         </button>
       </div>

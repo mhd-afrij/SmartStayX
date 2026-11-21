@@ -13,6 +13,8 @@ import { initRedis } from './utils/redisClient.js'
 import errorHandler from './middleware/errorHandler.js'
 import clerkWebhooks from './controllers/clerkWebhooks.js'
 import { stripeWebhook } from './controllers/bookingController.js'
+import WebhookLog from './models/WebhookLog.js'
+import FinancialAuditLog from './models/FinancialAuditLog.js'
 import startBookingCleaner from './utils/bookingCleaner.js'
 
 import roomService from './services/roomService.js'
@@ -32,19 +34,27 @@ import placesRouter from './routes/placesRoutes.js'
 import itineraryRouter from './routes/itineraryRoutes.js'
 import transportRouter from './routes/transportRoutes.js'
 import destinationRouter from './routes/destinationRoutes.js'
+import operationsRouter from './routes/operationsRoutes.js'
 
 const app = express()
+
+// Behind Vercel/the load balancer, rate limits must key on the client IP.
+app.set('trust proxy', 1)
 
 // ---------------------------------------------------------------------------
 // Global middleware — CORS, security headers, rate limiting
 // ---------------------------------------------------------------------------
 
-app.use(cors())
+// Only configured frontends may call the API with browser credentials.
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+app.use(cors({ origin: allowedOrigins, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }))
 app.use(helmet())
-app.use(rateLimit({ windowMs: 60 * 1000, max: 200 }))
 
 // ---------------------------------------------------------------------------
-// Webhooks – must receive raw body before express.json()
+// Webhooks – must receive raw body before express.json() and the API limiter
 // ---------------------------------------------------------------------------
 
 app.post('/api/bookings/stripe-webhook', express.raw({ type: 'application/json' }), stripeWebhook)
@@ -59,6 +69,15 @@ app.post(
   }),
   clerkWebhooks
 )
+
+// Webhook retries must not be throttled by the browser-facing limiter.
+app.use(rateLimit({
+  windowMs: 60 * 1000,
+  max: 200,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many requests, please try again later' },
+}))
 
 // ---------------------------------------------------------------------------
 // Body parser
@@ -132,6 +151,7 @@ app.use('/api/places', placesRouter)
 app.use('/api/routes', transportRouter)
 app.use('/api/destinations', destinationRouter)
 app.use('/api/itinerary', itineraryRouter)
+app.use('/api/operations', operationsRouter)
 
 // ---------------------------------------------------------------------------
 // Error handler — must be registered after all routes
@@ -149,6 +169,8 @@ const PORT = process.env.PORT || 3000
 const startServer = async () => {
   try {
     await connectDB()
+    // Build unique indexes explicitly: production deployments often disable autoIndex.
+    await Promise.all([WebhookLog.init(), FinancialAuditLog.init()])
     connectCloudinary()
     const cleanupInterval = Number(process.env.BOOKING_HOLD_CLEANUP_INTERVAL_MINUTES) || 1
     startBookingCleaner({ intervalMinutes: cleanupInterval })

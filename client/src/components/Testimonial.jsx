@@ -6,7 +6,7 @@ import StarRating from './StarRating'
 
 // Decorative quote SVG icon
 const quote = (
-  <svg className="w-6 h-6 text-[#D4A85F]/20" fill="currentColor" viewBox="0 0 24 24">
+  <svg className="w-6 h-6 text-gold/20" fill="currentColor" viewBox="0 0 24 24">
     <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
   </svg>
 )
@@ -26,7 +26,7 @@ const Testimonial = () => {
           {testimonials.map((testimonial, index) => (
             <motion.div
               key={testimonial.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.08 }}
@@ -39,7 +39,7 @@ const Testimonial = () => {
 
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#D4A85F]/30 to-transparent blur-sm" />
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-br from-gold/30 to-transparent blur-sm" />
                   <img
                     className="relative h-12 w-12 rounded-full border border-white/10 object-cover"
                     src={testimonial.image}
@@ -47,8 +47,8 @@ const Testimonial = () => {
                   />
                 </div>
                 <div>
-                  <p className="font-playfair text-lg text-white">{testimonial.name}</p>
-                  <p className="text-xs text-white/40">{testimonial.address}</p>
+                  <p className="font-playfair text-lg text-adaptive">{testimonial.name}</p>
+                  <p className="text-xs text-adaptive/40">{testimonial.address}</p>
                 </div>
               </div>
 
@@ -56,7 +56,7 @@ const Testimonial = () => {
                 <StarRating rating={testimonial.rating} />
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-white/65 italic">
+              <p className="mt-4 text-sm leading-relaxed text-adaptive/65 italic">
                 &ldquo;{testimonial.review}&rdquo;
               </p>
 
@@ -66,7 +66,7 @@ const Testimonial = () => {
                     <div
                       key={i}
                       className={`h-0.5 flex-1 rounded-full transition-colors duration-300 ${
-                        i < testimonial.rating ? 'bg-[#D4A85F]/40' : 'bg-white/5'
+                        i < testimonial.rating ? 'bg-gold/40' : 'bg-white/5'
                       }`}
                     />
                   ))}

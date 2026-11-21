@@ -20,7 +20,7 @@ const SocialWall = () => {
           {images.map((dest, i) => (
             <motion.div
               key={dest.name}
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={false}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.06 }}
@@ -34,8 +34,8 @@ const SocialWall = () => {
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#07111f]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              <div className="absolute bottom-0 left-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-4">
                 <p className="text-sm font-playfair text-white">{dest.name}</p>
                 <p className="text-xs text-white/60">{dest.temp}</p>
               </div>

@@ -1,0 +1,77 @@
+// housekeepingController.js — room-status board with history, priority and staffing.
+import Room from '../models/Room.js'
+import Staff from '../models/Staff.js'
+import { resolveHotelFilter, ownsRoom } from '../utils/ownerScope.js'
+
+// Legacy rooms keep their old enum value until touched; present them on the new board.
+const LEGACY_STATUS = { clean: 'ready', in_progress: 'cleaning', inspection: 'inspected' }
+const present = (room) => {
+  const data = typeof room.toObject === 'function' ? room.toObject() : room
+  data.housekeepingStatus = LEGACY_STATUS[data.housekeepingStatus] || data.housekeepingStatus
+  data.lastUpdated = data.housekeeping?.lastUpdated || data.updatedAt
+  return data
+}
+
+export const getHousekeepingBoard = async (req, res) => {
+  try {
+    const ownerId = req.user?._id
+    if (!ownerId) return res.json({ success: false, message: 'Not authorized' })
+
+    const hotelIds = await resolveHotelFilter(ownerId, req.query.hotelId)
+    const [rooms, staff] = await Promise.all([
+      Room.find({ hotel: { $in: hotelIds } })
+        .select('roomNumber roomType housekeepingStatus housekeeping maintenanceStatus isAvailable updatedAt')
+        .sort({ roomNumber: 1 })
+        .lean(),
+      Staff.find({ hotel: { $in: hotelIds }, role: 'Housekeeping' }).select('name isAvailable').lean(),
+    ])
+
+    return res.json({
+      success: true,
+      housekeeping: {
+        rooms: rooms.map(present),
+        staff,
+        counts: rooms.reduce((totals, room) => {
+          const status = LEGACY_STATUS[room.housekeepingStatus] || room.housekeepingStatus
+          totals[status] = (totals[status] || 0) + 1
+          return totals
+        }, {}),
+      },
+    })
+  } catch (error) {
+    return res.json({ success: false, message: error.message })
+  }
+}
+
+export const updateHousekeepingStatus = async (req, res) => {
+  try {
+    const ownerId = req.user?._id
+    if (!ownerId) return res.json({ success: false, message: 'Not authorized' })
+
+    const { roomId } = req.params
+    const { status, priority, assignedStaff, notes } = req.body
+    const scoped = await ownsRoom(ownerId, roomId)
+    if (!scoped) return res.json({ success: false, message: 'Room not found' })
+
+    const room = await Room.findById(roomId)
+    const changed = room.housekeepingStatus !== status
+    room.housekeepingStatus = status
+    if (priority !== undefined) room.housekeeping.priority = priority
+    if (assignedStaff !== undefined) room.housekeeping.assignedStaff = assignedStaff
+    if (notes !== undefined) room.housekeeping.notes = notes
+    room.housekeeping.lastUpdated = new Date()
+    if (changed || notes !== undefined) {
+      room.housekeeping.history.push({
+        status,
+        changedBy: String(ownerId),
+        changedAt: new Date(),
+        note: notes || '',
+      })
+    }
+    await room.save()
+
+    return res.json({ success: true, message: 'Room status updated', room: present(room) })
+  } catch (error) {
+    return res.json({ success: false, message: error.message })
+  }
+}

@@ -12,6 +12,20 @@ export const createNotification = async ({ hotel, type, title, message, booking,
   }
 };
 
+// Creates an in-app notification for a guest; owner notifications leave `user` unset.
+export const createGuestNotification = async ({ booking, type, title, message }) => {
+  if (!booking?.user || !booking?.hotel) return;
+  await createNotification({
+    hotel: booking.hotel,
+    user: booking.user,
+    type,
+    title,
+    message,
+    booking: booking._id,
+    room: booking.room,
+  });
+};
+
 // Notifies owner when a new booking is created
 export const notifyNewBooking = async (booking) => {
   if (!booking?.hotel) return;
@@ -22,6 +36,12 @@ export const notifyNewBooking = async (booking) => {
     message: `A new booking has been made${booking.room ? ` for ${booking.room.roomType || "a room"}` : ""}.`,
     booking: booking._id,
     room: booking.room,
+  });
+  await createGuestNotification({
+    booking,
+    type: "new_booking",
+    title: "Booking Confirmed",
+    message: "Your reservation has been received. Complete payment to secure your stay.",
   });
 };
 
@@ -35,6 +55,12 @@ export const notifyPaymentReceived = async (booking) => {
     message: `Payment of $${booking.totalPrice || 0} has been received.`,
     booking: booking._id,
   });
+  await createGuestNotification({
+    booking,
+    type: "payment_received",
+    title: "Payment Received",
+    message: `Your payment of $${booking.totalPrice || 0} has been recorded.`,
+  });
 };
 
 // Notifies owner when a booking is cancelled
@@ -47,6 +73,32 @@ export const notifyCancellation = async (booking) => {
     message: `A booking has been cancelled${booking.room ? ` for ${booking.room.roomType || "a room"}` : ""}.`,
     booking: booking._id,
     room: booking.room,
+  });
+  await createGuestNotification({
+    booking,
+    type: "cancellation",
+    title: "Reservation Cancelled",
+    message: "Your reservation has been cancelled.",
+  });
+};
+
+// Notifies a guest when their reservation dates or guest count change
+export const notifyReservationChange = async (booking) => {
+  await createGuestNotification({
+    booking,
+    type: "reservation_change",
+    title: "Reservation Updated",
+    message: "Your reservation details have been updated. Review the new dates and total.",
+  });
+};
+
+// Notifies a guest once when check-in is within the next 24 hours
+export const notifyCheckInReminder = async (booking) => {
+  await createGuestNotification({
+    booking,
+    type: "check_in",
+    title: "Check-in Tomorrow",
+    message: "Your stay is coming up. Check-in details are available in your reservations.",
   });
 };
 
