@@ -31,7 +31,7 @@
 
 **Gate:** no Phase 3 work starts until P0-1 … P0-7 are merged and their tests pass.
 
-**Status (2026-11-22):** P0-1 (file renamed via `git mv`), P0-2, P0-3, P0-4, P0-5 and P0-6 are implemented in the working tree with source-assertion regression tests (`Server/test/bookingIntegrity.test.js`, `bookingHold.test.js`). P0-7 is **not** implemented. C2/C5/C6 are guarded by source assertions, not full integration tests with a live DB/Stripe — see the residual-risk note at the end.
+**Status (2026-11-22):** P0-1 (file renamed via `git mv`), P0-2, P0-3, P0-4, P0-5 and P0-6 are implemented in the working tree with source-assertion regression tests (`backend/test/bookingIntegrity.test.js`, `bookingHold.test.js`). P0-7 is **not** implemented. C2/C5/C6 are guarded by source assertions, not full integration tests with a live DB/Stripe — see the residual-risk note at the end.
 
 ---
 
@@ -94,7 +94,7 @@
 | P3-7 | UI states and responsive/a11y | Every data view gets loading skeletons, error with retry, empty state and success feedback; mobile-first layout; keyboard-accessible tabs/modals with focus management and labelled controls. | Medium |
 | P3-8 | Tests | Route guards for all guest operations, cross-guest IDOR attempts, modify price/availability flow, invoice rendering, notification scoping, and UI state coverage. | High |
 
-**Status (2026-11-22):** P3-1 … P3-7 have a first implementation in `client/src/pages/GuestHub.jsx` at route `/my-account` (linked from the navbar), backed by `GET /api/user`, `PUT /api/user/profile`, `GET /api/user/loyalty`, `GET /api/bookings/user`, `POST /api/bookings/{calculate-price,check-availability,modify}` and `GET/PUT /api/notifications/guest*`. P3-8 is partial: grouping/pricing and hold-expiry unit tests exist, but no cross-guest IDOR integration tests. P1-5 (paid-hotel deletion) and P1-6 (raw error messages) remain open, so the portal must not be treated as production-ready.
+**Status (2026-11-22):** P3-1 … P3-7 have a first implementation in `frontend/src/pages/GuestHub.jsx` at route `/my-account` (linked from the navbar), backed by `GET /api/user`, `PUT /api/user/profile`, `GET /api/user/loyalty`, `GET /api/bookings/user`, `POST /api/bookings/{calculate-price,check-availability,modify}` and `GET/PUT /api/notifications/guest*`. P3-8 is partial: grouping/pricing and hold-expiry unit tests exist, but no cross-guest IDOR integration tests. P1-5 (paid-hotel deletion) and P1-6 (raw error messages) remain open, so the portal must not be treated as production-ready.
 
 ---
 
