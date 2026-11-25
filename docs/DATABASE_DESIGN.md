@@ -109,7 +109,7 @@ All new fields are optional/defaulted; no collection, field or production record
 
 1. **Expand:** deploy the schemas (optional fields, defaults, indexes) with the unchanged writers. Existing documents validate because every new field has a default or is unset.
 2. **Backfill:** `npm run db:backfill:domain -- --apply` sets only missing fields, in batches, and is idempotent. Run `npm run db:backfill:domain` first for a dry-run count. It reports bookings with dangling `room`/`hotel` references instead of guessing values.
-3. **Verify:** `npm test` (schema/validation tests in `Server/test/domainModel.test.js`) and spot-check a sample of hydrated rooms, hotels and bookings.
+3. **Verify:** `npm test` (schema/validation tests in `backend/test/domainModel.test.js`) and spot-check a sample of hydrated rooms, hotels and bookings.
 4. **Rollback:** the new fields are not read by any critical path; reverting the schema code leaves the stored extra data harmless. No data is deleted.
 
 Mongoose `autoIndex` creates the declared indexes in development; create them explicitly in production before enabling the new dashboard filters.

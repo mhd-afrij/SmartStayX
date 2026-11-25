@@ -25,7 +25,7 @@ SmartStayX is a premium hospitality product. The visual language is architectura
 | Ivory | `#EDE6D6` | Light background, primary dark-mode text |
 | Bronze | `#5C4A32` | Borders, secondary surfaces, light-mode primary |
 
-These five values are the **only** literals defined in `client/src/styles/tokens.css`. Every other colour is derived with `color-mix()` from them, exposed as a semantic token.
+These five values are the **only** literals defined in `frontend/src/styles/tokens.css`. Every other colour is derived with `color-mix()` from them, exposed as a semantic token.
 
 ### Legacy aliases
 
@@ -72,7 +72,7 @@ Theme-aware Tailwind utilities are generated in `index.css` via `@theme inline`:
 
 ## 6. Component Library
 
-Single entry point: `client/src/components/ui/index.js`.
+Single entry point: `frontend/src/components/ui/index.js`.
 
 | Brief name | Implementation |
 |---|---|

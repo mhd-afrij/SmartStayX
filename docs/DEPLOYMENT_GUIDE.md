@@ -7,7 +7,7 @@
 
 ## 1. System Requirements & Environment Variables
 
-### Backend (`Server/.env`)
+### Backend (`backend/.env`)
 ```bash
 PORT=3000
 MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/smartstayx?retryWrites=true&w=majority
@@ -24,7 +24,7 @@ OPENAI_API_KEY=sk-proj-...
 FRONTEND_URL=https://smartstayx.com
 ```
 
-### Frontend (`client/.env`)
+### Frontend (`frontend/.env`)
 ```bash
 VITE_BACKEND_URL=https://api.smartstayx.com
 VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
@@ -50,7 +50,7 @@ npm run start
 cd client
 npm install
 npm run build
-# Output artifact: client/dist
+# Output artifact: frontend/dist
 ```
 
 ---

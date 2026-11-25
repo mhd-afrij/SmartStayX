@@ -34,20 +34,20 @@ A full-stack luxury hotel booking platform with an owner dashboard for managing 
 
 ```
 SmartStayX/
-├── Server/                      # Express backend
+├── backend/                      # Express backend
 │   ├── controllers/             # Route handlers
 │   ├── models/                  # Mongoose schemas
 │   ├── routes/                  # Express routers
 │   ├── services/                # Business logic (pricing, bookings, rooms)
 │   ├── middleware/               # Auth, upload, validation, error handling
 │   ├── validators/              # Zod schemas for request validation
-│   ├── configs/                 # DB, Cloudinary, runtime config
+│   ├── config/                 # DB, Cloudinary, runtime config
 │   ├── utils/                   # Stripe, Redis, logger, sanitize, cleaner
 │   └── server.js                # Entry point
-├── client/                      # React frontend
+├── frontend/                      # React frontend
 │   └── src/
 │       ├── components/          # Shared UI components (Hero, StarRating, ErrorBoundary, etc.)
-│       ├── hotelOwner/          # Owner dashboard pages and components
+│       ├── owner/          # Owner dashboard pages and components
 │       ├── pages/               # Public pages (Home, AllRooms, RoomDetails, MyBookings)
 │       ├── services/            # API service layer (BookingService, ChatService)
 │       ├── context/             # React context (AppContext)
@@ -71,7 +71,7 @@ SmartStayX/
 
 ### Environment Variables
 
-**Server** — copy `Server/.env.example` to `Server/.env` and fill in:
+**Backend** — copy `backend/.env.example` to `backend/.env` and fill in:
 
 ```
 PORT=3000
@@ -88,7 +88,7 @@ GOOGLE_API_KEY=
 FRONTEND_URL=http://localhost:5173
 ```
 
-**Client** — create `client/.env`:
+**Frontend** — create `frontend/.env`:
 
 ```
 VITE_BACKEND_URL=http://localhost:3000
@@ -104,12 +104,12 @@ VITE_SUPPORT_EMAIL=support@smartstayx.com
 
 ```bash
 # Backend
-cd Server
+cd backend
 npm install
 npm run server
 
 # Frontend
-cd client
+cd frontend
 npm install
 npm run dev
 ```
@@ -117,7 +117,7 @@ npm run dev
 ### Run Tests
 
 ```bash
-cd client
+cd frontend
 npm test          # Run once
 npm run test:watch   # Watch mode
 npm run test:coverage  # With coverage report
