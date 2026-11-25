@@ -8,11 +8,11 @@
 ## 1. Authentication & Role-Based Access Control (RBAC)
 
 - **Identity Provider:** Clerk JWT authentication with asymmetric RSA cryptographic signature verification.
-- **Backend Guard:** `protect` middleware (`Server/middleware/authMiddleware.js`):
+- **Backend Guard:** `protect` middleware (`backend/middleware/authMiddleware.js`):
   - Extracts Bearer token or Clerk session claims.
   - Automatically verifies user against MongoDB `User` collection.
   - Binds sanitized `req.user` and `req.auth` context.
-- **Owner Role Verification:** `requireOwner` middleware (`Server/middleware/requireOwner.js`):
+- **Owner Role Verification:** `requireOwner` middleware (`backend/middleware/requireOwner.js`):
   - Confirms user role is `hotelOwner` or verifies ownership of registered properties in `Hotel` collection.
   - Prevents non-owners or malicious actors from modifying room inventory, rates, staff, or access logs.
 
@@ -51,6 +51,6 @@ Exclusion: Statuses `cancelled` and `expired` release inventory immediately.
 
 - **NoSQL Injection:** Sanitized using `express-mongo-sanitize` on all incoming query, body, and parameter objects.
 - **Object ID Validation:** All request identifiers checked via `mongoose.Types.ObjectId.isValid(id)`.
-- **Server-Side Validation:** Zod schemas in `Server/validators/bookingValidators.js` and `roomValidators.js` enforce strict typing on check-in/out dates, guest counts, and price parameters.
+- **Server-Side Validation:** Zod schemas in `backend/validators/bookingValidators.js` and `roomValidators.js` enforce strict typing on check-in/out dates, guest counts, and price parameters.
 - **Helmet Headers:** HTTP headers configured with `helmet()` covering CSP, HSTS, X-Frame-Options, and X-Content-Type-Options.
 - **Rate Limiting:** Express rate limiting active on `/api/*` endpoints (200 requests/minute).

@@ -15,9 +15,9 @@
 | `/rooms/:id` | `pages/RoomDetails.jsx` | `GET /api/rooms/:id` (`:102`), `POST /api/bookings/calculate-price` (`:157`), `/check-availability` (`:188`), `/book` (`:217`), `GET /api/reviews/room/:roomId` (`components/ReviewSection.jsx:59,95`) | ⚠ `/book` affected by C3 |
 | `/my-bookings` | `pages/MyBookings.jsx` | `GET /api/bookings/user`, `/create-checkout-session`, `/confirm-checkout-session`, `/cancel`, `/refund-request` (`services/BookingService.js:38-87`), `GET /api/reviews/room/:id` (`:426`) | ⚠ refund ordering H12 |
 | `/my-account` | `pages/GuestHub.jsx` | `GET /api/user`, `PUT /api/user/profile`, `GET /api/user/loyalty`; `GET /api/bookings/user`, `POST /calculate-price`, `/check-availability`, `/modify` (`BookingService`); `GET /api/notifications/guest`, `PUT /api/notifications/guest/read-all`, `PUT /api/notifications/guest/:id/read` | new; ⚠ F-01 owner role still client-controlled |
-| `/trip-planner` | `pages/TripPlanner.jsx` | `POST /api/chat/message` (`:98`, `TripPlanner/ItineraryTimeline.jsx:68`), `GET /api/hotels/search?city=` (`HotelPicker.jsx:18`) | ⚠ AI reply discarded; no places/itinerary calls |
+| `/trip-planner` | `pages/TripPlanner.jsx` | `POST /api/chat/message` (`:98`, `tripPlanner/ItineraryTimeline.jsx:68`), `GET /api/hotels/search?city=` (`HotelPicker.jsx:18`) | ⚠ AI reply discarded; no places/itinerary calls |
 | global (`!isOwnerPath`) | `components/ChatBot.jsx` | `POST /api/chat/message` (`:85`) | ⚠ H2, ordering D4 |
-| `/Owner` | `hotelOwner/pages/Dashboard.jsx` | `GET /api/bookings/hotel?hotelId` (`:41`) — ⚠ C2 IDOR; `POST /api/rooms/toggle-availability` (`:68`); `DELETE /api/bookings/owner/:id` (`:94`); `PATCH /api/bookings/owner/:id/status` (`:135`); `POST /api/maintenance/report` (`:115`) — ∅ no server route | ⚠ |
+| `/Owner` | `owner/pages/Dashboard.jsx` | `GET /api/bookings/hotel?hotelId` (`:41`) — ⚠ C2 IDOR; `POST /api/rooms/toggle-availability` (`:68`); `DELETE /api/bookings/owner/:id` (`:94`); `PATCH /api/bookings/owner/:id/status` (`:135`); `POST /api/maintenance/report` (`:115`) — ∅ no server route | ⚠ |
 | `/Owner/hotel-management` | `HotelManagement.jsx` | `GET /api/hotels/owner`, `PUT /api/hotels/:id`, `DELETE /api/hotels/:id` | ⚠ H5 |
 | `/Owner/add-room`, `/Owner/list-room` | `rooms/AddRoom.jsx`, `ListRoom.jsx` | `POST /api/rooms`, `GET /api/rooms/Owner`, `PUT /api/rooms/:id`, `DELETE /api/rooms/:id` | ok |
 | `/Owner/offers` | `ManageOffers.jsx` | `/api/offers`, `/api/offers/owner`, `/api/offers/:id` | ⚠ unbounded discount |
@@ -35,7 +35,7 @@
 
 ## 2. Backend mount → controller → service/model
 
-Mounts are defined in `Server/server.js:119-134`; webhooks at `:50-61`.
+Mounts are defined in `backend/server.js:119-134`; webhooks at `:50-61`.
 
 | Mount | Router | Controller | Service / model |
 |---|---|---|---|
@@ -90,12 +90,12 @@ No model defines hooks or plugins. No `Decimal128` money fields. No model-level 
 
 | Contract | Locations | Status |
 |---|---|---|
-| Booking statuses | `Server/constants/bookingStatuses.js:3-23` (6); `Server/models/Booking.js:19-23` (6 enum); `client/src/constants/bookingStatuses.js:2-13` (4); `client/src/constants/index.js:36-43` (5); `client/src/components/ui/StatusBadge.jsx:6-83` (15) | ↻ four divergent copies |
+| Booking statuses | `backend/constants/bookingStatuses.js:3-23` (6); `backend/models/Booking.js:19-23` (6 enum); `frontend/src/constants/bookingStatuses.js:2-13` (4); `frontend/src/constants/index.js:36-43` (5); `frontend/src/components/ui/StatusBadge.jsx:6-83` (15) | ↻ four divergent copies |
 | Payment status | `Booking.js:27` boolean `isPaid`; client boolean in `constants/bookingStatuses.js:9-13`, strings in `constants/index.js:45-51` | ↻ incompatible |
-| Pricing rules | authoritative `Server/configs/bookingConfig.js:4-99`; display-only `client/src/constants/pricingConfig.js:5-18` and `ConfigManager.js:48-53`; different env var names (`BOOKING_*` vs `VITE_*`) | ↻ values documented wrongly |
+| Pricing rules | authoritative `backend/config/bookingConfig.js:4-99`; display-only `frontend/src/constants/pricingConfig.js:5-18` and `ConfigManager.js:48-53`; different env var names (`BOOKING_*` vs `VITE_*`) | ↻ values documented wrongly |
 | Repeat-guest discount | `bookingConfig.js:82-84` default `0.05`; consumed in `bookingService.js:212-217` | single source (only real loyalty rule) |
-| Messages | `Server/constants/messages.js:3-57`; `client/src/constants/messages.js:2-27`; inline strings in `ChatBot.jsx:31-46`, `AppContext.jsx:76-166` | ↻ three copies |
-| Route strings | `client/src/config/endpoints.js:1-88` (mostly unwired/wrong); inline axios strings throughout client; `Server/routes/*` | ↻ only `BookingService.js` uses the map |
+| Messages | `backend/constants/messages.js:3-57`; `frontend/src/constants/messages.js:2-27`; inline strings in `ChatBot.jsx:31-46`, `AppContext.jsx:76-166` | ↻ three copies |
+| Route strings | `frontend/src/config/endpoints.js:1-88` (mostly unwired/wrong); inline axios strings throughout client; `backend/routes/*` | ↻ only `BookingService.js` uses the map |
 | Auth identity | `req.user._id` (`serviceController.js:19-20`, `bookingController.js:178`) vs `req.auth().userId` (`roomController.js:9-12`, `bookingController.js:590-591`); equal only because `User._id` is the Clerk ID | fragile |
 
 ---
@@ -104,11 +104,11 @@ No model defines hooks or plugins. No `Decimal128` money fields. No model-level 
 
 | Service | Entry point | Env keys | Failure behavior |
 |---|---|---|---|
-| MongoDB | `configs/db.js:5-26` | `MONGODB_URI` | startup exits; transactions require replica set |
+| MongoDB | `config/db.js:5-26` | `MONGODB_URI` | startup exits; transactions require replica set |
 | Redis | `utils/redisClient.js:19-29,66-157` | `REDIS_URL` (default localhost) | cache skipped; **booking creation returns 409** |
 | Stripe | `utils/stripeUtil.js:6-16` | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `FRONTEND_URL` | JSON errors; webhook 500; refund ordering H12 |
 | Clerk | `server.js:8,96-107`, `middleware/authMiddleware.js:8-151` | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` (missing from `.env.example`), `CLERK_WEBHOOK_SECRET` | middleware disabled with stub; `protect` still blocks but returns 200 |
-| Cloudinary | `configs/cloudinary.js:2-21` | 3 keys | **missing credentials stop the whole API** |
+| Cloudinary | `config/cloudinary.js:2-21` | 3 keys | **missing credentials stop the whole API** |
 | OpenAI | `chatController.js:9-54` | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | falls back to rule reply; no timeout |
 | Google Places | `placesController.js:6,76-88,171-177` | `GOOGLE_API_KEY` (read at import) | `missing_key` payload; no `response.ok` check; no timeout |
 
@@ -119,4 +119,4 @@ No model defines hooks or plugins. No `Decimal128` money fields. No model-level 
 - Client: React 19.3.1, Vite 7.2.4, Vitest 4.1.8, Tailwind 4.1.18, Clerk 5.58.1. Unused: `@tanstack/react-table`, `react-is`, `happy-dom`.
 - Server: Express 5.2.1, Mongoose 9.0.2, ioredis 5.10.1, Stripe 18.5.0, Zod 3.23.2. Unused: `lodash`.
 - `@clerk/express` optional React 19.3.1 peer forces `npm ci --legacy-peer-deps` on the server in CI (`.github/workflows/main.yml:47-48`).
-- CI Node 20 action runtime is deprecated (runner forces Node 24); no deploy job. `Server/vercel.json` is not consumed by CI and conflicts with `app.listen()`.
+- CI Node 20 action runtime is deprecated (runner forces Node 24); no deploy job. `backend/vercel.json` is not consumed by CI and conflicts with `app.listen()`.

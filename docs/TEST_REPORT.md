@@ -6,7 +6,7 @@
 **Total Tests Executed:** 81 tests  
 **Passed:** 81 (100%)  
 **Failed:** 0  
-**Execution Command:** `npm test` inside `client/`
+**Execution Command:** `npm test` inside `frontend/`
 
 ---
 
