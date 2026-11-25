@@ -1,228 +1,219 @@
 /* ==========================================================================
-   SmartStayX — Dark Luxe Design Tokens (Phase 1)
-
-   Approved palette:
-     Black #0E0E0E · Espresso #1F1B16 · Gold #B98A2F
-     Ivory #EDE6D6 · Bronze #5C4A32
-
-   Dark mode is the primary theme. Light mode is a complete inverse.
-   Every derived colour references a palette token — no arbitrary hex values.
-   Legacy aliases are preserved at the bottom of each theme block.
+   SmartStayX — Premium Editorial Hotel Design System Tokens
+   Source: 07-tokens.css.md (Design System Specification)
+   
+   Mood: Quiet luxury, warm, spacious, editorial
+   Light: Warm Cream/Ivory (#FAF9F5), Charcoal (#1F1E1D), Clay (#B5553A), Brass (#7A5F26)
+   Dark:  Charcoal (#1A1917), Ivory (#F5F3EC), Clay (#E08A6B), Brass (#D4B070)
+   Typography: Cormorant Garamond (Display) + Inter (Body/UI)
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   DARK (primary)
-   -------------------------------------------------------------------------- */
-:root,
-[data-theme='dark'],
-.dark {
-  color-scheme: dark;
+/* ============ Base (theme-independent) ============ */
+:root {
+  /* Fonts */
+  --font-display: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: 'Space Grotesk', ui-monospace, SFMono-Regular, monospace;
 
-  /* Approved palette — the only literal colour values in the system */
-  --palette-black: #0E0E0E;
-  --palette-espresso: #1F1B16;
-  --palette-gold: #B98A2F;
-  --palette-ivory: #EDE6D6;
-  --palette-bronze: #5C4A32;
-  --palette-white: #FFFFFF;
+  /* Fluid type scale */
+  --fs-display-xl: clamp(3rem, 2rem + 5vw, 6rem);
+  --fs-display-lg: clamp(2.5rem, 1.7rem + 4vw, 4.5rem);
+  --fs-h1: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+  --fs-h2: clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem);
+  --fs-h3: clamp(1.625rem, 1.4rem + 0.7vw, 2rem);
+  --fs-h4: clamp(1.375rem, 1.3rem + 0.2vw, 1.5rem);
+  --fs-h5: 1.125rem;
+  --fs-body-lg: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
+  --fs-body: 1rem;
+  --fs-body-sm: 0.875rem;
+  --fs-caption: 0.75rem;
+  --fs-eyebrow: 0.75rem;
+  --fs-button: 0.875rem;
+  --fs-price: 1.75rem;
 
-  /* Backgrounds */
-  --color-bg: var(--palette-black);
-  --color-bg-alt: var(--palette-espresso);
-  --color-bg-card: var(--palette-espresso);
-  --color-bg-elevated: color-mix(in srgb, var(--palette-bronze) 30%, var(--palette-espresso));
-  --color-bg-inset: color-mix(in srgb, var(--palette-black) 55%, var(--palette-espresso));
-  --color-bg-overlay: color-mix(in srgb, var(--palette-black) 85%, transparent);
+  /* Line heights & letter spacing */
+  --lh-tight: 1.1;
+  --lh-heading: 1.2;
+  --lh-body: 1.7;
+  --ls-display: -0.02em;
+  --ls-eyebrow: 0.18em;
+  --ls-button: 0.06em;
 
-  /* Surfaces */
-  --color-surface: var(--palette-espresso);
-  --color-surface-hover: color-mix(in srgb, var(--palette-bronze) 30%, var(--palette-espresso));
-  --color-surface-active: color-mix(in srgb, var(--palette-gold) 18%, var(--palette-espresso));
-  --color-surface-muted: color-mix(in srgb, var(--palette-black) 35%, var(--palette-espresso));
-  --color-surface-inverse: var(--palette-ivory);
+  /* Spacing (4px base scale) */
+  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 24px;  --space-6: 32px;  --space-7: 48px;  --space-8: 64px;
+  --space-9: 96px;  --space-10: 128px; --space-11: 160px;
 
-  /* Text */
-  --color-text: var(--palette-ivory);
-  --color-text-emphasis: var(--palette-white);
-  --color-text-muted: color-mix(in srgb, var(--palette-ivory) 72%, var(--palette-black));
-  --color-text-subtle: color-mix(in srgb, var(--palette-ivory) 60%, var(--palette-black));
-  --color-text-inverse: var(--palette-black);
-  --color-text-on-accent: var(--palette-black);
+  /* Layout containers */
+  --container: 1280px;
+  --container-wide: 1440px;
+  --container-narrow: 800px;
+  --container-text: 65ch;
 
-  /* Borders */
-  --color-border: color-mix(in srgb, var(--palette-bronze) 60%, transparent);
-  --color-border-subtle: color-mix(in srgb, var(--palette-bronze) 35%, transparent);
-  --color-border-strong: var(--palette-gold);
-  --color-border-focus: var(--palette-gold);
-
-  /* Buttons & interactive states */
-  --color-primary: var(--palette-gold);
-  --color-primary-hover: color-mix(in srgb, var(--palette-gold) 82%, var(--palette-ivory));
-  --color-primary-active: color-mix(in srgb, var(--palette-gold) 78%, var(--palette-black));
-  --color-primary-subtle: color-mix(in srgb, var(--palette-gold) 14%, transparent);
-  --color-primary-contrast: var(--palette-black);
-  --color-secondary: var(--palette-bronze);
-  --color-secondary-hover: color-mix(in srgb, var(--palette-bronze) 75%, var(--palette-gold));
-  --color-secondary-subtle: color-mix(in srgb, var(--palette-bronze) 22%, transparent);
-  --color-secondary-contrast: var(--palette-ivory);
-  --color-danger: #F2857A;
-  --color-danger-hover: #F7A69E;
-  --color-danger-subtle: color-mix(in srgb, #F2857A 15%, transparent);
-  --color-danger-contrast: var(--palette-black);
-
-  --state-hover: var(--color-surface-hover);
-  --state-active: var(--color-surface-active);
-  --state-focus-ring: color-mix(in srgb, var(--palette-gold) 55%, transparent);
-  --state-disabled-opacity: 0.55;
-
-  /* Status */
-  --color-success: #7CC79A;
-  --color-success-bg: color-mix(in srgb, #7CC79A 15%, transparent);
-  --color-success-border: color-mix(in srgb, #7CC79A 35%, transparent);
-  --color-warning: #E6B45C;
-  --color-warning-bg: color-mix(in srgb, #E6B45C 15%, transparent);
-  --color-warning-border: color-mix(in srgb, #E6B45C 35%, transparent);
-  --color-error: #F2857A;
-  --color-error-bg: color-mix(in srgb, #F2857A 15%, transparent);
-  --color-error-border: color-mix(in srgb, #F2857A 35%, transparent);
-  --color-info: #8FB6D4;
-  --color-info-bg: color-mix(in srgb, #8FB6D4 15%, transparent);
-  --color-info-border: color-mix(in srgb, #8FB6D4 35%, transparent);
-
-  /* Elevation */
-  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--palette-black) 60%, transparent);
-  --shadow-md: 0 8px 24px color-mix(in srgb, var(--palette-black) 70%, transparent);
-  --shadow-lg: 0 18px 48px color-mix(in srgb, var(--palette-black) 78%, transparent);
-  --shadow-xl: 0 28px 72px color-mix(in srgb, var(--palette-black) 85%, transparent);
-  --shadow-glow: 0 8px 32px color-mix(in srgb, var(--palette-gold) 22%, transparent);
-
-  /* Radius */
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 26px;
-  --radius-pill: 9999px;
-
-  /* Spacing scale */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
-
-  /* Typography */
-  --font-serif: 'Playfair Display', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Space Grotesk', ui-monospace, monospace;
-  --text-xs: 0.72rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: clamp(1.25rem, 1.5vw, 1.5rem);
-  --text-2xl: clamp(1.6rem, 2.5vw, 2.4rem);
-  --text-display: clamp(2.5rem, 5vw + 1rem, 5.2rem);
+  /* Border radius (Refined luxury: small radii) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
 
   /* Motion */
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 160ms;
-  --duration-base: 260ms;
-  --duration-slow: 480ms;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --ease-editorial: cubic-bezier(.22, .61, .36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --dur-reveal: 800ms;
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
 
-  /* ------------------------------------------------------------------------
-     Legacy aliases — kept so existing consumers keep working.
-     ------------------------------------------------------------------------ */
-  --palette-ink: var(--palette-black);
-  --palette-slate: var(--palette-espresso);
-  --palette-teal: var(--palette-gold);
-  --palette-steel: var(--palette-bronze);
-  --palette-mist: var(--palette-ivory);
-
-  --color-primary-hover-legacy: var(--color-primary-hover);
-  --color-accent: var(--color-primary);
-  --color-gold: var(--color-primary);
-  --color-steel: var(--color-border-strong);
-  --color-muted: var(--color-text-muted);
-  --color-bg-card-legacy: var(--color-bg-card);
+  /* Z-index layers */
+  --z-sticky: 30;
+  --z-header: 40;
+  --z-dropdown: 50;
+  --z-drawer: 60;
+  --z-modal: 70;
+  --z-toast: 80;
 }
 
-/* --------------------------------------------------------------------------
-   LIGHT
-   -------------------------------------------------------------------------- */
-[data-theme='light'],
-.light {
+/* ============ Light theme ("Ivory") ============ */
+:root,
+:root[data-theme="light"],
+html.light,
+[data-theme='light'] {
   color-scheme: light;
 
-  --color-bg: var(--palette-ivory);
-  --color-bg-alt: color-mix(in srgb, var(--palette-white) 80%, var(--palette-ivory));
-  --color-bg-card: var(--palette-white);
-  --color-bg-elevated: var(--palette-white);
-  --color-bg-inset: color-mix(in srgb, var(--palette-ivory) 70%, var(--palette-white));
-  --color-bg-overlay: color-mix(in srgb, var(--palette-black) 55%, transparent);
+  /* Surfaces & Canvas */
+  --bg: #FAF9F5;
+  --bg-subtle: #F5F3EC;
+  --surface: #F0EEE6;
+  --surface-raised: #FFFFFF;
+  --border: #E3DFD3;
+  --border-strong: #CFCABB;
 
-  --color-surface: var(--palette-white);
-  --color-surface-hover: color-mix(in srgb, var(--palette-ivory) 55%, var(--palette-white));
-  --color-surface-active: color-mix(in srgb, var(--palette-gold) 14%, var(--palette-white));
-  --color-surface-muted: color-mix(in srgb, var(--palette-ivory) 45%, var(--palette-white));
-  --color-surface-inverse: var(--palette-espresso);
+  /* Text */
+  --text: #1F1E1D;
+  --text-muted: #5E5D59;
+  --text-subtle: #6F6D66;
 
-  --color-text: var(--palette-black);
-  --color-text-emphasis: var(--palette-black);
-  --color-text-muted: color-mix(in srgb, var(--palette-black) 62%, var(--palette-ivory));
-  --color-text-subtle: color-mix(in srgb, var(--palette-bronze) 85%, var(--palette-white));
-  --color-text-inverse: var(--palette-ivory);
-  --color-text-on-accent: var(--color-primary-contrast);
+  /* Primary Accent: Clay */
+  --accent: #B5553A;
+  --accent-hover: #9C4630;
+  --accent-soft: #F3E2DB;
+  --on-accent: #FFFFFF;
 
-  --color-border: color-mix(in srgb, var(--palette-bronze) 45%, transparent);
-  --color-border-subtle: color-mix(in srgb, var(--palette-bronze) 25%, transparent);
-  --color-border-strong: var(--palette-bronze);
-  --color-border-focus: var(--palette-bronze);
+  /* Secondary Accent: Brass Gold */
+  --gold: #7A5F26;
+  --gold-soft: #EFE6D2;
 
-  --color-primary: var(--palette-bronze);
-  --color-primary-hover: var(--palette-black);
-  --color-primary-active: color-mix(in srgb, var(--palette-bronze) 80%, var(--palette-black));
-  --color-primary-subtle: color-mix(in srgb, var(--palette-bronze) 12%, transparent);
-  --color-primary-contrast: var(--palette-ivory);
-  --color-secondary: var(--palette-gold);
-  --color-secondary-hover: color-mix(in srgb, var(--palette-gold) 80%, var(--palette-bronze));
-  --color-secondary-subtle: color-mix(in srgb, var(--palette-gold) 18%, transparent);
-  --color-secondary-contrast: var(--palette-black);
-  --color-danger: #A5342A;
-  --color-danger-hover: #82281F;
-  --color-danger-subtle: color-mix(in srgb, #A5342A 10%, transparent);
-  --color-danger-contrast: var(--palette-white);
+  /* Status Colors */
+  --success: #3F6B4A;
+  --warning: #8A6414;
+  --danger: #A63D2F;
+  --info: #3A5F7D;
 
-  --state-hover: var(--color-surface-hover);
-  --state-active: var(--color-surface-active);
-  --state-focus-ring: color-mix(in srgb, var(--palette-bronze) 45%, transparent);
-  --state-disabled-opacity: 0.55;
+  /* Overlays & Shadows */
+  --overlay: rgba(31, 30, 29, .55);
+  --scrim: linear-gradient(to top, rgba(20, 19, 18, .65), rgba(20, 19, 18, 0));
+  --shadow-sm: 0 1px 2px rgba(31, 30, 29, .06);
+  --shadow-md: 0 8px 24px rgba(31, 30, 29, .08);
+  --shadow-lg: 0 24px 60px rgba(31, 30, 29, .12);
+  --img-filter: none;
 
-  --color-success: #1B6B3E;
-  --color-success-bg: color-mix(in srgb, #1B6B3E 10%, transparent);
-  --color-success-border: color-mix(in srgb, #1B6B3E 30%, transparent);
-  --color-warning: #8A5700;
-  --color-warning-bg: color-mix(in srgb, #8A5700 10%, transparent);
-  --color-warning-border: color-mix(in srgb, #8A5700 30%, transparent);
-  --color-error: #A5342A;
-  --color-error-bg: color-mix(in srgb, #A5342A 10%, transparent);
-  --color-error-border: color-mix(in srgb, #A5342A 30%, transparent);
-  --color-info: #1E5480;
-  --color-info-bg: color-mix(in srgb, #1E5480 10%, transparent);
-  --color-info-border: color-mix(in srgb, #1E5480 30%, transparent);
+  /* Backward Compatibility Bridge Tokens */
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-subtle);
+  --color-bg-card: var(--surface);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-emphasis: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-hover);
+  --color-primary-subtle: var(--accent-soft);
+  --color-primary-contrast: var(--on-accent);
+  --color-secondary: var(--gold);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --palette-gold: var(--gold);
+  --palette-ink: var(--text);
+  --palette-mist: var(--bg);
+  --color-border-focus: var(--accent);
+}
 
-  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--palette-bronze) 18%, transparent);
-  --shadow-md: 0 8px 24px color-mix(in srgb, var(--palette-bronze) 22%, transparent);
-  --shadow-lg: 0 18px 48px color-mix(in srgb, var(--palette-bronze) 28%, transparent);
-  --shadow-xl: 0 28px 72px color-mix(in srgb, var(--palette-bronze) 34%, transparent);
-  --shadow-glow: 0 8px 30px color-mix(in srgb, var(--palette-gold) 25%, transparent);
+/* ============ Dark theme ("Charcoal") ============ */
+:root[data-theme="dark"],
+html.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
 
-  /* Legacy aliases — remapped to stay accessible in light mode */
-  --color-accent: var(--color-primary);
-  --color-gold: var(--color-primary);
-  --color-steel: var(--color-border-strong);
-  --color-muted: var(--color-text-muted);
+  /* Surfaces & Canvas */
+  --bg: #1A1917;
+  --bg-subtle: #1F1E1C;
+  --surface: #232220;
+  --surface-raised: #2D2B28;
+  --border: #3A3835;
+  --border-strong: #524F4A;
+
+  /* Text */
+  --text: #F5F3EC;
+  --text-muted: #B5B1A6;
+  --text-subtle: #8F8B82;
+
+  /* Primary Accent: Clay (Lighter in dark mode) */
+  --accent: #E08A6B;
+  --accent-hover: #EBA085;
+  --accent-soft: #3A2A24;
+  --on-accent: #1A1917;
+
+  /* Secondary Accent: Brass Gold */
+  --gold: #D4B070;
+  --gold-soft: #332C1E;
+
+  /* Status Colors */
+  --success: #7FB88D;
+  --warning: #E0B35A;
+  --danger: #E8806F;
+  --info: #7FA9CC;
+
+  /* Overlays & Shadows */
+  --overlay: rgba(0, 0, 0, .65);
+  --scrim: linear-gradient(to top, rgba(0, 0, 0, .75), rgba(0, 0, 0, 0));
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .5);
+  --img-filter: brightness(.9) contrast(1.05);
+
+  /* Backward Compatibility Bridge Tokens */
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-subtle);
+  --color-bg-card: var(--surface);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-emphasis: #FFFFFF;
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-hover);
+  --color-primary-subtle: var(--accent-soft);
+  --color-primary-contrast: var(--on-accent);
+  --color-secondary: var(--gold);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --palette-gold: var(--gold);
+  --palette-ink: var(--bg);
+  --palette-mist: var(--text-muted);
+  --color-border-focus: var(--accent);
 }

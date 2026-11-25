@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@400..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap');
 
 @import "tailwindcss";
 @import "./styles/tokens.css";
@@ -10,69 +10,104 @@
 @theme inline {
   --color-ink: var(--color-bg);
   --color-espresso: var(--color-surface);
-  --color-gold: var(--color-primary);
+  --color-gold: var(--color-gold);
   --color-ivory: var(--color-text);
   --color-bronze: var(--color-border-strong);
   --color-muted: var(--color-text-muted);
   --color-line: var(--color-border);
-  --color-on-accent: var(--color-text-on-accent);
+  --color-on-accent: var(--on-accent);
   --color-adaptive: var(--color-text);
   --color-panel: var(--color-surface);
   --color-ok: var(--color-success);
   --color-warn: var(--color-warning);
-  --color-alert: var(--color-danger);
-  --color-notice: var(--color-info);
-  --font-display: var(--font-serif);
-  --font-body: var(--font-sans);
+  --color-alert: var(--danger);
+  --color-notice: var(--info);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
   --font-kicker: var(--font-mono);
 }
 
 /* --------------------------------------------------------------------------
-   Base
+   Base Styles (Theme-aware)
    -------------------------------------------------------------------------- */
 * {
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   box-sizing: border-box;
 }
 
-.font-playfair { font-family: var(--font-serif) !important; }
-.font-space { font-family: var(--font-mono) !important; }
+.font-playfair,
+.font-display {
+  font-family: var(--font-display) !important;
+}
+
+.font-space {
+  font-family: var(--font-mono) !important;
+}
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--color-bg);
+  background-color: var(--bg);
+  color: var(--text);
+  transition: background-color var(--dur-base) var(--ease),
+              color var(--dur-base) var(--ease);
 }
 
 body {
   margin: 0;
-  color: var(--color-text);
-  background-color: var(--color-bg);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background-color: var(--bg);
   overflow-x: hidden;
   min-height: 100vh;
-  transition: background-color var(--duration-base) var(--ease-editorial),
-              color var(--duration-base) var(--ease-editorial);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--dur-base) var(--ease),
+              color var(--dur-base) var(--ease);
 }
 
-#root { min-height: 100vh; }
+#root {
+  min-height: 100vh;
+}
 
-/* Keyboard focus is visible on every interactive element (WCAG 2.4.7 / 2.4.11). */
+/* Headings: Cormorant Garamond serif */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--lh-heading);
+  color: var(--text);
+  text-wrap: balance;
+}
+
+h1 { font-size: var(--fs-h1); letter-spacing: -0.015em; }
+h2 { font-size: var(--fs-h2); letter-spacing: -0.01em; }
+h3 { font-size: var(--fs-h3); font-weight: 500; }
+h4 { font-size: var(--fs-h4); font-weight: 500; }
+p  { color: var(--text-muted); max-width: var(--container-text); }
+a  { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent-hover); }
+img { filter: var(--img-filter); }
+
+/* Accessible keyboard focus ring (WCAG 2.4.7 / 2.4.11) */
+:focus-visible,
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
   border-radius: var(--radius-xs);
 }
 
 ::selection {
-  background: var(--color-primary);
-  color: var(--color-text-on-accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
-/* Scrollbar */
+/* Scrollbar utility */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* --------------------------------------------------------------------------
-   Layout primitives — Bento grids & hospitality cards
+   Layout primitives
    -------------------------------------------------------------------------- */
 .bento-grid {
   display: grid;
@@ -82,23 +117,26 @@ body {
 
 .bento-card {
   position: relative;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 1.75rem;
   box-shadow: var(--shadow-sm);
-  transition: transform var(--duration-base) var(--ease-editorial),
-              box-shadow var(--duration-base) var(--ease-editorial),
-              border-color var(--duration-base) var(--ease-editorial);
+  transition: transform var(--dur-base) var(--ease),
+              box-shadow var(--dur-base) var(--ease),
+              border-color var(--dur-base) var(--ease);
 }
 
 .bento-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
-  border-color: var(--color-border-strong);
+  border-color: var(--border-strong);
 }
 
-.luxury-shell { position: relative; isolation: isolate; }
+.luxury-shell {
+  position: relative;
+  isolation: isolate;
+}
 
 .luxury-shell::before,
 .luxury-shell::after {
@@ -106,7 +144,7 @@ body {
   position: absolute;
   border-radius: var(--radius-pill);
   filter: blur(48px);
-  opacity: 0.5;
+  opacity: 0.45;
   pointer-events: none;
   z-index: -1;
 }
@@ -116,7 +154,7 @@ body {
   height: 22rem;
   left: -8rem;
   top: 6rem;
-  background: color-mix(in srgb, var(--palette-gold) 12%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
 }
 
 .luxury-shell::after {
@@ -124,13 +162,16 @@ body {
   height: 20rem;
   right: -6rem;
   bottom: 6rem;
-  background: color-mix(in srgb, var(--palette-bronze) 28%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-.luxury-section { position: relative; padding: var(--space-7) var(--space-5); }
+.luxury-section {
+  position: relative;
+  padding: var(--space-8) var(--space-5);
+}
 
-@media (min-width: 768px) { .luxury-section { padding: var(--space-8) var(--space-6); } }
-@media (min-width: 1280px) { .luxury-section { padding: var(--space-9) var(--space-7); } }
+@media (min-width: 768px) { .luxury-section { padding: var(--space-9) var(--space-6); } }
+@media (min-width: 1280px) { .luxury-section { padding: var(--space-10) var(--space-7); } }
 
 @media (max-height: 760px) {
   .luxury-shell {
@@ -139,43 +180,54 @@ body {
   }
 }
 
+/* --------------------------------------------------------------------------
+   Eyebrow / Kicker
+   -------------------------------------------------------------------------- */
+.eyebrow,
 .luxury-kicker {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-size: var(--fs-eyebrow);
+  font-weight: 600;
+  letter-spacing: var(--ls-eyebrow);
   text-transform: uppercase;
-  letter-spacing: 0.28em;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--color-primary);
+  color: var(--gold);
 }
 
 .luxury-title {
-  font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 4vw, 4.4rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  color: var(--color-text-emphasis);
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--ls-display);
+  color: var(--text);
 }
 
 .luxury-copy {
-  color: var(--color-text-muted);
-  line-height: 1.8;
-  font-size: var(--text-base);
+  color: var(--text-muted);
+  line-height: var(--lh-body);
+  font-size: var(--fs-body);
 }
 
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
 .luxury-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  transition: transform var(--duration-base) var(--ease-editorial),
-              box-shadow var(--duration-base) var(--ease-editorial),
-              border-color var(--duration-base) var(--ease-editorial);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-base) var(--ease),
+              box-shadow var(--dur-base) var(--ease),
+              border-color var(--dur-base) var(--ease);
+}
+
+.luxury-card:hover {
+  border-color: var(--border-strong);
 }
 
 .luxury-card-soft {
-  background: var(--color-bg-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 /* --------------------------------------------------------------------------
@@ -184,18 +236,18 @@ body {
 .luxury-input,
 .luxury-select {
   width: 100%;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.85rem 1.15rem;
-  height: 48px;
-  min-height: 48px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0 16px;
+  height: 52px;
+  min-height: 52px;
   line-height: 1.2;
   outline: none;
-  transition: border-color var(--duration-fast) ease,
-              box-shadow var(--duration-fast) ease,
-              background var(--duration-fast) ease;
+  transition: border-color var(--dur-fast) var(--ease),
+              box-shadow var(--dur-fast) var(--ease),
+              background var(--dur-fast) var(--ease);
 }
 
 .luxury-input::placeholder,
@@ -203,14 +255,14 @@ body {
 input::placeholder,
 textarea::placeholder,
 select::placeholder {
-  color: var(--color-text-muted);
+  color: var(--text-subtle);
   opacity: 0.85;
 }
 
 .luxury-input:focus,
 .luxury-select:focus {
-  border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 4px var(--state-focus-ring);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .luxury-input[type='date']::-webkit-calendar-picker-indicator {
@@ -227,57 +279,79 @@ html.light .luxury-input[type='date']::-webkit-calendar-picker-indicator,
 
 .booking-date-input,
 .booking-select {
-  color: var(--color-text);
-  caret-color: var(--color-primary);
+  color: var(--text);
+  caret-color: var(--accent);
 }
 
 /* --------------------------------------------------------------------------
-   Buttons
+   Buttons (Design System: Clay Primary & Secondary)
    -------------------------------------------------------------------------- */
+.btn-primary,
 .gold-button,
-.gold-accent-button,
+.gold-accent-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  height: 48px;
+  padding: 0 28px;
+  font-family: var(--font-body);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: var(--ls-button);
+  cursor: pointer;
+  transition: background var(--dur-base) var(--ease),
+              transform var(--dur-fast) var(--ease),
+              box-shadow var(--dur-base) var(--ease);
+}
+
+.btn-primary:hover,
+.gold-button:hover,
+.gold-accent-button:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-secondary,
 .ghost-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  border-radius: var(--radius-pill);
-  padding: 0.75rem 1.75rem;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  gap: 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  height: 48px;
+  padding: 0 28px;
+  font-family: var(--font-body);
+  font-size: var(--fs-button);
+  font-weight: 500;
+  letter-spacing: var(--ls-button);
   cursor: pointer;
-  transition: transform var(--duration-fast) ease,
-              box-shadow var(--duration-fast) ease,
-              background var(--duration-fast) ease,
-              border-color var(--duration-fast) ease;
+  transition: background var(--dur-base) var(--ease),
+              border-color var(--dur-base) var(--ease),
+              color var(--dur-base) var(--ease);
 }
 
-.gold-button,
-.gold-accent-button {
-  border: 0;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 50%, var(--color-primary) 100%);
-  color: var(--color-text-on-accent);
-  box-shadow: var(--shadow-glow);
-}
-
-.gold-button:hover,
-.gold-accent-button:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-  filter: brightness(1.06);
-}
-
-.ghost-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
+.btn-secondary:hover,
 .ghost-button:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-border-strong);
-  background: var(--color-bg-alt);
+  background: var(--surface);
+  border-color: var(--text-muted);
+}
+
+button:disabled,
+.btn-primary:disabled,
+.gold-button:disabled,
+.ghost-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -285,81 +359,74 @@ html.light .luxury-input[type='date']::-webkit-calendar-picker-indicator,
    -------------------------------------------------------------------------- */
 .mesh-glow {
   background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--palette-gold) 14%, transparent), transparent 40%),
-    radial-gradient(circle at top right, color-mix(in srgb, var(--palette-bronze) 30%, transparent), transparent 35%),
-    radial-gradient(circle at bottom center, color-mix(in srgb, var(--palette-black) 45%, transparent), transparent 45%);
+    radial-gradient(circle at top left, color-mix(in srgb, var(--gold) 10%, transparent), transparent 40%),
+    radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 15%, transparent), transparent 35%),
+    radial-gradient(circle at bottom center, color-mix(in srgb, var(--bg) 60%, transparent), transparent 45%);
 }
 
 .luxury-divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-border), transparent);
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
 }
 
-/* Readable overlay for text on photography, in both themes. */
+/* Readable overlay for text on photography in both themes */
 .image-scrim {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--palette-black) 8%, transparent) 0%,
-    color-mix(in srgb, var(--palette-black) 55%, transparent) 45%,
-    color-mix(in srgb, var(--palette-black) 92%, transparent) 100%
-  );
+  background: var(--scrim);
 }
 
 .nav-link {
   position: relative;
-  color: var(--color-text-muted);
-  transition: color var(--duration-fast) ease;
+  color: var(--text-muted);
+  transition: color var(--dur-base) var(--ease);
+}
+
+.nav-link:hover {
+  color: var(--text);
 }
 
 .nav-link::after {
   content: '';
   position: absolute;
   left: 0;
-  bottom: -0.35rem;
+  bottom: -4px;
+  width: 0;
+  height: 1px;
+  background-color: var(--gold);
+  transition: width var(--dur-base) var(--ease);
+}
+
+.nav-link:hover::after {
   width: 100%;
-  height: 2px;
-  background: var(--color-primary);
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform var(--duration-fast) ease;
 }
 
-.nav-link:hover,
-.nav-link.active { color: var(--color-text); }
-.nav-link:hover::after,
-.nav-link.active::after { transform: scaleX(1); }
-
-/* --------------------------------------------------------------------------
-   Animations
-   -------------------------------------------------------------------------- */
-.slow-zoom { animation: slowZoom 18s ease-in-out infinite alternate; }
-.float-y { animation: floatY 8s ease-in-out infinite; }
-.float-y-delay { animation: floatY 10s ease-in-out infinite -2s; }
-.floating { animation: fadeUp 0.6s ease-out; }
-
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+.badge-luxury {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: var(--fs-eyebrow);
+  font-weight: 600;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+.badge-gold {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 20%, transparent);
 }
 
-@keyframes slowZoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
+.badge-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
-@keyframes floatY {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-/* Respect reduced-motion preference (WCAG 2.3.3). */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

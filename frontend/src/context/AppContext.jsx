@@ -670,15 +670,20 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem("smartstayx-theme", theme);
+    try { localStorage.setItem("theme", theme); } catch (e) {}
     const root = document.documentElement;
     if (theme === "dark") {
       root.classList.add("dark");
       root.classList.remove("light");
       root.setAttribute("data-theme", "dark");
+      root.dataset.theme = "dark";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1A1917');
     } else {
       root.classList.add("light");
       root.classList.remove("dark");
       root.setAttribute("data-theme", "light");
+      root.dataset.theme = "light";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#FAF9F5');
     }
   }, [theme]);
 
