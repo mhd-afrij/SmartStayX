@@ -4,15 +4,28 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E0E0E" />
-    <title>SmartStayX</title>
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1A1917" media="(prefers-color-scheme: dark)">
+    <title>SmartStayX — Luxury Hotel & Sanctuary Stays</title>
+
+    <!-- Google Fonts: Cormorant Garamond & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Anti-flash theme synchronization script -->
     <script>
-      // Apply the persisted theme before first paint to avoid a flash of the wrong palette.
-      try {
-        var theme = localStorage.getItem('smartstayx-theme') || 'dark';
-        document.documentElement.classList.add(theme);
-        document.documentElement.setAttribute('data-theme', theme);
-      } catch (error) {}
+      (function () {
+        try {
+          var saved = localStorage.getItem('smartstayx-theme') || localStorage.getItem('theme');
+          var system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          var theme = saved || system;
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.classList.remove('light', 'dark');
+          document.documentElement.classList.add(theme);
+        } catch (e) {}
+      })();
     </script>
   </head>
   <body>
