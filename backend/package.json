@@ -14,23 +14,23 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@clerk/express": "^1.7.58",
-    "cloudinary": "^2.10.0",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.3",
-    "express": "^5.2.1",
+    "@clerk/express": "^2.1.100",
+    "cloudinary": "^2.11.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
     "express-mongo-sanitize": "^2.2.0",
-    "express-rate-limit": "^8.4.1",
-    "helmet": "^8.1.0",
-    "ioredis": "^5.10.1",
-    "mongoose": "^9.0.2",
-    "multer": "^2.0.2",
-    "stripe": "^18.5.0",
-    "svix": "^1.82.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.1.0",
+    "mongoose": "^9.13.1",
+    "multer": "^2.5.0",
+    "stripe": "^23.2.0",
+    "svix": "^2.11.2",
     "winston": "^3.19.0",
-    "zod": "^3.23.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.11"
+    "nodemon": "^3.1.14"
   }
 }

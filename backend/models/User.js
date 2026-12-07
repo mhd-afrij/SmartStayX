@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema(
     username: { type: String, required: true }, // Unique username for the user
     email: { type: String, required: true }, // User's email address
     image: { type: String, required: true }, // URL to user's profile picture
-    role: { type: String, enum: ["user", "hotelOwner"], default: "user" }, // User role for authorization
+    role: { type: String, enum: ["user", "owner", "admin"], default: "user" }, // User role for authorization; mapped from hotelOwner on write
     recentSearchedCities: [{ type: String }], // List of recently searched city names
     profile: {
       phone: { type: String, default: "" }, // Contact phone number

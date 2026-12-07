@@ -2,7 +2,7 @@ import React from 'react';
 import { Minus, Plus } from 'lucide-react';
 
 // GuestCounter — accessible stepper for guests, rooms or any bounded count.
-export const GuestCounter = ({ label = 'Guests', value, onChange, min = 0, max = 10, className = '' }) => {
+const GuestCounter = ({ label = 'Guests', value, onChange, min = 0, max = 10, className = '' }) => {
   const current = Number(value) || 0;
   const clamp = (next) => Math.min(max, Math.max(min, next));
 

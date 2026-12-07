@@ -517,7 +517,7 @@ export const AppProvider = ({ children }) => {
   const { getToken } = useAuth();
 
   const [theme, setTheme] = useState(
-    () => localStorage.getItem("smartstayx-theme") || "dark"
+    () => (localStorage.getItem("smartstayx-theme") === "dark" ? "dark" : "light")
   );
 
   const [selectedLanguage, setSelectedLanguage] = useState(
@@ -610,8 +610,7 @@ export const AppProvider = ({ children }) => {
         headers: { Authorization: `Bearer ${await getToken()}` },
       });
       if (data.success) {
-        const email = user?.primaryEmailAddress?.emailAddress?.toLowerCase();
-        const effectiveOwner = data.role === "hotelOwner" || email === "mbmafrij@gmail.com";
+        const effectiveOwner = data.role === "hotelOwner";
 
         setIsOwner(effectiveOwner);
         setSearchedCities(data.recentSearchedCities);
@@ -636,6 +635,23 @@ export const AppProvider = ({ children }) => {
     } catch (error) {
       toast.error(error.message);
       setOwnerResolved(true);
+    }
+  };
+
+  // Refresh role from backend and update local state
+  const refreshRole = async () => {
+    try {
+      const { data } = await axios.post("/api/user/refresh-role", null, {
+        headers: { Authorization: `Bearer ${await getToken()}` },
+        params: { sync: "true" },
+      });
+      if (data.success && data.role !== undefined) {
+        setIsOwner(data.role === "hotelOwner");
+        return { success: true, role: data.role };
+      }
+      return { success: false, message: data.message || "Failed to refresh role" };
+    } catch (error) {
+      return { success: false, message: error.message };
     }
   };
 
@@ -670,15 +686,20 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem("smartstayx-theme", theme);
+    try { localStorage.setItem("theme", theme); } catch (e) {}
     const root = document.documentElement;
     if (theme === "dark") {
       root.classList.add("dark");
       root.classList.remove("light");
       root.setAttribute("data-theme", "dark");
+      root.dataset.theme = "dark";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#121713');
     } else {
       root.classList.add("light");
       root.classList.remove("dark");
       root.setAttribute("data-theme", "light");
+      root.dataset.theme = "light";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F7F3EA');
     }
   }, [theme]);
 
@@ -707,6 +728,7 @@ export const AppProvider = ({ children }) => {
     isOwner,
     ownerResolved,
     setIsOwner,
+    refreshRole,
     axios,
     showHotelReg,
     setShowHotelReg,

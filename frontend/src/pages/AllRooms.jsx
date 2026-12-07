@@ -87,14 +87,6 @@ const AllRooms = () => {
     return () => clearTimeout(timer);
   }, [rooms]);
 
-  useEffect(() => {
-    const destination = searchParams.get("destination");
-    if (destination && destinationLocaleConfig[destination]) {
-      setSelectedLanguage(destinationLocaleConfig[destination].languageCode);
-      setSelectedCurrency(destinationLocaleConfig[destination].currencyCode);
-    }
-  }, [searchParams]);
-
   const [openFilter, setOpenFilter] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState({
     roomType: [],

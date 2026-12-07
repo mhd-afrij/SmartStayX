@@ -7,13 +7,15 @@ import Booking from "../models/Booking.js";
 import ServiceRequest from "../models/ServiceRequest.js";
 import Staff from "../models/Staff.js";
 import { v2 as cloudinary } from "cloudinary";
+import { syncRoleToClerk } from "./clerkWebhooks.js";
+import { isValidRole } from "../constants/roles.js";
 
 // Hotel CRUD, search, and owner operations — includes cascading delete.
 // Escape special regex characters for safe search queries
 const escapeRegex = (value = "") =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Register a new hotel and promote the user to hotelOwner role
+// Register a new hotel and promote the user to owner role
 export const registerHotel = async (req, res) => {
   try {
     const { name, address, contact, city, description } = req.body;
@@ -36,7 +38,13 @@ export const registerHotel = async (req, res) => {
       owner,
     });
 
-    await User.findByIdAndUpdate(owner, { role: "hotelOwner" });
+    if (!isValidRole("owner")) {
+      return res.status(500).json({ success: false, message: "Owner role is not configured" });
+    }
+    await User.findByIdAndUpdate(owner, { role: "owner" });
+
+    // Sync role to Clerk publicMetadata for immediate frontend access
+    await syncRoleToClerk(owner, "owner");
 
     res.json({ success: true, message: "Hotel Registered Successfully" });
   } catch (error) {

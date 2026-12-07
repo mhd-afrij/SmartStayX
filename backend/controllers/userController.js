@@ -2,6 +2,7 @@
 import Booking from "../models/Booking.js";
 import bookingConfig from "../config/bookingConfig.js";
 import { BOOKING_STATUS } from "../constants/bookingStatuses.js";
+import { isValidRole } from "../constants/roles.js";
 
 // Get authenticated user's role, profile, recent searches, and basic info
 export const getUserData = async (req, res) => {
@@ -151,6 +152,34 @@ export const getGuestLoyalty = async (req, res) => {
         })),
       },
     });
+  } catch (error) {
+    res.json({ success: false, message: error.message });
+  }
+};
+
+// Refresh role — re-fetch latest role from DB and optionally sync to Clerk metadata
+export const refreshRole = async (req, res) => {
+  try {
+    const userId = req.user?._id;
+    if (!userId) return res.status(401).json({ success: false, message: "Not authenticated" });
+
+    // Re-fetch fresh user from DB
+    const User = (await import("../models/User.js")).default;
+    const user = await User.findById(userId).select("role").lean();
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    let role = user.role || "user";
+
+    // Only sync to Clerk metadata if the role is valid
+    if (req.query.sync === "true" && isValidRole(role)) {
+      const { syncRoleToClerk } = await import("./clerkWebhooks.js");
+      await syncRoleToClerk(userId, role);
+    }
+
+    res.json({ success: true, role });
   } catch (error) {
     res.json({ success: false, message: error.message });
   }

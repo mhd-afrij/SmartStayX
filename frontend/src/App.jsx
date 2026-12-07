@@ -57,16 +57,18 @@ const App = () => {
   }, []);
 
   return (
-    <div className='relative'>
+    <div className={isOwnerPath ? 'relative' : 'relative legacy-dark dark min-h-screen'}>
       <Toaster />
 
-      {/* Scroll progress indicator */}
-      <div className='fixed left-0 top-0 z-[70] h-1 w-full bg-white/5'>
-        <motion.div
-          className='h-full bg-[linear-gradient(90deg,var(--color-secondary)_0%,var(--color-primary)_52%,var(--color-border-strong)_100%)]'
-          style={{ width: `${scrollProgress}%` }}
-        />
-      </div>
+      {/* Scroll progress indicator — public pages only (owner console scrolls its own main) */}
+      {!isOwnerPath && (
+        <div className='fixed left-0 top-0 z-[70] h-1 w-full bg-adaptive/10'>
+          <motion.div
+            className='h-full bg-gold'
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </div>
+      )}
       
       {/* Shared layout for public pages */}
       {!isOwnerPath && <Navbar />}  {/* Show Navbar only on non-owner paths */}
@@ -74,7 +76,7 @@ const App = () => {
       {showHotelReg && <HotelReg />} {/* Show HotelReg if `showHotelReg` is true */}
       
        {/* Route content */}
-      <div className='min-h-[70vh]'>
+      <main className='min-h-[70vh]'>
         <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -120,7 +122,7 @@ const App = () => {
           </Route>
         </Routes>
         </ErrorBoundary>
-      </div>
+      </main>
       
       {/* AI Hospitality Concierge */}
       {!isOwnerPath && <ChatBot />}
@@ -129,7 +131,7 @@ const App = () => {
       {!isOwnerPath && <Footer />}
       
       {/* Back to top button */}
-      <BackToTop />
+      {!isOwnerPath && <BackToTop />}
     </div>
   );
 };

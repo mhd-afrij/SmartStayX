@@ -9,7 +9,7 @@ export const HOUSEKEEPING_STATES = [
 
 // Legacy server values are presented on the five-state board.
 const LEGACY = { clean: 'ready', in_progress: 'cleaning', inspection: 'inspected' }
-export const boardStatus = (status) => LEGACY[status] || status
+const boardStatus = (status) => LEGACY[status] || status
 
 export const groupRoomsByStatus = (rooms = []) => {
   const groups = HOUSEKEEPING_STATES.reduce((acc, state) => ({ ...acc, [state.key]: [] }), {})

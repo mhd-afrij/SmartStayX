@@ -1,37 +1,51 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { assets } from "../assets/assets";
 import { useClerk, UserButton } from "@clerk/clerk-react";
 import { useAppContext } from "../context/AppContext";
 
-// Sun icon for light mode indicator
-const SunIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="5" />
-    <line x1="12" y1="1" x2="12" y2="3" />
-    <line x1="12" y1="21" x2="12" y2="23" />
-    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-    <line x1="1" y1="12" x2="3" y2="12" />
-    <line x1="21" y1="12" x2="23" y2="12" />
-    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+// Chevron icon for dropdown triggers
+const ChevronDown = ({ open }) => (
+  <svg
+    className={`h-3 w-3 opacity-70 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+    fill="none"
+    stroke="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
   </svg>
 );
 
-// Moon icon for dark mode indicator
-const MoonIcon = () => (
+const DashboardIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    <rect x="3" y="3" width="7" height="9" rx="1" />
+    <rect x="14" y="3" width="7" height="5" rx="1" />
+    <rect x="14" y="12" width="7" height="9" rx="1" />
+    <rect x="3" y="16" width="7" height="5" rx="1" />
   </svg>
 );
 
-// Navbar — Main site navigation bar with links, auth state, theme toggle, and mobile menu
+const BookingsIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+const AccountIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M20 21a8 8 0 0 0-16 0" />
+  </svg>
+);
+
+// Navbar — Main site navigation bar with balanced 3-zone layout, theme-aware surfaces, and mobile drawer
 const Navbar = () => {
-  // Primary navigation destinations.
   const navLinks = [
-    { key: "home", path: "/" },
+    { key: "home", path: "/", end: true },
     { key: "hotels", path: "/rooms" },
     { key: "tripPlanner", path: "/trip-planner" },
     { key: "blog", path: "/blog" },
@@ -45,23 +59,27 @@ const Navbar = () => {
 
   const langRef = useRef(null);
   const currencyRef = useRef(null);
+  const location = useLocation();
 
   const { openSignIn, openSignUp } = useClerk();
   const {
     user, navigate, isOwner, translate,
     selectedLanguage, setSelectedLanguage, languageOptions,
     selectedCurrency, setSelectedCurrency, currencyOptions,
-    theme, toggleTheme,
+    theme,
   } = useAppContext();
 
-  const ownerEmail = user?.primaryEmailAddress?.emailAddress?.toLowerCase();
-  const effectiveOwner = isOwner || ownerEmail === "mbmafrij@gmail.com";
+  const effectiveOwner = isOwner;
+  const isHome = location.pathname === "/";
+  const isHeroOverlay = isHome && !isScrolled;
+  const shouldInvertLogo = theme === "light" && !isHeroOverlay;
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled(window.scrollY > 12);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -74,285 +92,332 @@ const Navbar = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Shared dropdown item class builder
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isMenuOpen]);
+
+  // Shared surface classes adapting cleanly between hero overlay and scrolled/inner bar
+  const utilityPillClass = isHeroOverlay
+    ? "border-white/20 bg-white/10 text-white/90 hover:bg-white/15 hover:border-white/35"
+    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)]";
+
+  const navLinkClass = ({ isActive }) =>
+    `nav-link text-[12px] font-medium uppercase tracking-[0.14em] whitespace-nowrap transition-colors ${
+      isHeroOverlay
+        ? isActive
+          ? "!text-white"
+          : "!text-white/75 hover:!text-white"
+        : isActive
+          ? "text-[var(--text)]"
+          : "text-[var(--text-muted)] hover:text-[var(--text)]"
+    }`;
+
   const dropdownItemClass = (isActive) =>
-    `w-full text-left px-3.5 py-2.5 text-xs uppercase tracking-[0.1em] transition-colors ${
+    `w-full text-left px-3.5 py-2.5 text-xs font-medium tracking-[0.04em] transition-colors cursor-pointer ${
       isActive
-        ? "text-[var(--color-gold)] bg-white/6"
-        : "text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-white/6"
+        ? "text-[var(--accent)] bg-[var(--accent-soft)]/50"
+        : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-sunken)]"
     }`;
 
   return (
     <motion.nav
-      initial={{ y: -20, opacity: 0 }}
+      initial={{ y: -16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className={`fixed top-0 left-0 z-50 w-full flex h-16 items-center justify-between px-4 md:px-8 lg:px-12 transition-all duration-300 ${
-        isScrolled
-          ? "bg-[var(--color-bg)]/92 backdrop-blur-xl shadow-[0_4px_40px_rgba(0,0,0,0.28)] border-b border-[var(--color-border)]"
-          : "bg-transparent"
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      aria-label="Main navigation"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isHeroOverlay
+          ? "bg-gradient-to-b from-black/60 via-black/30 to-transparent border-b border-transparent"
+          : "bg-[var(--surface-panel)]/92 backdrop-blur-xl border-b border-[var(--border)] shadow-[var(--shadow-sm)]"
       }`}
     >
-      {/* Brand logo */}
-      <Link to="/" className="flex-shrink-0">
-        <img
-          src={assets.logo}
-          alt="SmartStayX"
-          className="h-12 w-auto object-contain"
-          style={{ filter: theme === "light" ? "invert(1)" : "none" }}
-        />
-      </Link>
-
-      {/* Desktop navigation */}
-      <div className="hidden md:flex items-center gap-6 flex-1 justify-center overflow-hidden">
-        {navLinks.map((link, i) => (
-          <a
-            key={i}
-            href={link.path}
-            className="nav-link text-sm font-medium uppercase tracking-[0.18em] whitespace-nowrap"
-          >
-            {translate(link.key)}
-          </a>
-        ))}
-      </div>
-
-      {/* Right-side controls: Language, Currency, Theme Toggle, Auth */}
-      <div className="flex items-center gap-2">
-
-        {/* Language dropdown */}
-        <div className="relative hidden md:block" ref={langRef}>
-          <button
-            onClick={() => { setLangOpen(!langOpen); setCurrencyOpen(false); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-gold)]/40 rounded-lg transition-all"
-          >
-            <span>{selectedLanguage.toUpperCase()}</span>
-            <svg className={`w-3 h-3 transition-transform ${langOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          <AnimatePresence>
-            {langOpen && (
-              <motion.div
-                initial={false}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                transition={{ duration: 0.15 }}
-                className="absolute right-0 mt-2 w-36 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-2xl backdrop-blur-xl overflow-hidden z-50"
-              >
-                {languageOptions.map((lang) => (
-                  <button
-                    key={lang.code}
-                    onClick={() => { setSelectedLanguage(lang.code); setLangOpen(false); }}
-                    className={dropdownItemClass(selectedLanguage === lang.code)}
-                  >
-                    {lang.label}
-                  </button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Currency dropdown */}
-        <div className="relative hidden md:block" ref={currencyRef}>
-          <button
-            onClick={() => { setCurrencyOpen(!currencyOpen); setLangOpen(false); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-gold)]/40 rounded-lg transition-all"
-          >
-            <span>{selectedCurrency}</span>
-            <svg className={`w-3 h-3 transition-transform ${currencyOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          <AnimatePresence>
-            {currencyOpen && (
-              <motion.div
-                initial={false}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                transition={{ duration: 0.15 }}
-                className="absolute right-0 mt-2 w-40 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-2xl backdrop-blur-xl overflow-hidden z-50"
-              >
-                {currencyOptions.map((cur) => (
-                  <button
-                    key={cur.code}
-                    onClick={() => { setSelectedCurrency(cur.code); setCurrencyOpen(false); }}
-                    className={dropdownItemClass(selectedCurrency === cur.code)}
-                  >
-                    {cur.symbol} — {cur.label}
-                  </button>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* ── Theme Toggle Button ── */}
-        <motion.button
-          onClick={toggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          whileTap={{ scale: 0.9 }}
-          whileHover={{ scale: 1.05 }}
-          className="flex items-center justify-center w-8 h-8 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-gold)] hover:border-[var(--color-gold)] hover:bg-[var(--color-gold)]/10 transition-all duration-200 shadow-sm"
-          title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
+        {/* Left: Brand logo */}
+        <Link
+          to="/"
+          className="flex shrink-0 items-center py-1 transition-opacity hover:opacity-90"
+          aria-label="SmartStayX home"
         >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={theme}
-              initial={false}
-              animate={{ opacity: 1, rotate: 0, scale: 1 }}
-              exit={{ opacity: 0, rotate: 30, scale: 0.7 }}
-              transition={{ duration: 0.2 }}
-              className="flex items-center justify-center"
-            >
-              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-            </motion.span>
-          </AnimatePresence>
-        </motion.button>
+          <img
+            src={assets.logo}
+            alt="SmartStayX"
+            className="h-9 w-auto object-contain sm:h-10"
+            style={{ filter: shouldInvertLogo ? "invert(1)" : "none" }}
+          />
+        </Link>
 
-        {user && effectiveOwner && (
-          <button
-            onClick={() => navigate("/Owner")}
-            className="hidden md:block px-5 py-2 gold-button text-xs uppercase tracking-[0.18em]"
-          >
-            {translate("dashboard")}
-          </button>
-        )}
+        {/* Center: Desktop navigation */}
+        <ul className="hidden lg:flex items-center justify-center gap-7 xl:gap-8">
+          {navLinks.map((link) => (
+            <li key={link.key}>
+              <NavLink to={link.path} end={link.end} className={navLinkClass}>
+                {translate(link.key)}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
 
-        {user ? (
-          <>
-            <span className="hidden md:block text-xs text-[var(--color-muted)] mr-1">
-              Hi, {user.firstName || user.primaryEmailAddress?.emailAddress?.split('@')[0] || 'Guest'}
-            </span>
+        {/* Right: Utility controls & authentication */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+          {/* Language dropdown */}
+          <div className="relative hidden md:block" ref={langRef}>
             <button
-              onClick={() => navigate("/my-account")}
-              className="hidden md:block px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-gold)]/40 rounded-lg transition-all"
+              type="button"
+              onClick={() => { setLangOpen(!langOpen); setCurrencyOpen(false); }}
+              className={`flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-xs font-medium uppercase tracking-[0.08em] transition-all cursor-pointer ${utilityPillClass}`}
+              aria-haspopup="listbox"
+              aria-expanded={langOpen}
             >
-              My Account
+              <span>{selectedLanguage.toUpperCase()}</span>
+              <ChevronDown open={langOpen} />
             </button>
-            <button
-              onClick={() => navigate("/my-bookings")}
-              className="hidden md:block px-3 py-1.5 text-xs uppercase tracking-[0.12em] text-[var(--color-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-gold)]/40 rounded-lg transition-all"
-            >
-              {translate("myBookings")}
-            </button>
-            <UserButton />
-          </>
-        ) : (
-          <div className="hidden md:flex gap-2">
-            <button
-              onClick={openSignIn}
-              className="px-4 py-2 ghost-button text-xs uppercase tracking-[0.18em]"
-            >
-              {translate("login")}
-            </button>
-            <button
-              onClick={openSignUp}
-              className="px-5 py-2 gold-button text-xs uppercase tracking-[0.18em]"
-            >
-              {translate("signUp")}
-            </button>
+            <AnimatePresence>
+              {langOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 mt-2 w-36 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] z-50"
+                >
+                  {languageOptions.map((lang) => (
+                    <button
+                      type="button"
+                      key={lang.code}
+                      onClick={() => { setSelectedLanguage(lang.code); setLangOpen(false); }}
+                      className={dropdownItemClass(selectedLanguage === lang.code)}
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        )}
 
-        {/* Mobile menu toggle */}
-        <button
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="md:hidden text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors"
-          aria-label="Open menu"
-        >
-          {isMenuOpen ? (
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          {/* Currency dropdown */}
+          <div className="relative hidden md:block" ref={currencyRef}>
+            <button
+              type="button"
+              onClick={() => { setCurrencyOpen(!currencyOpen); setLangOpen(false); }}
+              className={`flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-xs font-medium uppercase tracking-[0.08em] transition-all cursor-pointer ${utilityPillClass}`}
+              aria-haspopup="listbox"
+              aria-expanded={currencyOpen}
+            >
+              <span>{selectedCurrency}</span>
+              <ChevronDown open={currencyOpen} />
+            </button>
+            <AnimatePresence>
+              {currencyOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 mt-2 w-44 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-lg)] z-50"
+                >
+                  {currencyOptions.map((cur) => (
+                    <button
+                      type="button"
+                      key={cur.code}
+                      onClick={() => { setSelectedCurrency(cur.code); setCurrencyOpen(false); }}
+                      className={dropdownItemClass(selectedCurrency === cur.code)}
+                    >
+                      {cur.symbol} — {cur.label}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Divider between utility controls and auth actions */}
+          <span
+            aria-hidden="true"
+            className={`hidden md:block h-5 w-px mx-0.5 ${isHeroOverlay ? "bg-white/20" : "bg-[var(--border)]"}`}
+          />
+
+          {/* Profile button (Clerk UserButton with Dashboard & guest links inside profile menu) */}
+          {user ? (
+            <div className="relative hidden md:block">
+              <UserButton>
+                <UserButton.MenuItems>
+                  {effectiveOwner && (
+                    <UserButton.Action
+                      label={translate("dashboard")}
+                      labelIcon={<DashboardIcon />}
+                      onClick={() => navigate("/Owner")}
+                    />
+                  )}
+                  <UserButton.Action
+                    label={translate("myBookings")}
+                    labelIcon={<BookingsIcon />}
+                    onClick={() => navigate("/my-bookings")}
+                  />
+                  <UserButton.Action
+                    label="My Account"
+                    labelIcon={<AccountIcon />}
+                    onClick={() => navigate("/my-account")}
+                  />
+                </UserButton.MenuItems>
+              </UserButton>
+            </div>
           ) : (
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <div className="hidden md:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={openSignIn}
+                className={`h-9 rounded-[var(--radius-md)] border px-4 text-xs font-semibold uppercase tracking-[0.1em] transition-all cursor-pointer ${
+                  isHeroOverlay
+                    ? "border-white/25 bg-white/10 text-white hover:bg-white/20 hover:border-white/45"
+                    : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-sunken)]"
+                }`}
+              >
+                {translate("login")}
+              </button>
+              <button
+                type="button"
+                onClick={openSignUp}
+                className="h-9 rounded-[var(--radius-md)] bg-[var(--action)] px-4 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--action-text)] transition-colors hover:bg-[var(--action-hover)] cursor-pointer shadow-[var(--shadow-sm)]"
+              >
+                {translate("signUp")}
+              </button>
+            </div>
           )}
-        </button>
+
+          {/* Mobile / tablet menu toggle */}
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className={`lg:hidden flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border transition-colors cursor-pointer ${utilityPillClass}`}
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-nav-drawer"
+          >
+            {isMenuOpen ? (
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile navigation drawer */}
+      {/* Mobile & tablet navigation drawer */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
-            initial={false}
+            id="mobile-nav-drawer"
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="absolute top-full left-0 w-full bg-[var(--color-bg)]/98 backdrop-blur-xl border-b border-[var(--color-border)] px-6 py-6 md:hidden"
+            className="lg:hidden border-b border-[var(--border)] bg-[var(--surface-panel)]/98 backdrop-blur-xl px-6 py-6 shadow-[var(--shadow-lg)]"
           >
-            <div className="flex flex-col gap-4">
-              {navLinks.map((link, i) => (
-                <a
-                  key={i}
-                  href={link.path}
-                  onClick={() => setIsMenuOpen(false)}
-                  className="nav-link text-sm uppercase tracking-[0.18em]"
-                >
-                  {translate(link.key)}
-                </a>
-              ))}
+            <nav aria-label="Mobile navigation">
+              <ul className="flex flex-col gap-3.5">
+                {navLinks.map((link) => (
+                  <li key={link.key}>
+                    <NavLink
+                      to={link.path}
+                      end={link.end}
+                      onClick={() => setIsMenuOpen(false)}
+                      className="nav-link inline-block text-sm font-medium uppercase tracking-[0.14em]"
+                    >
+                      {translate(link.key)}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
 
-              {/* Mobile theme toggle row */}
-              <div className="flex items-center justify-between pt-3 border-t border-[var(--color-border)]">
-                <span className="text-xs uppercase tracking-[0.12em] text-[var(--color-muted)]">
-                  {theme === "dark" ? "Dark Mode" : "Light Mode"}
-                </span>
-                <button
-                  onClick={toggleTheme}
-                  aria-label="Toggle theme"
-                  className="flex items-center justify-center w-9 h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-gold)] hover:border-[var(--color-gold)] transition-all"
+              {/* Mobile locale selectors */}
+              <div className="mt-4 flex gap-2.5 border-t border-[var(--border)] pt-4">
+                <select
+                  value={selectedLanguage}
+                  onChange={(e) => setSelectedLanguage(e.target.value)}
+                  aria-label="Language"
+                  className="luxury-select flex-1 text-xs uppercase tracking-[0.08em]"
                 >
-                  {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-                </button>
+                  {languageOptions.map((lang) => (
+                    <option key={lang.code} value={lang.code}>{lang.label}</option>
+                  ))}
+                </select>
+                <select
+                  value={selectedCurrency}
+                  onChange={(e) => setSelectedCurrency(e.target.value)}
+                  aria-label="Currency"
+                  className="luxury-select flex-1 text-xs uppercase tracking-[0.08em]"
+                >
+                  {currencyOptions.map((cur) => (
+                    <option key={cur.code} value={cur.code}>{cur.symbol} — {cur.label}</option>
+                  ))}
+                </select>
               </div>
 
-              <div className="flex gap-3 pt-2 border-t border-[var(--color-border)]">
-                <div className="flex gap-2 flex-1">
-                  <select
-                    value={selectedLanguage}
-                    onChange={(e) => setSelectedLanguage(e.target.value)}
-                    className="flex-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg px-3 py-2.5 text-xs uppercase tracking-[0.1em] text-[var(--color-text)] outline-none focus:border-[var(--color-gold)]/50"
-                  >
-                    {languageOptions.map((lang) => (
-                      <option key={lang.code} value={lang.code}>{lang.label}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={selectedCurrency}
-                    onChange={(e) => setSelectedCurrency(e.target.value)}
-                    className="flex-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg px-3 py-2.5 text-xs uppercase tracking-[0.1em] text-[var(--color-text)] outline-none focus:border-[var(--color-gold)]/50"
-                  >
-                    {currencyOptions.map((cur) => (
-                      <option key={cur.code} value={cur.code}>{cur.symbol} — {cur.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-2 border-t border-[var(--color-border)]">
+              {/* Mobile auth actions */}
+              <div className="mt-4 flex flex-wrap gap-2.5 border-t border-[var(--border)] pt-4">
                 {user ? (
                   <>
+                    {effectiveOwner && (
+                      <button
+                        type="button"
+                        onClick={() => { navigate("/Owner"); setIsMenuOpen(false); }}
+                        className="gold-button w-full text-xs uppercase tracking-[0.14em]"
+                      >
+                        {translate("dashboard")}
+                      </button>
+                    )}
                     <button
+                      type="button"
                       onClick={() => { navigate("/my-account"); setIsMenuOpen(false); }}
-                      className="ghost-button flex-1 px-4 py-3 text-xs uppercase tracking-[0.18em]"
+                      className="ghost-button flex-1 text-xs uppercase tracking-[0.12em]"
                     >
                       My Account
                     </button>
                     <button
+                      type="button"
                       onClick={() => { navigate("/my-bookings"); setIsMenuOpen(false); }}
-                      className="ghost-button flex-1 px-4 py-3 text-xs uppercase tracking-[0.18em]"
+                      className="ghost-button flex-1 text-xs uppercase tracking-[0.12em]"
                     >
                       {translate("myBookings")}
                     </button>
-                    <UserButton />
+                    <div className="flex items-center">
+                      <UserButton />
+                    </div>
                   </>
                 ) : (
                   <>
-                    <button onClick={openSignIn} className="ghost-button flex-1 px-4 py-3 text-xs uppercase tracking-[0.18em]">{translate("login")}</button>
-                    <button onClick={openSignUp} className="gold-button flex-1 px-4 py-3 text-xs uppercase tracking-[0.18em]">{translate("signUp")}</button>
+                    <button
+                      type="button"
+                      onClick={() => { openSignIn(); setIsMenuOpen(false); }}
+                      className="ghost-button flex-1 text-xs uppercase tracking-[0.14em]"
+                    >
+                      {translate("login")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { openSignUp(); setIsMenuOpen(false); }}
+                      className="gold-button flex-1 text-xs uppercase tracking-[0.14em]"
+                    >
+                      {translate("signUp")}
+                    </button>
                   </>
                 )}
               </div>
-            </div>
+            </nav>
           </motion.div>
         )}
       </AnimatePresence>

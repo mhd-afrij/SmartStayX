@@ -1,94 +1,63 @@
-import React, { useRef, useState } from "react";
-import { motion } from "framer-motion";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import HotelCard from "./HotelCard";
 import Title from "./Title";
 import BookingModal from "./BookingModal";
 import { useAppContext } from "../context/AppContext";
 
-// Loading skeleton placeholder for featured destination cards
 const SkeletonCard = () => (
-  <div className="w-72 flex-shrink-0 animate-pulse">
-    <div className="rounded-[24px] border border-white/10 overflow-hidden">
-      <div className="h-48 bg-white/5" />
-      <div className="p-5 space-y-3">
-        <div className="h-4 w-3/4 rounded bg-white/5" />
-        <div className="h-3 w-1/2 rounded bg-white/5" />
-        <div className="h-3 w-2/3 rounded bg-white/5" />
-        <div className="h-10 w-full rounded bg-white/5 mt-4" />
-      </div>
+  <div className="luxury-card animate-pulse overflow-hidden">
+    <div className="bg-[var(--surface-sunken)]" style={{ aspectRatio: "4/3" }} />
+    <div className="space-y-3 p-5">
+      <div className="h-3 w-1/3 rounded bg-[var(--surface-sunken)]" />
+      <div className="h-5 w-3/4 rounded bg-[var(--surface-sunken)]" />
+      <div className="h-3 w-1/2 rounded bg-[var(--surface-sunken)]" />
+      <div className="mt-4 h-9 w-full rounded bg-[var(--surface-sunken)]" />
     </div>
   </div>
 );
 
-// FeaturedDestination — Curated hotel collection with horizontal scroll carousel
+// FeaturedDestination — Single unified room discovery section backed by real API rooms
 const FeaturedDestination = () => {
-  const { rooms, navigate } = useAppContext();
-  const scrollRef = useRef(null);
+  const { rooms } = useAppContext();
   const [bookingRoom, setBookingRoom] = useState(null);
 
-  // Scroll the carousel left or right
-  const scroll = (dir) => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
-    }
-  };
+  const displayRooms = (rooms || []).slice(0, 6);
 
   return (
-    <section className="luxury-section">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex flex-col items-center space-y-8">
+    <section id="featured-rooms" className="luxury-section bg-[var(--bg-subtle)]">
+      <div className="mx-auto max-w-7xl space-y-10">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <Title
-            kicker="Explore Rooms & Suites"
-            title="Find the room that fits your stay"
-            subtitle="Browse real rooms from our partner hotels, with live rates, amenities, and direct booking."
+            align="left"
+            title="Rooms & Suites"
+            subtitle="Live room availability, transparent nightly rates, and direct booking across our partner hotels."
           />
-
-          <div className="relative w-full group/scroll">
-            <button
-              onClick={() => scroll(-1)}
-              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-ink/90 border border-white/10 text-white/60 hover:text-white hover:border-white/30 backdrop-blur-xl opacity-80 hover:opacity-100 transition-all"
-              aria-label="Scroll left"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-            </button>
-            <div ref={scrollRef} className="w-full overflow-x-auto scrollbar-hide">
-              <div className="flex gap-6 pb-4 min-w-max">
-                {rooms.length === 0
-                  ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
-                  : rooms.slice(0, 8).map((room, index) => (
-                      <motion.div
-                        key={room._id || room.id}
-                        initial={false}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: index * 0.06 }}
-                        className="w-72 flex-shrink-0"
-                      >
-                        <HotelCard room={room} index={index} onBook={setBookingRoom} />
-                      </motion.div>
-                    ))}
-              </div>
-            </div>
-            <button
-              onClick={() => scroll(1)}
-              className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-ink/90 border border-white/10 text-white/60 hover:text-white hover:border-white/30 backdrop-blur-xl opacity-80 hover:opacity-100 transition-all"
-              aria-label="Scroll right"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-            </button>
-          </div>
-
-          <motion.button
-            whileHover={{ y: -2 }}
-            onClick={() => {
-              navigate("/rooms");
-              scrollTo(0, 0);
-            }}
-            className="gold-button px-8 py-3 text-sm uppercase tracking-[0.18em]"
+          <Link
+            to="/rooms"
+            className="gold-button self-start md:self-auto"
           >
-            View All Rooms
-          </motion.button>
+            Browse All Rooms
+          </Link>
         </div>
+
+        {rooms && rooms.length === 0 ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {displayRooms.map((room) => (
+              <HotelCard
+                key={room._id || room.id}
+                room={room}
+                onBook={setBookingRoom}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <BookingModal

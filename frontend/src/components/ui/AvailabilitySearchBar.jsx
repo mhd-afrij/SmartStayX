@@ -5,7 +5,7 @@ import DateRangePicker from './DateRangePicker';
 import GuestCounter from './GuestCounter';
 
 // AvailabilitySearchBar — shared search controls for public discovery pages.
-export const AvailabilitySearchBar = ({
+const AvailabilitySearchBar = ({
   destinations = [],
   destination,
   onDestinationChange,
@@ -64,4 +64,4 @@ export const AvailabilitySearchBar = ({
   );
 };
 
-export default AvailabilitySearchBar;
+

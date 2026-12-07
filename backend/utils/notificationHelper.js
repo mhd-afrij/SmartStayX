@@ -3,7 +3,7 @@ import Notification from "../models/Notification.js";
 
 // Notification factory — creates in-app notifications for owners on key booking events.
 // Creates an in-app notification document for the given event
-export const createNotification = async ({ hotel, type, title, message, booking, room }) => {
+const createNotification = async ({ hotel, type, title, message, booking, room }) => {
   try {
     // Persist the notification to MongoDB
     await Notification.create({ hotel, type, title, message, booking, room });
@@ -13,7 +13,7 @@ export const createNotification = async ({ hotel, type, title, message, booking,
 };
 
 // Creates an in-app notification for a guest; owner notifications leave `user` unset.
-export const createGuestNotification = async ({ booking, type, title, message }) => {
+const createGuestNotification = async ({ booking, type, title, message }) => {
   if (!booking?.user || !booking?.hotel) return;
   await createNotification({
     hotel: booking.hotel,
