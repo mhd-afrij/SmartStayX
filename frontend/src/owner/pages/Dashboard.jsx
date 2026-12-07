@@ -1,43 +1,56 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { Building2, ChevronDown } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarX2 } from "lucide-react";
 import { useAppContext } from "../../context/AppContext";
 import ErrorBoundary from "../../components/ErrorBoundary";
 import ConfirmModal from "../../components/dashboard/ConfirmModal";
-import HeroWelcome from "../../components/dashboard/HeroWelcome";
 import KpiCards from "../../components/dashboard/KpiCards";
 import RevenueChart from "../../components/dashboard/RevenueChart";
 import BookingDonut from "../../components/dashboard/BookingDonut";
 import BookingsTable from "../../components/dashboard/BookingsTable";
 import CalendarView from "../../components/dashboard/CalendarView";
 import MaintenancePanel from "../../components/dashboard/MaintenancePanel";
+import PageHeader from "../../components/dashboard/shared/PageHeader";
+import StatTile from "../../components/dashboard/shared/StatTile";
+import SectionCard from "../../components/dashboard/shared/SectionCard";
+import { ErrorState } from "../../components/ui/FeedbackStates";
 
-// Dashboard — Owner's main analytics dashboard with KPIs, charts, bookings table, and maintenance
+// Dashboard — the day at a glance, then revenue, reservations, and room exceptions.
 const Dashboard = () => {
-  const { currency, user, getToken, axios, selectedHotelId, setSelectedHotelId, dashboardData, setDashboardData } = useAppContext();
+  const {
+    user,
+    getToken,
+    axios,
+    selectedHotelId,
+    setSelectedHotelId,
+    dashboardData,
+    setDashboardData,
+    formatPrice,
+  } = useAppContext();
 
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deletingBookingId, setDeletingBookingId] = useState(null);
   const [maintenanceRoomId, setMaintenanceRoomId] = useState(null);
   const [submittingReport, setSubmittingReport] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
-  const [viewMode, setViewMode] = useState("table"); // "table" or "calendar"
+  const [viewMode, setViewMode] = useState("table");
   const [confirmState, setConfirmState] = useState({ open: false, id: null, title: "", message: "" });
 
-  // requestConfirm — Opens a confirmation modal before destructive actions
   const requestConfirm = (id, title, message) => {
     setConfirmState({ open: true, id, title, message });
   };
 
-  // handleConfirmed — Executes the confirmed action after modal approval
   const handleConfirmed = () => {
     const { id } = confirmState;
     setConfirmState({ open: false, id: null, title: "", message: "" });
     if (id) handleDeleteBooking(id);
   };
 
-  // fetchDashboardData — Loads dashboard data (bookings, revenue, rooms, hotels) from API
+  // Loads bookings, revenue, rooms, and hotels for the selected property scope.
   const fetchDashboardData = useCallback(async () => {
+    setLoadError(false);
     try {
       const { data } = await axios.get(`/api/bookings/hotel?hotelId=${selectedHotelId}`, {
         headers: { Authorization: `Bearer ${await getToken()}` },
@@ -54,14 +67,17 @@ const Dashboard = () => {
           allHotels: data.dashboardData.allHotels || [],
         }));
       } else {
+        setLoadError(true);
         toast.error(data.message);
       }
     } catch (error) {
+      setLoadError(true);
       toast.error(error.message);
+    } finally {
+      setLoading(false);
     }
   }, [axios, getToken, selectedHotelId, setDashboardData]);
 
-  // handleToggleAvailability — Toggles a room's availability status between available/unavailable
   const handleToggleAvailability = async (roomId) => {
     setMaintenanceRoomId(roomId);
     try {
@@ -87,7 +103,6 @@ const Dashboard = () => {
     }
   };
 
-  // handleDeleteBooking — Deletes a booking record by ID
   const handleDeleteBooking = async (bookingId) => {
     if (!bookingId) return;
     setDeletingBookingId(bookingId);
@@ -108,7 +123,6 @@ const Dashboard = () => {
     }
   };
 
-  // handleSubmitReport — Submits a maintenance report for a specific room
   const handleSubmitReport = useCallback(async (issue, roomId) => {
     setSubmittingReport(true);
     try {
@@ -119,17 +133,18 @@ const Dashboard = () => {
       );
       if (data.success) {
         toast.success(data.message || "Issue reported");
-      } else {
-        toast.error(data.message || "Failed to report issue");
+        return true;
       }
+      toast.error(data.message || "Failed to report issue");
+      return false;
     } catch (error) {
       toast.error(error.message || "Failed to report issue");
+      return false;
     } finally {
       setSubmittingReport(false);
     }
   }, [axios, getToken, selectedHotelId]);
 
-  // handleStatusChange — Updates a booking's status (confirmed, cancelled, checked-in, etc.)
   const handleStatusChange = useCallback(async (bookingId, status) => {
     setUpdatingStatusId(bookingId);
     try {
@@ -160,154 +175,206 @@ const Dashboard = () => {
     }
   }, [user, fetchDashboardData]);
 
-  // formatCurrency — Formats a numeric value with currency symbol and locale separators
-  const formatCurrency = (value) => `${currency} ${Number(value || 0).toLocaleString()}`;
+  const { totalRooms = 0, occupiedRooms = 0, revenue = {} } = dashboardData;
+  const availableRooms = Math.max(0, totalRooms - occupiedRooms);
+  const hasHotel = dashboardData.allHotels.length > 0;
+  const hotelName =
+    selectedHotelId === "all"
+      ? "All properties"
+      : dashboardData.hotel?.name || "Selected property";
 
-  const isLoading = !dashboardData.hotel && dashboardData.bookings.length === 0;
-  const hasNoHotel = dashboardData.allHotels.length === 0;
+  const skeleton = (
+    <div className="space-y-5" aria-busy="true" aria-label="Loading dashboard">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-[86px] animate-pulse rounded-xl border border-line bg-sunken" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-[118px] animate-pulse rounded-xl border border-line bg-sunken" />
+        ))}
+      </div>
+      <div className="h-[340px] animate-pulse rounded-xl border border-line bg-sunken" />
+    </div>
+  );
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-6 pb-10"
-    >
-      <HeroWelcome hotel={dashboardData.hotel} user={user} />
+    <div className="space-y-5 pb-10">
+      <PageHeader
+        title="Dashboard"
+        description={
+          dashboardData.hotel
+            ? `${hotelName} · ${new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}`
+            : "Your property at a glance."
+        }
+        actions={
+          hasHotel ? (
+            <Link
+              to="/Owner/front-desk"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-transparent bg-[var(--action)] px-4 text-[13px] font-semibold text-[var(--action-text)] transition-colors hover:bg-[var(--action-hover)]"
+            >
+              Front desk
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : null
+        }
+      />
 
-      {hasNoHotel && !isLoading && (
-        <motion.div
-          initial={false}
-          animate={{ opacity: 1, scale: 1 }}
-          className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-10 text-center"
-        >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-gold/20 flex items-center justify-center">
-            <span className="text-2xl">🏨</span>
-          </div>
-          <h2 className="text-xl font-bold text-adaptive mb-2">Welcome to your Partner Dashboard!</h2>
-          <p className="text-sm text-adaptive/50 max-w-md mx-auto mb-6">
-            You haven't registered a hotel yet. Add your property details to start managing rooms,
-            bookings, and revenue.
+      {!hasHotel && !loading && !loadError && (
+        <SectionCard bodyClassName="px-6 py-14 text-center">
+          <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-line bg-sunken text-gold">
+            <CalendarCheck className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h2 className="text-lg font-semibold text-adaptive">No property yet</h2>
+          <p className="mx-auto mt-1.5 mb-5 max-w-md text-sm leading-6 text-muted">
+            Add your property details to start managing rooms, bookings, and revenue.
           </p>
-          <a
-            href="/Owner/hotel-management"
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all"
+          <Link
+            to="/Owner/hotel-management"
+            className="inline-flex h-10 items-center rounded-md bg-[var(--action)] px-4 text-[13px] font-semibold text-[var(--action-text)] hover:bg-[var(--action-hover)]"
           >
-            Register Your Hotel
-          </a>
-        </motion.div>
+            Add your property
+          </Link>
+        </SectionCard>
       )}
 
-      {dashboardData.allHotels.length > 0 && (
+      {loading && skeleton}
+
+      {!loading && loadError && (
+        <ErrorState
+          title="Dashboard data could not be loaded"
+          description="The property summary is unavailable right now. Try again."
+          onRetry={() => {
+            setLoading(true);
+            fetchDashboardData();
+          }}
+        />
+      )}
+
+      {!loading && !loadError && hasHotel && (
         <>
-          <div className="flex items-center justify-between">
-            <div />
-            <div className="relative">
-              <select
-                value={selectedHotelId}
-                onChange={(e) => setSelectedHotelId(e.target.value)}
-                className="appearance-none pl-9 pr-8 py-2 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
-              >
-                <option value="all" className="bg-ink">All Properties</option>
-                {dashboardData.allHotels.map((h) => (
-                  <option key={h._id} value={h._id} className="bg-ink">
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-adaptive/30 pointer-events-none" />
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile
+              label="Arrivals today"
+              value={dashboardData.arrivalsToday ?? "—"}
+              hint="Guests checking in"
+              icon={CalendarCheck}
+            />
+            <StatTile
+              label="Departures today"
+              value={dashboardData.departuresToday ?? "—"}
+              hint="Guests checking out"
+              icon={CalendarX2}
+            />
+            <StatTile
+              label="In house"
+              value={dashboardData.activeStays ?? 0}
+              hint={`${occupiedRooms} of ${totalRooms} rooms occupied`}
+            />
+            <StatTile
+              label="Available rooms"
+              value={availableRooms}
+              hint={`of ${totalRooms} total rooms`}
+              tone={availableRooms === 0 ? "warning" : "default"}
+            />
+          </div>
+
+          <ErrorBoundary>
+            <KpiCards data={dashboardData} formatPrice={formatPrice} />
+          </ErrorBoundary>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2">
+              <ErrorBoundary>
+                <RevenueChart
+                  revenueData={dashboardData.trends}
+                  formatPrice={formatPrice}
+                  revenue={revenue}
+                />
+              </ErrorBoundary>
+            </div>
+            <div className="min-w-0">
+              <ErrorBoundary>
+                <BookingDonut bookings={dashboardData.bookings} />
+              </ErrorBoundary>
             </div>
           </div>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-adaptive">Reservations</h2>
+              <div
+                className="flex items-center gap-0.5 rounded-md border border-line bg-sunken p-0.5"
+                role="tablist"
+                aria-label="Reservation view"
+              >
+                {[
+                  { key: "table", label: "List" },
+                  { key: "calendar", label: "Calendar" },
+                ].map((view) => (
+                  <button
+                    key={view.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === view.key}
+                    onClick={() => setViewMode(view.key)}
+                    className={`rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      viewMode === view.key
+                        ? "bg-panel text-adaptive shadow-[var(--shadow-sm)]"
+                        : "text-muted hover:text-adaptive"
+                    }`}
+                  >
+                    {view.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <ErrorBoundary>
+              {viewMode === "table" ? (
+                <BookingsTable
+                  bookings={dashboardData.bookings}
+                  onDelete={(id) =>
+                    requestConfirm(id, "Delete booking", "Delete this booking record? This cannot be undone.")
+                  }
+                  deletingId={deletingBookingId}
+                  formatPrice={formatPrice}
+                  onStatusChange={handleStatusChange}
+                  updatingStatusId={updatingStatusId}
+                />
+              ) : (
+                <CalendarView bookings={dashboardData.bookings} />
+              )}
+            </ErrorBoundary>
+          </div>
+
           <ErrorBoundary>
-            <KpiCards data={dashboardData} currency={currency} />
+            <MaintenancePanel
+              rooms={dashboardData.rooms}
+              onToggle={handleToggleAvailability}
+              togglingId={maintenanceRoomId}
+              onReport={handleSubmitReport}
+              submittingReport={submittingReport}
+            />
           </ErrorBoundary>
         </>
-      )}
-
-      {dashboardData.bookings.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2 min-w-0">
-            <ErrorBoundary>
-              <RevenueChart revenueData={dashboardData.trends} />
-            </ErrorBoundary>
-          </div>
-          <div className="min-w-0">
-            <ErrorBoundary>
-              <BookingDonut bookings={dashboardData.bookings} />
-            </ErrorBoundary>
-          </div>
-        </div>
-      )}
-
-      {dashboardData.bookings.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-adaptive">Reservation Management</h3>
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-adaptive/[0.04] border border-adaptive/[0.06] text-xs">
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  viewMode === "table"
-                    ? "bg-gold text-on-accent font-semibold"
-                    : "text-adaptive/60 hover:text-adaptive"
-                }`}
-              >
-                Table View
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("calendar")}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  viewMode === "calendar"
-                    ? "bg-gold text-on-accent font-semibold"
-                    : "text-adaptive/60 hover:text-adaptive"
-                }`}
-              >
-                Room Calendar
-              </button>
-            </div>
-          </div>
-
-          <ErrorBoundary>
-            {viewMode === "table" ? (
-              <BookingsTable
-                bookings={dashboardData.bookings}
-                onDelete={(id) => requestConfirm(id, "Delete Booking", "Delete this booking record? This action cannot be undone.")}
-                deletingId={deletingBookingId}
-                formatCurrency={formatCurrency}
-                onStatusChange={handleStatusChange}
-                updatingStatusId={updatingStatusId}
-              />
-            ) : (
-              <CalendarView bookings={dashboardData.bookings} />
-            )}
-          </ErrorBoundary>
-        </div>
-      )}
-
-      {dashboardData.rooms.length > 0 && (
-        <ErrorBoundary>
-          <MaintenancePanel
-            rooms={dashboardData.rooms}
-            onToggle={handleToggleAvailability}
-            togglingId={maintenanceRoomId}
-            onReport={handleSubmitReport}
-            submittingReport={submittingReport}
-          />
-        </ErrorBoundary>
       )}
 
       <ConfirmModal
         open={confirmState.open}
         title={confirmState.title}
         message={confirmState.message}
+        confirmLabel="Delete"
         variant="danger"
         onConfirm={handleConfirmed}
         onCancel={() => setConfirmState({ open: false, id: null, title: "", message: "" })}
       />
-    </motion.div>
+    </div>
   );
 };
 

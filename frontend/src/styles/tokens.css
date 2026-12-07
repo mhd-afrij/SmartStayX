@@ -1,23 +1,22 @@
 /* ==========================================================================
-   SmartStayX — Premium Editorial Hotel Design System Tokens
-   Source: 07-tokens.css.md (Design System Specification)
-   
-   Mood: Quiet luxury, warm, spacious, editorial
-   Light: Warm Cream/Ivory (#FAF9F5), Charcoal (#1F1E1D), Clay (#B5553A), Brass (#7A5F26)
-   Dark:  Charcoal (#1A1917), Ivory (#F5F3EC), Clay (#E08A6B), Brass (#D4B070)
-   Typography: Cormorant Garamond (Display) + Inter (Body/UI)
+   SmartStayX — The Linen Ledger
+   Warm editorial hospitality: ivory paper, ink, brass, pine.
+   Light is the primary theme; dark is a complete inverse.
+
+   Source of truth: DESIGN.md
    ========================================================================== */
 
 /* ============ Base (theme-independent) ============ */
+
 :root {
   /* Fonts */
   --font-display: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-serif: var(--font-display);
   --font-sans: var(--font-body);
-  --font-mono: 'Space Grotesk', ui-monospace, SFMono-Regular, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Fluid type scale */
+  /* Fluid brand type scale (guest surfaces) */
   --fs-display-xl: clamp(3rem, 2rem + 5vw, 6rem);
   --fs-display-lg: clamp(2.5rem, 1.7rem + 4vw, 4.5rem);
   --fs-h1: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
@@ -29,17 +28,16 @@
   --fs-body: 1rem;
   --fs-body-sm: 0.875rem;
   --fs-caption: 0.75rem;
-  --fs-eyebrow: 0.75rem;
-  --fs-button: 0.875rem;
+  --fs-eyebrow: 0.6875rem;
+  --fs-button: 0.8125rem;
   --fs-price: 1.75rem;
 
-  /* Line heights & letter spacing */
   --lh-tight: 1.1;
-  --lh-heading: 1.2;
-  --lh-body: 1.7;
+  --lh-heading: 1.22;
+  --lh-body: 1.65;
   --ls-display: -0.02em;
-  --ls-eyebrow: 0.18em;
-  --ls-button: 0.06em;
+  --ls-eyebrow: 0.14em;
+  --ls-button: 0.02em;
 
   /* Spacing (4px base scale) */
   --space-1: 4px;   --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
@@ -50,25 +48,26 @@
   --container: 1280px;
   --container-wide: 1440px;
   --container-narrow: 800px;
-  --container-text: 65ch;
+  --container-text: 68ch;
 
-  /* Border radius (Refined luxury: small radii) */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
+  /* Radius (restrained; pills only for small controls) */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 16px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 
   /* Motion */
   --ease: cubic-bezier(.22, .61, .36, 1);
   --ease-editorial: cubic-bezier(.22, .61, .36, 1);
   --dur-fast: 150ms;
-  --dur-base: 250ms;
-  --dur-slow: 400ms;
-  --dur-reveal: 800ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-reveal: 500ms;
   --duration-fast: 150ms;
-  --duration-base: 250ms;
-  --duration-slow: 400ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
 
   /* Z-index layers */
   --z-sticky: 30;
@@ -79,141 +78,125 @@
   --z-toast: 80;
 }
 
-/* ============ Light theme ("Ivory") ============ */
+/* ============ Light theme (default) ============ */
+
 :root,
 :root[data-theme="light"],
-html.light,
-[data-theme='light'] {
+html.light {
   color-scheme: light;
 
-  /* Surfaces & Canvas */
-  --bg: #FAF9F5;
-  --bg-subtle: #F5F3EC;
-  --surface: #F0EEE6;
-  --surface-raised: #FFFFFF;
-  --border: #E3DFD3;
-  --border-strong: #CFCABB;
+  --bg: #F7F3EA;                 /* warm paper */
+  --bg-subtle: #EFE9DD;
+  --surface: #FFFDF8;            /* raised card / table */
+  --surface-raised: #FFFDF8;
+  --surface-sunken: #EFE9DD;
+  --surface-panel: #FBF7EF;      /* sidebar / top bar */
 
-  /* Text */
-  --text: #1F1E1D;
-  --text-muted: #5E5D59;
-  --text-subtle: #6F6D66;
+  --text: #1C231F;               /* ink */
+  --text-muted: #5A635C;
+  --text-subtle: #6A716A;
 
-  /* Primary Accent: Clay */
-  --accent: #B5553A;
-  --accent-hover: #9C4630;
-  --accent-soft: #F3E2DB;
-  --on-accent: #FFFFFF;
+  --border: #DDD4C3;             /* hairline */
+  --border-strong: #BDB097;      /* inputs, active bounds */
 
-  /* Secondary Accent: Brass Gold */
-  --gold: #7A5F26;
-  --gold-soft: #EFE6D2;
+  --accent: #7D5F2B;             /* brass, readable on paper */
+  --accent-hover: #6A4F21;
+  --accent-soft: #EEE3CB;
+  --gold: #7D5F2B;
+  --gold-soft: #EFE5CE;
+  --on-accent: #FFFDF8;
 
-  /* Status Colors */
-  --success: #3F6B4A;
-  --warning: #8A6414;
-  --danger: #A63D2F;
-  --info: #3A5F7D;
+  --action: #1F4A3B;             /* pine */
+  --action-hover: #173A2E;
+  --action-text: #F9F7F0;
 
-  /* Overlays & Shadows */
-  --overlay: rgba(31, 30, 29, .55);
-  --scrim: linear-gradient(to top, rgba(20, 19, 18, .65), rgba(20, 19, 18, 0));
-  --shadow-sm: 0 1px 2px rgba(31, 30, 29, .06);
-  --shadow-md: 0 8px 24px rgba(31, 30, 29, .08);
-  --shadow-lg: 0 24px 60px rgba(31, 30, 29, .12);
+  --success: #2F6B4F;
+  --success-bg: #E5F0E9;
+  --warning: #8A5A16;
+  --warning-bg: #F6EBD8;
+  --danger: #A33E30;
+  --danger-bg: #F7E6E1;
+  --info: #2E5C7A;
+  --info-bg: #E4EDF4;
+
+  --overlay: rgba(28, 35, 31, .42);
+  --scrim: linear-gradient(to top, rgba(20, 19, 17, .62), rgba(20, 19, 17, 0));
+  --shadow-sm: 0 1px 2px rgba(28, 35, 31, .05);
+  --shadow-md: 0 10px 30px -14px rgba(28, 35, 31, .22);
+  --shadow-lg: 0 24px 60px -24px rgba(28, 35, 31, .26);
   --img-filter: none;
 
-  /* Backward Compatibility Bridge Tokens */
-  --color-bg: var(--bg);
-  --color-bg-alt: var(--bg-subtle);
-  --color-bg-card: var(--surface);
-  --color-surface: var(--surface);
-  --color-surface-hover: var(--surface-raised);
-  --color-border: var(--border);
-  --color-border-subtle: var(--border);
-  --color-border-strong: var(--border-strong);
-  --color-text: var(--text);
-  --color-text-emphasis: var(--text);
-  --color-text-muted: var(--text-muted);
-  --color-text-subtle: var(--text-subtle);
+  /* Chart / semantic aliases used by existing components */
   --color-primary: var(--accent);
-  --color-primary-hover: var(--accent-hover);
-  --color-primary-subtle: var(--accent-soft);
-  --color-primary-contrast: var(--on-accent);
-  --color-secondary: var(--gold);
-  --color-accent: var(--accent);
-  --color-gold: var(--gold);
-  --palette-gold: var(--gold);
-  --palette-ink: var(--text);
-  --palette-mist: var(--bg);
-  --color-border-focus: var(--accent);
+  --color-primary-subtle: #F1E7D3;
+  --color-secondary: var(--action);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-error: var(--danger);
+  --color-info: var(--info);
+  --color-border-subtle: var(--border);
 }
 
-/* ============ Dark theme ("Charcoal") ============ */
+/* ============ Dark theme (complete inverse) ============ */
+
+/* shortcut: public pages are still dark-authored; .legacy-dark keeps them readable
+   until their Linen Ledger migration. Remove the class from App.jsx when done. */
 :root[data-theme="dark"],
 html.dark,
-[data-theme='dark'] {
+.legacy-dark {
   color-scheme: dark;
+  background-color: var(--bg);
+  color: var(--text);
 
-  /* Surfaces & Canvas */
-  --bg: #1A1917;
-  --bg-subtle: #1F1E1C;
-  --surface: #232220;
-  --surface-raised: #2D2B28;
-  --border: #3A3835;
-  --border-strong: #524F4A;
+  --bg: #121713;
+  --bg-subtle: #0D110E;
+  --surface: #1A201B;
+  --surface-raised: #212822;
+  --surface-sunken: #0D110E;
+  --surface-panel: #161C17;
 
-  /* Text */
-  --text: #F5F3EC;
-  --text-muted: #B5B1A6;
-  --text-subtle: #8F8B82;
+  --text: #F4F0E6;
+  --text-muted: #A8B0A9;
+  --text-subtle: #8D968F;
 
-  /* Primary Accent: Clay (Lighter in dark mode) */
-  --accent: #E08A6B;
-  --accent-hover: #EBA085;
-  --accent-soft: #3A2A24;
-  --on-accent: #1A1917;
+  --border: #2C352E;
+  --border-strong: #3D473F;
 
-  /* Secondary Accent: Brass Gold */
-  --gold: #D4B070;
-  --gold-soft: #332C1E;
+  --accent: #D6B36A;
+  --accent-hover: #E5C785;
+  --accent-soft: #2E2A1C;
+  --gold: #D6B36A;
+  --gold-soft: #2E2A1C;
+  --on-accent: #121713;
 
-  /* Status Colors */
-  --success: #7FB88D;
-  --warning: #E0B35A;
-  --danger: #E8806F;
-  --info: #7FA9CC;
+  --action: #C9A45C;
+  --action-hover: #DBB877;
+  --action-text: #16130C;
 
-  /* Overlays & Shadows */
-  --overlay: rgba(0, 0, 0, .65);
-  --scrim: linear-gradient(to top, rgba(0, 0, 0, .75), rgba(0, 0, 0, 0));
+  --success: #7FC29C;
+  --success-bg: #16281F;
+  --warning: #E0B25E;
+  --warning-bg: #2B2213;
+  --danger: #E58B7C;
+  --danger-bg: #2E1B17;
+  --info: #8FB6D4;
+  --info-bg: #16242E;
+
+  --overlay: rgba(0, 0, 0, .62);
+  --scrim: linear-gradient(to top, rgba(0, 0, 0, .72), rgba(0, 0, 0, 0));
   --shadow-sm: none;
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, .35);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .5);
-  --img-filter: brightness(.9) contrast(1.05);
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, .5);
+  --shadow-lg: 0 28px 64px -24px rgba(0, 0, 0, .6);
+  --img-filter: brightness(.94) contrast(1.03);
 
-  /* Backward Compatibility Bridge Tokens */
-  --color-bg: var(--bg);
-  --color-bg-alt: var(--bg-subtle);
-  --color-bg-card: var(--surface);
-  --color-surface: var(--surface);
-  --color-surface-hover: var(--surface-raised);
-  --color-border: var(--border);
-  --color-border-subtle: var(--border);
-  --color-border-strong: var(--border-strong);
-  --color-text: var(--text);
-  --color-text-emphasis: #FFFFFF;
-  --color-text-muted: var(--text-muted);
-  --color-text-subtle: var(--text-subtle);
   --color-primary: var(--accent);
-  --color-primary-hover: var(--accent-hover);
-  --color-primary-subtle: var(--accent-soft);
-  --color-primary-contrast: var(--on-accent);
-  --color-secondary: var(--gold);
-  --color-accent: var(--accent);
-  --color-gold: var(--gold);
-  --palette-gold: var(--gold);
-  --palette-ink: var(--bg);
-  --palette-mist: var(--text-muted);
-  --color-border-focus: var(--accent);
+  --color-primary-subtle: #352F1E;
+  --color-secondary: var(--action);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-error: var(--danger);
+  --color-info: var(--info);
+  --color-border-subtle: var(--border);
 }

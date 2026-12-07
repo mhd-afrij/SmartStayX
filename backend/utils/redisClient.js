@@ -60,7 +60,7 @@ const connect = () => {
 }
 
 // Returns the current Redis client instance (may be null if not connected)
-export const getRedis = () => client
+const getRedis = () => client
 
 // Initializes the Redis connection and logs the result
 export const initRedis = async () => {

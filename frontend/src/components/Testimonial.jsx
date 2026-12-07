@@ -1,83 +1,65 @@
-import React from 'react'
-import { motion } from 'framer-motion'
-import Title from './Title'
-import { testimonials } from '../assets/assets'
-import StarRating from './StarRating'
+import React from "react";
+import { Link } from "react-router-dom";
+import Title from "./Title";
+import { testimonials } from "../assets/assets";
+import StarRating from "./StarRating";
 
-// Decorative quote SVG icon
-const quote = (
-  <svg className="w-6 h-6 text-gold/20" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
-  </svg>
-)
-
-// Testimonial — Guest testimonials section with quote cards and star ratings
+// Testimonial — Split editorial guest reviews section for social proof and trust
 const Testimonial = () => {
   return (
-    <section className="luxury-section">
-      <div className="mx-auto max-w-7xl">
-        <Title
-          kicker="Guest Stories"
-          title="What Our Guests Say"
-          subtitle="Discover why discerning travelers consistently choose SmartStayX for their exclusive and luxurious accommodations around the world."
-        />
+    <section id="testimonials" className="luxury-section bg-[var(--bg-subtle)]">
+      <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-12">
+        {/* Left: Editorial summary */}
+        <div className="space-y-6 lg:col-span-4 lg:sticky lg:top-28">
+          <Title
+            align="left"
+            title="What Our Guests Say"
+            subtitle="Verified perspectives from travelers who booked boutique resorts and city suites through SmartStayX."
+          />
+          <Link to="/rooms" className="gold-button inline-flex">
+            Explore Available Rooms
+          </Link>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-12">
-          {testimonials.map((testimonial, index) => (
-            <motion.div
+        {/* Right: Clean review cards */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
+          {testimonials.slice(0, 3).map((testimonial) => (
+            <article
               key={testimonial.id}
-              initial={false}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.08 }}
-              whileHover={{ y: -4, transition: { duration: 0.2 } }}
-              className="luxury-card relative p-6 group"
+              className="luxury-card flex flex-col justify-between p-6"
             >
-              <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                {quote}
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <div className="absolute inset-0 rounded-full bg-gradient-to-br from-gold/30 to-transparent blur-sm" />
-                  <img
-                    className="relative h-12 w-12 rounded-full border border-white/10 object-cover"
-                    src={testimonial.image}
-                    alt={testimonial.name}
-                  />
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <StarRating rating={testimonial.rating} />
                 </div>
-                <div>
-                  <p className="font-playfair text-lg text-adaptive">{testimonial.name}</p>
-                  <p className="text-xs text-adaptive/40">{testimonial.address}</p>
-                </div>
+
+                <p className="mt-4 text-sm leading-relaxed text-[var(--text-muted)]">
+                  &ldquo;{testimonial.review}&rdquo;
+                </p>
               </div>
 
-              <div className="mt-4 flex">
-                <StarRating rating={testimonial.rating} />
-              </div>
-
-              <p className="mt-4 text-sm leading-relaxed text-adaptive/65 italic">
-                &ldquo;{testimonial.review}&rdquo;
-              </p>
-
-              <div className="mt-5 pt-4 border-t border-white/5">
-                <div className="flex gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <div
-                      key={i}
-                      className={`h-0.5 flex-1 rounded-full transition-colors duration-300 ${
-                        i < testimonial.rating ? 'bg-gold/40' : 'bg-white/5'
-                      }`}
-                    />
-                  ))}
+              <div className="mt-6 flex items-center gap-3 border-t border-[var(--border)] pt-4">
+                <img
+                  className="h-10 w-10 rounded-full border border-[var(--border)] object-cover"
+                  src={testimonial.image}
+                  alt={testimonial.name}
+                  loading="lazy"
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-playfair text-base font-medium text-[var(--text)]">
+                    {testimonial.name}
+                  </p>
+                  <p className="truncate text-xs text-[var(--text-subtle)]">
+                    {testimonial.address}
+                  </p>
                 </div>
               </div>
-            </motion.div>
+            </article>
           ))}
         </div>
       </div>
     </section>
-  )
-}
+  );
+};
 
-export default Testimonial
+export default Testimonial;

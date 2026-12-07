@@ -70,4 +70,4 @@ export const KpiCard = ({
   );
 };
 
-export default KpiCard;
+

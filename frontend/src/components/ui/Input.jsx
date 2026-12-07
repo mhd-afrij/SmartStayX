@@ -1,5 +1,7 @@
 import React from 'react';
 
+const labelClass = 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-muted';
+
 export const Input = ({
   label,
   id,
@@ -10,27 +12,41 @@ export const Input = ({
   containerClassName = '',
   ...props
 }) => {
+  const describedBy = error ? `${id}-error` : helperText ? `${id}-help` : undefined;
+
   return (
-    <div className={`space-y-1.5 w-full ${containerClassName}`}>
+    <div className={`w-full space-y-1.5 ${containerClassName}`}>
       {label && (
-        <label htmlFor={id} className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+        <label htmlFor={id} className={labelClass}>
           {label}
         </label>
       )}
       <div className="relative flex items-center">
         {Icon && (
-          <div className="absolute left-3.5 pointer-events-none text-black/40 dark:text-white/40">
-            <Icon className="w-4 h-4" />
-          </div>
+          <span className="pointer-events-none absolute left-3.5 text-muted" aria-hidden="true">
+            <Icon className="h-4 w-4" />
+          </span>
         )}
         <input
           id={id}
-          className={`luxury-input ${Icon ? 'pl-10' : 'pl-4'} pr-4 ${error ? '!border-alert focus:!ring-alert/20' : ''} ${className}`}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={describedBy}
+          className={`luxury-input ${Icon ? 'pl-10' : 'pl-3.5'} pr-3.5 ${
+            error ? '!border-[var(--danger)]' : ''
+          } ${className}`}
           {...props}
         />
       </div>
-      {error && <p className="text-xs text-alert font-medium">{error}</p>}
-      {helperText && !error && <p className="text-xs text-black/50 dark:text-white/50">{helperText}</p>}
+      {error && (
+        <p id={`${id}-error`} className="text-xs font-medium text-alert">
+          {error}
+        </p>
+      )}
+      {helperText && !error && (
+        <p id={`${id}-help`} className="text-xs text-muted">
+          {helperText}
+        </p>
+      )}
     </div>
   );
 };
@@ -44,37 +60,36 @@ export const Select = ({
   containerClassName = '',
   children,
   ...props
-}) => {
-  return (
-    <div className={`space-y-1.5 w-full ${containerClassName}`}>
-      {label && (
-        <label htmlFor={id} className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-          {label}
-        </label>
-      )}
-      <div className="relative flex items-center">
-        <select
-          id={id}
-          className={`luxury-select pr-10 ${error ? '!border-alert' : ''} ${className}`}
-          {...props}
-        >
-          {options.length > 0
-            ? options.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))
-            : children}
-        </select>
-        <div className="absolute right-3.5 pointer-events-none text-black/40 dark:text-white/40">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </div>
-      {error && <p className="text-xs text-alert font-medium">{error}</p>}
+}) => (
+  <div className={`w-full space-y-1.5 ${containerClassName}`}>
+    {label && (
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+    )}
+    <div className="relative flex items-center">
+      <select
+        id={id}
+        aria-invalid={error ? 'true' : undefined}
+        className={`luxury-select pr-10 ${error ? '!border-[var(--danger)]' : ''} ${className}`}
+        {...props}
+      >
+        {options.length > 0
+          ? options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))
+          : children}
+      </select>
+      <span className="pointer-events-none absolute right-3.5 text-muted" aria-hidden="true">
+        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </span>
     </div>
-  );
-};
+    {error && <p className="text-xs font-medium text-alert">{error}</p>}
+  </div>
+);
 
-export default Input;
+

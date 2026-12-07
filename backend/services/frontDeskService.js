@@ -19,7 +19,7 @@ const blockingStatuses = {
 // Availability gate shared by walk-in creation and room assignment.
 // A room is assignable only when it is live, operational, capacity fits, and no
 // active booking overlaps the requested window.
-export const assertRoomAssignable = async ({ roomId, checkIn, checkOut, guests, excludeBookingId }) => {
+const assertRoomAssignable = async ({ roomId, checkIn, checkOut, guests, excludeBookingId }) => {
   const room = await Room.findById(roomId).populate('hotel').lean()
   if (!room) fail('Room not found', 404)
   if (!room.isAvailable) fail('Room is not available for booking', 409)
@@ -55,7 +55,7 @@ const assertOwnedBooking = async (ownerId, bookingId) => {
 }
 
 // Walk-in bookings are created directly as checked_in — no payment hold or Stripe step.
-export const createWalkIn = async ({ ownerId, hotelId, roomId, guestName, guestEmail, guests, checkInDate, checkOutDate, paymentMethod, isPaid }) => {
+const createWalkIn = async ({ ownerId, hotelId, roomId, guestName, guestEmail, guests, checkInDate, checkOutDate, paymentMethod, isPaid }) => {
   const owned = await getOwnedHotelIds(ownerId)
   if (!owned.includes(String(hotelId))) fail('Not authorized for this hotel', 403)
 
@@ -131,7 +131,7 @@ export const createWalkIn = async ({ ownerId, hotelId, roomId, guestName, guestE
 
 // Reassign a booking to another room. Ownership of BOTH hotels is checked and the
 // availability gate runs for the booking's own stay window, excluding itself.
-export const assignRoom = async ({ ownerId, bookingId, roomId }) => {
+const assignRoom = async ({ ownerId, bookingId, roomId }) => {
   const booking = await assertOwnedBooking(ownerId, bookingId)
   await assertOwnedRoom(ownerId, roomId)
 
@@ -154,7 +154,7 @@ export const assignRoom = async ({ ownerId, bookingId, roomId }) => {
   return booking
 }
 
-export const checkIn = async ({ ownerId, bookingId }) => {
+const checkIn = async ({ ownerId, bookingId }) => {
   const booking = await assertOwnedBooking(ownerId, bookingId)
   if (![BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.PENDING].includes(booking.status)) {
     fail(`Cannot check in a ${booking.status} booking`, 409)
@@ -183,7 +183,7 @@ export const checkIn = async ({ ownerId, bookingId }) => {
   return booking
 }
 
-export const checkOut = async ({ ownerId, bookingId }) => {
+const checkOut = async ({ ownerId, bookingId }) => {
   const booking = await assertOwnedBooking(ownerId, bookingId)
   if (booking.status !== BOOKING_STATUS.CHECKED_IN) fail('Only in-house guests can check out', 409)
 

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 // Validates room listing query params: pagination, price range, type, destination, rating
-export const getRoomsQuery = z.object({
+const getRoomsQuery = z.object({
   page: z.preprocess((v) => (v === undefined ? undefined : Number(v)), z.number().int().positive().optional()),
   limit: z.preprocess((v) => (v === undefined ? undefined : Number(v)), z.number().int().positive().optional()),
   roomType: z.string().optional(),
@@ -37,7 +37,7 @@ export const createRoomBody = z.object({
 });
 
 // Validates toggle-availability request: roomId
-export const toggleAvailabilityBody = z.object({
+const toggleAvailabilityBody = z.object({
   roomId: z.string().min(1),
 });
 

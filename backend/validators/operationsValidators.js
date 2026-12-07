@@ -8,29 +8,29 @@ const surcharge = z.number().min(0).max(2)
 const nullable = (schema) => schema.nullable().optional()
 
 // Shared hotel / date-range query used by front desk, reports and analytics.
-export const operationsQuery = z.object({
+const operationsQuery = z.object({
   hotelId: z.string().optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
 })
 
-export const guestSearchQuery = z.object({
+const guestSearchQuery = z.object({
   hotelId: z.string().optional(),
   q: z.string().trim().min(1).max(100),
 })
 
-export const bookingActionBody = z.object({ bookingId: objectId })
+const bookingActionBody = z.object({ bookingId: objectId })
 
-export const assignRoomBody = z.object({
+const assignRoomBody = z.object({
   bookingId: objectId,
   roomId: objectId,
 })
 
-export const bookingStatusBody = z.object({
+const bookingStatusBody = z.object({
   status: z.enum(['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'expired']),
 })
 
-export const walkInBody = z.object({
+const walkInBody = z.object({
   hotelId: objectId,
   roomId: objectId,
   guestName: z.string().trim().min(1).max(120),
@@ -43,17 +43,17 @@ export const walkInBody = z.object({
 })
 
 // Housekeeping board: all five operational states, legacy values retained for old rooms.
-export const housekeepingStatusBody = z.object({
+const housekeepingStatusBody = z.object({
   status: z.enum(['dirty', 'cleaning', 'inspected', 'ready', 'maintenance']),
   priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
   assignedStaff: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(1000).optional(),
 })
 
-export const housekeepingRoomParams = z.object({ roomId: objectId })
+const housekeepingRoomParams = z.object({ roomId: objectId })
 
 // Every rule is validated here; null means "inherit bookingConfig default".
-export const pricingBody = z.object({
+const pricingBody = z.object({
   hotelId: objectId,
   weekendSurcharge: nullable(surcharge),
   highOccupancyThreshold: nullable(fraction),
@@ -75,7 +75,7 @@ export const pricingBody = z.object({
   repeatGuestDiscount: nullable(fraction),
 })
 
-export const reportQuery = operationsQuery.extend({
+const reportQuery = operationsQuery.extend({
   type: z.enum(['revenue', 'occupancy', 'bookings', 'payments', 'tax']).default('revenue'),
   format: z.enum(['json', 'csv']).default('json'),
 })

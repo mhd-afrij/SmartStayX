@@ -1,14 +1,14 @@
-// OwnerLayout — Dashboard layout wrapper with sidebar, navbar, and nested route outlet
-import { useEffect } from 'react';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
+// OwnerLayout — dashboard shell with grouped sidebar, top bar, and routed content
+import { useEffect, useState } from 'react';
+import Navbar from '../../components/dashboard/Navbar';
+import Sidebar from '../../components/dashboard/Sidebar';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 
-// Layout — Owner dashboard layout with sidebar, navbar, and nested route outlet; guards non-owners
 const Layout = () => {
   const { isOwner, user, userLoaded, ownerResolved } = useAppContext();
   const navigate = useNavigate();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Redirect non-owner users away from the owner area.
   useEffect(() => {
@@ -18,11 +18,10 @@ const Layout = () => {
 
   if (!userLoaded || !ownerResolved) {
     return (
-      /* Owner layout loading state */
-      <div className="min-h-screen flex items-center justify-center bg-ink">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin" />
-          <span className="text-sm text-adaptive/40 font-space">Loading dashboard...</span>
+      <div className="owner-shell flex min-h-dvh items-center justify-center bg-ink">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-[var(--action)]" />
+          <span className="text-sm text-muted">Loading dashboard…</span>
         </div>
       </div>
     );
@@ -31,14 +30,12 @@ const Layout = () => {
   if (!user || !isOwner) return null;
 
   return (
-    /* Owner shell */
-    <div className="h-screen bg-ink overflow-hidden flex">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Owner top bar and routed content */}
-        <Navbar />
-        <main className="flex-1 overflow-y-auto scrollbar-hide">
-          <div className="p-6 lg:p-8">
+    <div className="owner-shell flex h-dvh overflow-hidden bg-ink text-adaptive">
+      <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Navbar onOpenNav={() => setMobileNavOpen(true)} />
+        <main id="owner-main" className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
             <Outlet />
           </div>
         </main>
