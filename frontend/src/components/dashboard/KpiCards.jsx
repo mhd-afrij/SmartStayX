@@ -1,271 +1,60 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  CalendarCheck,
-  DollarSign,
-  Percent,
-  Star,
-  TrendingUp,
-  TrendingDown,
-} from "lucide-react";
+import { CalendarCheck, Percent, Star, Wallet } from "lucide-react";
 
-// Staggered container animation variants
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.08 },
-  },
-};
+// KpiCards — four headline measures. Each hint states the window or denominator.
+const KpiCards = ({ data = {}, formatPrice = (v) => String(v ?? 0) }) => {
+  const { revenue = {} } = data;
+  const totalRooms = data.totalRooms || 0;
+  const occupiedRooms = data.occupiedRooms || 0;
+  const rating = Number(data.avgRating);
 
-// Individual card entrance animation variants
-const cardVariants = {
-  hidden: { opacity: 0, y: 24 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] },
-  },
-};
-
-// Animated number counter that counts up when scrolled into view
-function AnimatedCounter({ value, suffix = "", decimals = 0 }) {
-  const [display, setDisplay] = useState(0);
-  const ref = useRef(null);
-  const hasAnimated = useRef(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !hasAnimated.current) {
-          hasAnimated.current = true;
-          const start = 0;
-          const end = Number(value);
-          const duration = 1200;
-          const startTime = Date.now();
-
-          const tick = () => {
-            const elapsed = Date.now() - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            setDisplay(start + (end - start) * eased);
-            if (progress < 1) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [value]);
-
-  return (
-    <span ref={ref} className="font-space">
-      {display.toFixed(decimals)}
-      {suffix}
-    </span>
-  );
-}
-
-// Tiny inline SVG sparkline chart for trend visualization
-const MiniSparkline = ({ data, color }) => {
-  if (!data || data.length === 0) return null;
-  const max = Math.max(...data);
-  const min = Math.min(...data);
-  const range = max - min || 1;
-  const w = 80;
-  const h = 28;
-  const points = data.map((d, i) => {
-    const x = (i / (data.length - 1)) * w;
-    const y = h - ((d - min) / range) * (h - 4) - 2;
-    return `${x},${y}`;
-  });
-  const path = points.join(" ");
-
-  return (
-    <svg width={w} height={h} className="shrink-0" viewBox={`0 0 ${w} ${h}`}>
-      <defs>
-        <linearGradient id={`grad-${color}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor={color} stopOpacity="0" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.3" />
-        </linearGradient>
-      </defs>
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={path}
-        className="opacity-60"
-      />
-      <polygon
-        fill={`url(#grad-${color})`}
-        points={`0,${h} ${points} ${w},${h}`}
-      />
-    </svg>
-  );
-};
-
-// KPI card configuration array
-const cards = [
-  {
-    key: "bookings",
-    icon: CalendarCheck,
-    label: "Total Bookings",
-    color: "var(--color-primary)",
-    glow: "var(--color-primary-subtle)",
-  },
-  {
-    key: "revenue",
-    icon: DollarSign,
-    label: "Revenue",
-    color: "var(--color-success)",
-    glow: "var(--color-success-bg)",
-  },
-  {
-    key: "occupancy",
-    icon: Percent,
-    label: "Occupancy",
-    color: "var(--color-warning)",
-    glow: "var(--color-warning-bg)",
-  },
-  {
-    key: "rating",
-    icon: Star,
-    label: "Guest Rating",
-    color: "var(--color-primary)",
-    glow: "var(--color-primary-subtle)",
-  },
-];
-
-// Build metric values from dashboard data with trend calculation
-const buildMetrics = (data) => {
-  const trends = data.trends || [];
-  const hasTrends = trends.length >= 2;
-
-  const bookingTrend = hasTrends ? trends.map((t) => t.bookings ?? 0) : [];
-  const revenueTrend = hasTrends ? trends.map((t) => t.revenue ?? 0) : [];
-
-  const calcTrend = (arr) => {
-    if (arr.length < 2) return null;
-    const last = arr[arr.length - 1];
-    const prev = arr[arr.length - 2];
-    return prev === 0 ? null : ((last - prev) / prev) * 100;
-  };
-
-  return [
+  const cards = [
     {
-      value: data.totalBookings,
-      suffix: "",
-      decimals: 0,
-      trend: calcTrend(bookingTrend),
-      sparkline: bookingTrend,
+      key: "bookings",
+      label: "Bookings",
+      icon: CalendarCheck,
+      value: Number(data.totalBookings || 0).toLocaleString(),
+      hint: `${data.upcomingBookings || 0} upcoming · ${data.cancelledBookings || 0} cancelled`,
     },
     {
-      value: data.totalRevenue,
-      suffix: "",
-      decimals: 0,
-      trend: calcTrend(revenueTrend),
-      sparkline: revenueTrend,
+      key: "revenue",
+      label: "Revenue · last 30 days",
+      icon: Wallet,
+      value: formatPrice(revenue.month || 0),
+      hint: `Today ${formatPrice(revenue.today || 0)}`,
     },
     {
-      value: data.occupancyPercent,
-      suffix: "%",
-      decimals: 0,
-      trend: null,
-      sparkline: [],
+      key: "occupancy",
+      label: "Occupancy today",
+      icon: Percent,
+      value: `${data.occupancyPercent || 0}%`,
+      hint: `${occupiedRooms} of ${totalRooms} rooms occupied`,
     },
     {
-      value: data.avgRating || 0,
-      suffix: "",
-      decimals: 1,
-      trend: null,
-      sparkline: [],
+      key: "rating",
+      label: "Guest rating",
+      icon: Star,
+      value: rating > 0 ? rating.toFixed(1) : "—",
+      hint: rating > 0 ? "Average across guest reviews" : "No reviews yet",
     },
   ];
-};
-
-// KpiCards — Key performance indicator cards: revenue, occupancy, bookings, etc.
-const KpiCards = ({ data, currency }) => {
-  const formatCurrency = (value) =>
-    `${currency} ${Number(value || 0).toLocaleString()}`;
-
-  const metrics = buildMetrics(data);
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial={false}
-      animate="visible"
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
-    >
-      {cards.map((card, i) => {
-        const metric = metrics[i];
-        return (
-          <motion.div
-            key={card.key}
-            variants={cardVariants}
-            className="group relative rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden transition-all duration-300 hover:border-adaptive/[0.12] hover:bg-adaptive/[0.06]"
-          >
-            <div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-              style={{
-                background: `radial-gradient(600px circle at 50% 0%, ${card.glow}, transparent 70%)`,
-              }}
-            />
-            <div className="relative z-10 p-5">
-              <div className="flex items-start justify-between mb-4">
-                <div
-                  className="w-10 h-10 rounded-xl border border-adaptive/[0.06] flex items-center justify-center"
-                  style={{
-                    background: `linear-gradient(135deg, ${card.color}15, transparent)`,
-                  }}
-                >
-                  <card.icon className="w-5 h-5" style={{ color: card.color }} />
-                </div>
-                {metric.trend !== null && (
-                  <div
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-                      metric.trend >= 0
-                        ? "text-ok bg-ok/10"
-                        : "text-alert bg-alert/10"
-                    }`}
-                  >
-                    {metric.trend >= 0 ? (
-                      <TrendingUp className="w-3 h-3" />
-                    ) : (
-                      <TrendingDown className="w-3 h-3" />
-                    )}
-                    {Math.abs(metric.trend).toFixed(1)}%
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-xs font-medium text-adaptive/40 uppercase tracking-wider mb-1">
-                    {card.label}
-                  </p>
-                  <p className="text-2xl font-bold text-adaptive font-space tracking-tight">
-                    {metric.prefix || ""}
-                    <AnimatedCounter
-                      value={metric.value}
-                      suffix={metric.suffix}
-                      decimals={metric.decimals}
-                    />
-                  </p>
-                </div>
-                {metric.sparkline.length > 1 && (
-                  <MiniSparkline data={metric.sparkline} color={card.color} />
-                )}
-              </div>
-            </div>
-          </motion.div>
-        );
-      })}
-    </motion.div>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map((card) => (
+        <div key={card.key} className="rounded-xl border border-line bg-panel p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-muted">
+              {card.label}
+            </p>
+            <card.icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          </div>
+          <p className="num mt-2 truncate text-[28px] font-semibold leading-9 tracking-tight text-adaptive">
+            {card.value}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-muted">{card.hint}</p>
+        </div>
+      ))}
+    </div>
   );
 };
 

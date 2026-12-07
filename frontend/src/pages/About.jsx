@@ -11,19 +11,19 @@ const About = () => {
         {/* Story, mission, and values */}
         <div>
           <h1 className="text-4xl font-bold mb-4">About SmartStayX</h1>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted mb-4">
             SmartStayX curates exceptional stays with a focus on design, service, and local discovery.
             We partner with independent boutique hotels to deliver personalized experiences for every traveler.
           </p>
 
           <section className="mb-6">
             <h2 className="text-2xl font-semibold mb-2">Our Mission</h2>
-            <p className="text-gray-600">To create memorable journeys by connecting guests with thoughtful properties and genuine hospitality.</p>
+            <p className="text-muted">To create memorable journeys by connecting guests with thoughtful properties and genuine hospitality.</p>
           </section>
 
           <section className="mb-6">
             <h2 className="text-2xl font-semibold mb-2">What We Value</h2>
-            <ul className="list-disc ml-5 text-gray-600">
+            <ul className="list-disc ml-5 text-muted">
               <li>Authenticity and local experiences</li>
               <li>Sustainable and responsible travel</li>
               <li>Warm, attentive service</li>
@@ -32,17 +32,17 @@ const About = () => {
 
           <section className="mb-6">
             <h2 className="text-2xl font-semibold mb-2">Our Team</h2>
-            <p className="text-gray-600">A small team of hospitality enthusiasts, designers, and technologists working to simplify how you discover and book boutique stays.</p>
+            <p className="text-muted">A small team of hospitality enthusiasts, designers, and technologists working to simplify how you discover and book boutique stays.</p>
           </section>
         </div>
 
         {/* Contact card */}
-        <aside className="bg-white shadow p-6 rounded-lg">
+        <aside className="bg-panel border border-line p-6 rounded-lg">
           <img src={assets.regImage} alt="About" className="w-full h-56 object-cover rounded mb-4" />
           <div>
             <h3 className="text-lg font-semibold">Contact</h3>
-            <p className="text-sm text-gray-600">Email: hello@smartstayx.example</p>
-            <p className="text-sm text-gray-600">Phone: +1 (555) 123-4567</p>
+            <p className="text-sm text-muted">Email: hello@smartstayx.example</p>
+            <p className="text-sm text-muted">Phone: +1 (555) 123-4567</p>
           </div>
         </aside>
       </div>

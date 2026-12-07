@@ -5,8 +5,10 @@ import mongoose from 'mongoose'
 import bookingConfig from '../config/bookingConfig.js'
 
 // Role guard for owner-only financial and property operations.
+// Accepts either 'owner' or 'hotelOwner' for backward compatibility.
 export const requireHotelOwner = (req, res, next) => {
-  if (req.user?.role !== 'hotelOwner') {
+  const allowedRoles = ['owner', 'hotelOwner']
+  if (!allowedRoles.includes(req.user?.role)) {
     return res.status(403).json({ success: false, message: 'Only hotel owners can perform this action' })
   }
   next()

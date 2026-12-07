@@ -1,7 +1,7 @@
 // aiService.js — Server-only LLM access. API keys are read from the environment here and never sent to clients.
 import { OPENAI_BASE_URL } from '../config/runtimeDefaults.js';
 
-export const SUPPORTED_LOCALES = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'ms', 'si', 'ta', 'zh'];
+const SUPPORTED_LOCALES = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'ms', 'si', 'ta', 'zh'];
 
 const LOCALE_NAMES = {
   ar: 'Arabic', de: 'German', en: 'English', es: 'Spanish', fr: 'French',

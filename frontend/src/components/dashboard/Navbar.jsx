@@ -1,11 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Search,
   Bell,
-  User,
-  Settings,
   LogOut,
   Hotel,
   ChevronDown,
@@ -14,22 +11,24 @@ import {
   Loader2,
   Globe,
   DollarSign,
-  Moon,
-  Sun,
+  Menu,
+  ExternalLink,
+  UserRound,
+  RefreshCw,
 } from "lucide-react";
-import { UserButton, useUser, useClerk } from "@clerk/clerk-react";
+import { useUser, useClerk } from "@clerk/clerk-react";
 import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 
-// Color mapping for notification types
+// Notification dot colour by type; semantic tokens only.
 const TYPE_COLORS = {
-  new_booking: "var(--color-success)",
-  payment_received: "var(--color-info)",
-  check_in: "var(--color-success)",
-  check_out: "var(--color-warning)",
-  maintenance: "var(--color-danger)",
-  cancellation: "var(--color-danger)",
-  review: "var(--color-info)",
+  new_booking: "var(--success)",
+  payment_received: "var(--info)",
+  check_in: "var(--success)",
+  check_out: "var(--warning)",
+  maintenance: "var(--danger)",
+  cancellation: "var(--danger)",
+  review: "var(--info)",
 };
 
 // Format a date string as a relative time (e.g., "5m ago")
@@ -44,18 +43,34 @@ const timeAgo = (dateStr) => {
   return `${days}d ago`;
 };
 
-// DashboardNavbar — Owner dashboard top navigation bar with user menu and alerts
-const Navbar = () => {
+const SELECT_CLASS =
+  "cursor-pointer appearance-none border-none bg-transparent pr-5 text-[13px] font-medium text-adaptive outline-none";
+
+// DashboardNavbar — owner top bar: property, currency, language, alerts, account.
+const Navbar = ({ onOpenNav }) => {
   const { user } = useUser();
   const { signOut } = useClerk();
-  const { axios, getToken, selectedHotelId, setSelectedHotelId, dashboardData, selectedCurrency, setSelectedCurrency, currencyOptions, selectedLanguage, setSelectedLanguage, languageOptions, theme, toggleTheme } = useAppContext();
-  const [scrolled, setScrolled] = useState(false);
-  const [showSearch, setShowSearch] = useState(false);
+  const {
+    axios,
+    getToken,
+    refreshRole,
+    selectedHotelId,
+    setSelectedHotelId,
+    dashboardData,
+    selectedCurrency,
+    setSelectedCurrency,
+    currencyOptions,
+    selectedLanguage,
+    setSelectedLanguage,
+    languageOptions,
+  } = useAppContext();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [refreshingRole, setRefreshingRole] = useState(false);
+  const menusRef = useRef(null);
 
   // Fetch latest notifications from the API
   const fetchNotifications = useCallback(async () => {
@@ -69,11 +84,28 @@ const Navbar = () => {
         setUnreadCount(data.unreadCount || 0);
       }
     } catch {
-      // silently fail
+      // silently fail — the bell is not task-critical
     } finally {
       setLoadingNotifs(false);
     }
   }, [axios, getToken]);
+
+  // Refresh role from backend
+  const handleRefreshRole = useCallback(async () => {
+    setRefreshingRole(true);
+    try {
+      const result = await refreshRole();
+      if (result.success) {
+        toast.success(`Role refreshed: ${result.role}`);
+      } else {
+        toast.error(result.message || "Failed to refresh role");
+      }
+    } catch {
+      toast.error("Failed to refresh role");
+    } finally {
+      setRefreshingRole(false);
+    }
+  }, [refreshRole]);
 
   // Mark a single notification as read
   const handleMarkAsRead = useCallback(async (notificationId) => {
@@ -109,12 +141,6 @@ const Navbar = () => {
   }, [axios, getToken]);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
     if (user) {
       fetchNotifications();
       const interval = setInterval(fetchNotifications, 30000);
@@ -122,23 +148,46 @@ const Navbar = () => {
     }
   }, [user, fetchNotifications]);
 
+  // Menus close on outside click and Escape.
+  useEffect(() => {
+    if (!showNotifications && !showProfile) return undefined;
+    const onPointerDown = (event) => {
+      if (menusRef.current && !menusRef.current.contains(event.target)) {
+        setShowNotifications(false);
+        setShowProfile(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setShowNotifications(false);
+        setShowProfile(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showNotifications, showProfile]);
+
   return (
-    <motion.header
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-ink/80 backdrop-blur-xl border-b border-adaptive/[0.06] shadow-[0_4px_30px_rgba(0,0,0,0.3)]"
-          : "bg-transparent border-b border-transparent"
-      }`}
-    >
-      {/* Top bar summary and selectors */}
-      <div className="flex items-center justify-between px-6 py-3">
-        <div className="flex items-center gap-4">
-          {/* Current date */}
-          <div className="flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-adaptive/40" />
-            <span className="text-sm text-adaptive/50 font-space">
+    <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-[var(--surface-panel)]">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenNav}
+            className="-ml-1 rounded-md p-2 text-muted hover:bg-sunken hover:text-adaptive lg:hidden"
+            aria-label="Open navigation"
+            aria-controls="owner-main"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+
+          <div className="hidden items-center gap-1.5 text-[13px] text-muted sm:flex">
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            <span className="num">
               {new Date().toLocaleDateString("en-US", {
                 weekday: "short",
                 month: "short",
@@ -148,213 +197,235 @@ const Navbar = () => {
             </span>
           </div>
 
-          {/* Property selector */}
           {dashboardData?.allHotels?.length > 0 && (
-            <div className="hidden sm:flex items-center gap-2 ml-4 pl-4 border-l border-adaptive/[0.06]">
-              <Hotel className="w-4 h-4 text-adaptive/40" />
+            <div className="ml-1 hidden items-center gap-1.5 border-l border-line pl-3 md:flex">
+              <Hotel className="h-4 w-4 text-muted" aria-hidden="true" />
               <select
                 value={selectedHotelId}
                 onChange={(e) => setSelectedHotelId(e.target.value)}
-                className="bg-transparent text-sm text-adaptive/70 border-none outline-none appearance-none cursor-pointer hover:text-adaptive/90 transition-colors"
+                className={`${SELECT_CLASS} max-w-[13rem]`}
+                aria-label="Property"
               >
-                <option value="all" className="bg-ink">All Properties</option>
+                <option value="all">All properties</option>
                 {dashboardData.allHotels.map((h) => (
-                  <option key={h._id} value={h._id} className="bg-ink">
+                  <option key={h._id} value={h._id}>
                     {h.name}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3 h-3 text-adaptive/30" />
+              <ChevronDown className="h-3 w-3 text-muted" aria-hidden="true" />
             </div>
           )}
+        </div>
 
-          {/* Currency selector */}
-          <div className="hidden sm:flex items-center gap-2 ml-4 pl-4 border-l border-adaptive/[0.06]">
-            <DollarSign className="w-4 h-4 text-adaptive/40" />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="hidden items-center gap-1.5 border-r border-line pr-3 lg:flex">
+            <DollarSign className="h-4 w-4 text-muted" aria-hidden="true" />
             <select
               value={selectedCurrency}
               onChange={(e) => setSelectedCurrency(e.target.value)}
-              className="bg-transparent text-sm text-adaptive/70 border-none outline-none appearance-none cursor-pointer hover:text-adaptive/90 transition-colors"
+              className={SELECT_CLASS}
+              aria-label="Currency"
             >
               {currencyOptions.map((c) => (
-                <option key={c.code} value={c.code} className="bg-ink">
+                <option key={c.code} value={c.code}>
                   {c.symbol} — {c.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3 h-3 text-adaptive/30" />
+            <ChevronDown className="h-3 w-3 text-muted" aria-hidden="true" />
           </div>
 
-          {/* Language selector */}
-          <div className="hidden sm:flex items-center gap-2 ml-4 pl-4 border-l border-adaptive/[0.06]">
-            <Globe className="w-4 h-4 text-adaptive/40" />
+          <div className="hidden items-center gap-1.5 border-r border-line pr-3 lg:flex">
+            <Globe className="h-4 w-4 text-muted" aria-hidden="true" />
             <select
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="bg-transparent text-sm text-adaptive/70 border-none outline-none appearance-none cursor-pointer hover:text-adaptive/90 transition-colors"
+              className={SELECT_CLASS}
+              aria-label="Language"
             >
               {languageOptions.map((l) => (
-                <option key={l.code} value={l.code} className="bg-ink">
+                <option key={l.code} value={l.code}>
                   {l.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3 h-3 text-adaptive/30" />
+            <ChevronDown className="h-3 w-3 text-muted" aria-hidden="true" />
           </div>
-        </div>
 
-        {/* Action buttons and menus */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="w-9 h-9 rounded-lg border border-adaptive/[0.06] bg-adaptive/[0.04] flex items-center justify-center hover:border-gold hover:text-gold transition-colors"
-          >
-            {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <button
-            onClick={() => setShowSearch(!showSearch)}
-            aria-label="Search"
-            className="relative w-9 h-9 rounded-lg border border-adaptive/[0.06] bg-adaptive/[0.04] flex items-center justify-center hover:bg-adaptive/[0.08] transition-colors"
-          >
-            <Search className="w-4 h-4 text-adaptive/50" />
-          </button>
-
-          {/* Notifications dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              aria-label="Notifications"
-              className="relative w-9 h-9 rounded-lg border border-adaptive/[0.06] bg-adaptive/[0.04] flex items-center justify-center hover:bg-adaptive/[0.08] transition-colors"
-            >
-              <Bell className="w-4 h-4 text-adaptive/50" />
-              {unreadCount > 0 && (
-                <>
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-alert text-[9px] font-bold text-adaptive flex items-center justify-center shadow-lg shadow-alert/30">
+          <div className="flex items-center" ref={menusRef}>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNotifications((v) => !v);
+                  setShowProfile(false);
+                }}
+                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                aria-expanded={showNotifications}
+                className="relative flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-sunken hover:text-adaptive"
+              >
+                <Bell className="h-4 w-4" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-alert px-1 text-[9px] font-bold leading-none text-white">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-alert animate-ping opacity-40" />
-                </>
-              )}
-            </button>
+                )}
+              </button>
 
-            <AnimatePresence>
-              {showNotifications && (
-                <motion.div
-                  initial={false}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-12 w-80 rounded-xl border border-adaptive/[0.08] bg-ink/95 backdrop-blur-xl shadow-2xl overflow-hidden"
-                >
-                  <div className="flex items-center justify-between p-3 border-b border-adaptive/[0.06]">
-                    <p className="text-sm font-medium text-adaptive">Notifications</p>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={handleMarkAllAsRead}
-                        className="flex items-center gap-1 text-xs text-gold/70 hover:text-gold transition-colors"
-                      >
-                        <CheckCheck className="w-3 h-3" />
-                        Mark all read
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-80 overflow-y-auto">
-                    {loadingNotifs && notifications.length === 0 ? (
-                      <div className="flex items-center justify-center py-8">
-                        <Loader2 className="w-5 h-5 text-adaptive/30 animate-spin" />
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div className="py-8 text-center">
-                        <Bell className="w-8 h-8 mx-auto mb-2 text-adaptive/20" />
-                        <p className="text-sm text-adaptive/40">No notifications yet</p>
-                      </div>
-                    ) : (
-                      notifications.map((n) => (
-                        <div
-                          key={n._id}
-                          onClick={() => !n.isRead && handleMarkAsRead(n._id)}
-                          className={`flex items-center gap-3 px-4 py-3 hover:bg-adaptive/[0.04] transition-colors cursor-pointer ${
-                            !n.isRead ? "bg-adaptive/[0.02]" : ""
-                          }`}
+              <AnimatePresence>
+                {showNotifications && (
+                  <motion.div
+                    initial={false}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 top-11 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow-lg)]"
+                  >
+                    <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                      <p className="text-sm font-semibold text-adaptive">Notifications</p>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllAsRead}
+                          className="flex items-center gap-1 text-xs font-medium text-gold hover:text-[var(--accent-hover)]"
                         >
-                          <div
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: TYPE_COLORS[n.type] || "var(--color-success)" }}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm text-adaptive/80 truncate">{n.title}</p>
-                            <p className="text-xs text-adaptive/40">{n.message}</p>
-                            <p className="text-[10px] text-adaptive/30 mt-0.5">{timeAgo(n.createdAt)}</p>
-                          </div>
-                          {!n.isRead && (
-                            <div className="w-1.5 h-1.5 rounded-full bg-gold shrink-0" />
-                          )}
+                          <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-80 overflow-y-auto">
+                      {loadingNotifs && notifications.length === 0 ? (
+                        <div className="flex items-center justify-center py-8">
+                          <Loader2 className="h-5 w-5 animate-spin text-muted" aria-hidden="true" />
                         </div>
-                      ))
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                      ) : notifications.length === 0 ? (
+                        <div className="px-4 py-8 text-center">
+                          <Bell className="mx-auto mb-2 h-7 w-7 text-muted" aria-hidden="true" />
+                          <p className="text-sm text-muted">No notifications yet</p>
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            type="button"
+                            key={n._id}
+                            onClick={() => !n.isRead && handleMarkAsRead(n._id)}
+                            className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-sunken ${
+                              n.isRead ? "" : "bg-[var(--accent-soft)]/40"
+                            }`}
+                          >
+                            <span
+                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: TYPE_COLORS[n.type] || "var(--success)" }}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[13px] font-medium text-adaptive">
+                                {n.title}
+                              </span>
+                              <span className="block text-xs leading-5 text-muted">{n.message}</span>
+                              <span className="mt-0.5 block text-[11px] text-muted">
+                                {timeAgo(n.createdAt)}
+                              </span>
+                            </span>
+                            {!n.isRead && (
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-label="Unread" />
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
-          {/* Profile dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowProfile(!showProfile)}
-              className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg border border-adaptive/[0.06] bg-adaptive/[0.04] hover:bg-adaptive/[0.08] transition-colors"
-            >
-              <div className="w-6 h-6 rounded-full bg-gold flex items-center justify-center">
-                <User className="w-3.5 h-3.5 text-on-accent" />
-              </div>
-              <span className="text-sm text-adaptive/70 hidden sm:block">
-                {user?.username || user?.fullName || "Admin"}
-              </span>
-            </button>
+            <div className="relative ml-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowProfile((v) => !v);
+                  setShowNotifications(false);
+                }}
+                aria-expanded={showProfile}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 rounded-md py-1 pl-1 pr-2 transition-colors hover:bg-sunken"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--action)] text-[11px] font-semibold uppercase text-[var(--action-text)]">
+                  {(user?.username || user?.firstName || user?.fullName || "A").slice(0, 1)}
+                </span>
+                <span className="hidden max-w-[8rem] truncate text-[13px] font-medium text-adaptive sm:block">
+                  {user?.username || user?.fullName || "Admin"}
+                </span>
+                <ChevronDown className="hidden h-3 w-3 text-muted sm:block" aria-hidden="true" />
+              </button>
 
-            <AnimatePresence>
-              {showProfile && (
-                <motion.div
-                  initial={false}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-12 w-48 rounded-xl border border-adaptive/[0.08] bg-ink/95 backdrop-blur-xl shadow-2xl overflow-hidden"
-                >
-                  <div className="p-3 border-b border-adaptive/[0.06]">
-                    <p className="text-sm text-adaptive/80">{user?.username || "Admin"}</p>
-                    <p className="text-xs text-adaptive/40">{user?.primaryEmailAddress?.emailAddress || ""}</p>
-                  </div>
-                  <div className="p-1">
-                    {[
-                      { icon: User, label: "Profile" },
-                      { icon: Settings, label: "Settings" },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-sm text-adaptive/60 hover:text-adaptive hover:bg-adaptive/[0.06] rounded-lg transition-colors"
+              <AnimatePresence>
+                {showProfile && (
+                  <motion.div
+                    initial={false}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.15 }}
+                    role="menu"
+                    className="absolute right-0 top-11 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow-lg)]"
+                  >
+                    <div className="border-b border-line px-4 py-3">
+                      <p className="truncate text-sm font-medium text-adaptive">
+                        {user?.username || "Admin"}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {user?.primaryEmailAddress?.emailAddress || ""}
+                      </p>
+                    </div>
+                    <div className="p-1">
+                      <Link
+                        to="/my-account"
+                        role="menuitem"
+                        onClick={() => setShowProfile(false)}
+                        className="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] text-adaptive hover:bg-sunken"
                       >
-                        <item.icon className="w-4 h-4" />
-                        {item.label}
+                        <UserRound className="h-4 w-4 text-muted" aria-hidden="true" />
+                        My account
+                      </Link>
+                      <Link
+                        to="/"
+                        role="menuitem"
+                        onClick={() => setShowProfile(false)}
+                        className="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] text-adaptive hover:bg-sunken"
+                      >
+                        <ExternalLink className="h-4 w-4 text-muted" aria-hidden="true" />
+                        Guest site
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleRefreshRole}
+                        disabled={refreshingRole}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-[13px] text-adaptive hover:bg-sunken disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <RefreshCw className={`h-4 w-4 text-muted ${refreshingRole ? "animate-spin" : ""}`} aria-hidden="true" />
+                        {refreshingRole ? "Refreshing role…" : "Refresh role"}
                       </button>
-                    ))}
-                    <button
-                      onClick={() => signOut()}
-                      className="flex items-center gap-2 w-full px-3 py-2 text-sm text-alert/70 hover:text-alert hover:bg-alert/10 rounded-lg transition-colors mt-1"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      Sign Out
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => signOut()}
+                        className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-[13px] text-alert hover:bg-[var(--danger-bg)]"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        Sign out
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </div>
-    </motion.header>
+    </header>
   );
 };
 

@@ -7,12 +7,12 @@ import { DEFAULT_TESTIMONIALS } from "../config/runtimeDefaults.js";
 // Testimonial management — combines manual testimonials with positive reviews for display.
 // Ensure the user is a hotel owner (auto-promote if they own a hotel)
 const ensureOwner = async (req, res) => {
-  if (req.user?.role === "hotelOwner") return true;
+  if (req.user?.role === 'hotelOwner' || req.user?.role === 'owner') return true;
 
   const hasHotel = await Hotel.exists({ owner: req.user?._id });
   if (hasHotel) {
-    await req.user.constructor.findByIdAndUpdate(req.user._id, { role: "hotelOwner" });
-    req.user.role = "hotelOwner";
+    await req.user.constructor.findByIdAndUpdate(req.user._id, { role: "owner" });
+    req.user.role = "owner";
     return true;
   }
 

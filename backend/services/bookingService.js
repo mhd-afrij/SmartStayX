@@ -373,7 +373,7 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
 // -----------------------------------------------------------------------
 
 // Append-only audit write. A duplicate key means the same event was already audited.
-export const recordFinancialAudit = async ({ eventKey, action, outcome, booking, minorUnits, currency, paymentIntentId, stripeEventId, actor, reason = '' }) => {
+const recordFinancialAudit = async ({ eventKey, action, outcome, booking, minorUnits, currency, paymentIntentId, stripeEventId, actor, reason = '' }) => {
   try {
     await FinancialAuditLog.create({
       eventKey,

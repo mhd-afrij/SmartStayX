@@ -739,6 +739,8 @@ export const getHotelBookings = async (req, res) => {
           upcomingBookings: 0,
           cancelledBookings: 0,
           lastMinuteBookings: 0,
+          arrivalsToday: 0,
+          departuresToday: 0,
           bookings: [],
           rooms: [],
           trends: [],
@@ -764,6 +766,7 @@ export const getHotelBookings = async (req, res) => {
 
     const now = new Date();
     const today = new Date(now.toDateString());
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
     const page = Math.max(1, Number(req.query.page) || 1);
     const pageSize = 50;
     const trendDays = 7;
@@ -837,6 +840,36 @@ export const getHotelBookings = async (req, res) => {
                     ],
                   },
                 },
+                arrivalsToday: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $gte: ["$checkInDate", today] },
+                          { $lt: ["$checkInDate", tomorrow] },
+                          { $ne: ["$status", BOOKING_STATUS.CANCELLED] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                departuresToday: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $gte: ["$checkOutDate", today] },
+                          { $lt: ["$checkOutDate", tomorrow] },
+                          { $ne: ["$status", BOOKING_STATUS.CANCELLED] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
               },
             },
           ],
@@ -848,6 +881,7 @@ export const getHotelBookings = async (req, res) => {
       totalBookings: 0, totalRevenue: 0, activeStays: 0,
       revenueToday: 0, revenueWeek: 0, revenueMonth: 0,
       upcomingBookings: 0, cancelledBookings: 0, lastMinuteBookings: 0,
+      arrivalsToday: 0, departuresToday: 0,
     };
 
     // Rooms
@@ -951,10 +985,12 @@ export const getHotelBookings = async (req, res) => {
           week: metrics.revenueWeek,
           month: metrics.revenueMonth,
         },
-        avgRating: null,
+        avgRating: avgRating,
         upcomingBookings: metrics.upcomingBookings,
         cancelledBookings: metrics.cancelledBookings,
         lastMinuteBookings: metrics.lastMinuteBookings,
+        arrivalsToday: metrics.arrivalsToday,
+        departuresToday: metrics.departuresToday,
         bookings: filteredBookings,
         rooms,
         trends,

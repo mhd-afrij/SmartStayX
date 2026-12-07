@@ -10,7 +10,7 @@ const TIMINGS = [
 
 const round = (value) => Math.round(Number(value) * 100) / 100;
 
-export const haversineKm = (a = {}, b = {}) => {
+const haversineKm = (a = {}, b = {}) => {
   if (!Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) {
     return Number.POSITIVE_INFINITY; // unknown coordinates sort last
   }
@@ -43,7 +43,7 @@ export const orderByProximity = (items = []) => {
   return ordered;
 };
 
-export const normalizePlace = (place = {}, type = 'attraction') => ({
+const normalizePlace = (place = {}, type = 'attraction') => ({
   type,
   title: String(place.name || '').trim(),
   address: String(place.address || '').trim(),
