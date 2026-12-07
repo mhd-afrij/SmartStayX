@@ -73,6 +73,13 @@ const ChatBot = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
+  // Homepage promo opens the same drawer without lifting chat state into context.
+  useEffect(() => {
+    const openConcierge = () => setIsOpen(true);
+    window.addEventListener('smartstayx:open-chat', openConcierge);
+    return () => window.removeEventListener('smartstayx:open-chat', openConcierge);
+  }, []);
+
   const handleSendMessage = async (event) => {
     event?.preventDefault();
     const query = inputValue.trim();
@@ -261,19 +268,26 @@ const ChatBot = () => {
 
       <Motion.button
         type="button"
-        whileHover={{ scale: 1.04 }}
-        whileTap={{ scale: 0.96 }}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen((open) => !open)}
-        className="flex items-center gap-2.5 rounded-full border border-gold bg-gold px-5 py-3 text-on-accent shadow-2xl"
+        title={isOpen ? 'Close AI Concierge' : 'AI Concierge'}
+        className="relative inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)]/92 text-[var(--text)] shadow-[var(--shadow-lg)] backdrop-blur-xl transition-colors hover:bg-[var(--action)] hover:text-[var(--action-text)] hover:border-[var(--action)] cursor-pointer"
         aria-label={isOpen ? 'Close AI concierge' : 'Open AI concierge'}
         aria-expanded={isOpen}
         aria-controls="concierge-panel"
       >
-        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-on-accent" />
-        <span className="font-space text-xs font-semibold uppercase tracking-wider">
-          {isOpen ? 'Close Concierge' : 'AI Concierge'}
-        </span>
-        <MessageSquare className="ml-0.5 h-4 w-4" aria-hidden="true" />
+        {isOpen ? (
+          <X className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <MessageSquare className="h-5 w-5" aria-hidden="true" />
+        )}
+        {!isOpen && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0 right-0 h-3 w-3 rounded-full bg-[var(--accent)] ring-2 ring-[var(--surface)]"
+          />
+        )}
       </Motion.button>
     </div>
   );

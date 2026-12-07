@@ -36,7 +36,7 @@ const SIZES = {
   md: 'text-sm px-3.5 py-1.5 gap-2',
 };
 
-export const StatusBadge = ({ status = 'pending', label, size = 'sm', className = '' }) => {
+const StatusBadge = ({ status = 'pending', label, size = 'sm', className = '' }) => {
   const key = String(status).toLowerCase().replace(/\s+/g, '_');
   const current = CONFIG[key] || { tone: 'gold', text: status || 'Unknown' };
 

@@ -13,7 +13,7 @@ import {
   getCopy,
 } from '../services/conciergeService.js';
 
-export { detectIntent };
+;
 
 const buildContext = async (userId) => {
   // Only booking counts are used for LLM context; guest names, emails and IDs never leave the server.

@@ -28,7 +28,7 @@ export const ownsRoom = async (ownerId, roomId) => {
 }
 
 // Return a booking only when it belongs to one of the owner's hotels.
-export const ownsBooking = async (ownerId, bookingId) => {
+const ownsBooking = async (ownerId, bookingId) => {
   const booking = await Booking.findById(bookingId).lean()
   if (!booking) return null
   const owned = await getOwnedHotelIds(ownerId)

@@ -113,13 +113,16 @@ const Blog = () => {
           </div>
 
           {/* Primary actions */}
-          <div className="flex gap-4 pt-4">
+          <div className="flex flex-wrap gap-4 pt-4">
             <Link to="/rooms" className="gold-button px-6 py-3.5 text-sm">
               <img src={assets.arrowIcon} alt="arrow" className="w-4" />
               Book a Stay
             </Link>
             <Link to="/" className="ghost-button px-6 py-3.5 text-sm font-semibold text-adaptive/90">
               Back to Home
+            </Link>
+            <Link to="/about" className="ghost-button px-6 py-3.5 text-sm font-semibold text-adaptive/90">
+              About SmartStayX
             </Link>
           </div>
         </motion.div>

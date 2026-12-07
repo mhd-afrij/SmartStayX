@@ -279,7 +279,7 @@ const ListRoom = () => {
                     </button>
                     <button
                       className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-alert hover:border-alert/20 hover:bg-alert/10 transition-all"
-                      onClick={() => deleteRoom(room._id)}
+                      onClick={() => window.confirm('Are you sure you want to delete this room?') && deleteRoom(room._id)}
                       title="Delete"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

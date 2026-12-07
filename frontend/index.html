@@ -5,8 +5,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1A1917" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F7F3EA" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#121713" media="(prefers-color-scheme: dark)">
     <title>SmartStayX — Luxury Hotel & Sanctuary Stays</title>
 
     <!-- Google Fonts: Cormorant Garamond & Inter -->
@@ -19,8 +19,7 @@
       (function () {
         try {
           var saved = localStorage.getItem('smartstayx-theme') || localStorage.getItem('theme');
-          var system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          var theme = saved || system;
+          var theme = saved === 'dark' ? 'dark' : 'light';
           document.documentElement.dataset.theme = theme;
           document.documentElement.classList.remove('light', 'dark');
           document.documentElement.classList.add(theme);

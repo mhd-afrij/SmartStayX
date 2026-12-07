@@ -8,7 +8,7 @@ const nextDay = (value) => {
 };
 
 // DateRangePicker — paired check-in / check-out inputs with a valid minimum stay.
-export const DateRangePicker = ({
+const DateRangePicker = ({
   checkIn = '',
   checkOut = '',
   onCheckInChange,

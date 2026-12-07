@@ -10,7 +10,7 @@ import { notifyCheckInReminder } from './notificationHelper.js'
 let intervalId = null
 
 // Starts the periodic booking cleaner interval that expires pending bookings past their hold window
-export const startBookingCleaner = (options = {}) => {
+const startBookingCleanerInternal = (options = {}) => {
   const intervalMs = (options.intervalMinutes || bookingConfig.holdCleanupIntervalMinutes) * 60 * 1000
   if (intervalId) return
 
@@ -49,11 +49,11 @@ export const startBookingCleaner = (options = {}) => {
 }
 
 // Stops the booking cleaner interval
-export const stopBookingCleaner = () => {
+const stopBookingCleaner = () => {
   if (!intervalId) return
   clearInterval(intervalId)
   intervalId = null
   logger.info('Booking cleaner stopped')
 }
 
-export default startBookingCleaner
+export default startBookingCleanerInternal

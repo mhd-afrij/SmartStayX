@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ChatBot from '../../components/ChatBot';
 
@@ -62,6 +62,16 @@ describe('AI concierge drawer', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(trigger);
+    expect(screen.getByRole('log', { name: 'Concierge conversation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close AI concierge' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens from the homepage concierge promo event', () => {
+    render(<ChatBot />);
+    expect(screen.queryByRole('log', { name: 'Concierge conversation' })).not.toBeInTheDocument();
+
+    act(() => window.dispatchEvent(new Event('smartstayx:open-chat')));
+
     expect(screen.getByRole('log', { name: 'Concierge conversation' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close AI concierge' })).toHaveAttribute('aria-expanded', 'true');
   });
