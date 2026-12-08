@@ -8,7 +8,8 @@
     "server": "nodemon server.js",
     "start": "node server.js",
     "test": "node --test",
-    "db:backfill:domain": "node scripts/backfillDomainModel.js"
+    "db:backfill:domain": "node scripts/backfillDomainModel.js",
+    "dev:ai": "cd ../ai-service && .\\venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
   },
   "keywords": [],
   "author": "",
