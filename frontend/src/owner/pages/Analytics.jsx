@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { useAppContext } from "../../context/AppContext";
 import API_ENDPOINTS from "../../config/endpoints";
-import { Input, KpiCard, EmptyState } from "../../components/ui";
+import { KpiCard, EmptyState } from "../../components/ui";
+import DatePicker from "../../components/ui/DatePicker";
 import RevenueChart from "../../components/dashboard/RevenueChart";
 import useOperationsApi from "../services/useOperationsApi";
 import { toDateInput, formatMoney } from "../utils/operations";
+import { parseDate } from "@internationalized/date";
 
 const E = API_ENDPOINTS.operations;
 const thirtyDaysAgo = () => {
@@ -46,8 +48,18 @@ const Analytics = () => {
       </header>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/50 p-5 sm:flex-row">
-        <Input label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <Input label="To" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} />
+        <DatePicker
+          label="From"
+          value={from ? parseDate(from) : null}
+          minValue={null}
+          onChange={(value) => setFrom(value ? value.toString() : '')}
+        />
+        <DatePicker
+          label="To"
+          value={to ? parseDate(to) : null}
+          minValue={from ? parseDate(from) : null}
+          onChange={(value) => setTo(value ? value.toString() : '')}
+        />
       </section>
 
       {!analytics && !loading ? (

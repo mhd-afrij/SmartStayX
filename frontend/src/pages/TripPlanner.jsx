@@ -5,6 +5,8 @@ import {
   Utensils, Camera, Heart, Plane, Save, Trash2, FolderOpen, AlertCircle,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import { Calendar, DateField, DatePicker, Label } from '@heroui/react';
+import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
 import DestinationsGrid from '../components/tripPlanner/DestinationsGrid';
 import HotelPicker from '../components/tripPlanner/HotelPicker';
 import ItineraryTimeline from '../components/tripPlanner/ItineraryTimeline';
@@ -328,11 +330,91 @@ const TripPlanner = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <label htmlFor="trip-check-in" className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">Check-in Date</label>
-                  <input id="trip-check-in" type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} className="luxury-input" />
+                  <DatePicker
+                    name="check-in"
+                    value={checkInDate ? parseDate(checkInDate) : null}
+                    minValue={today(getLocalTimeZone())}
+                    onChange={(value) => {
+                      setCheckInDate(value ? value.toString() : '');
+                      const nextCheckOut = value ? value.add({ days: 1 }) : null;
+                      setCheckOutDate(nextCheckOut ? nextCheckOut.toString() : '');
+                    }}
+                  >
+                    <Label>Check-in Date</Label>
+                    <DateField.Group fullWidth>
+                      <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+                      <DateField.Suffix>
+                        <DatePicker.Trigger>
+                          <DatePicker.TriggerIndicator />
+                        </DatePicker.Trigger>
+                      </DateField.Suffix>
+                    </DateField.Group>
+                    <DatePicker.Popover>
+                      <Calendar aria-label="Check-in date">
+                        <Calendar.Header>
+                          <Calendar.YearPickerTrigger>
+                            <Calendar.YearPickerTriggerHeading />
+                            <Calendar.YearPickerTriggerIndicator />
+                          </Calendar.YearPickerTrigger>
+                          <Calendar.NavButton slot="previous" />
+                          <Calendar.NavButton slot="next" />
+                        </Calendar.Header>
+                        <Calendar.Grid>
+                          <Calendar.GridHeader>
+                            {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+                          </Calendar.GridHeader>
+                          <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+                        </Calendar.Grid>
+                        <Calendar.YearPickerGrid>
+                          <Calendar.YearPickerGridBody>
+                            {({ year }) => <Calendar.YearPickerCell year={year} />}
+                          </Calendar.YearPickerGridBody>
+                        </Calendar.YearPickerGrid>
+                      </Calendar>
+                    </DatePicker.Popover>
+                  </DatePicker>
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="trip-check-out" className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">Check-out Date</label>
-                  <input id="trip-check-out" type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} className="luxury-input" />
+                  <DatePicker
+                    name="check-out"
+                    value={checkOutDate ? parseDate(checkOutDate) : null}
+                    minValue={checkInDate ? parseDate(checkInDate).add({ days: 1 }) : today(getLocalTimeZone())}
+                    onChange={(value) => setCheckOutDate(value ? value.toString() : '')}
+                  >
+                    <Label>Check-out Date</Label>
+                    <DateField.Group fullWidth>
+                      <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+                      <DateField.Suffix>
+                        <DatePicker.Trigger>
+                          <DatePicker.TriggerIndicator />
+                        </DatePicker.Trigger>
+                      </DateField.Suffix>
+                    </DateField.Group>
+                    <DatePicker.Popover>
+                      <Calendar aria-label="Check-out date">
+                        <Calendar.Header>
+                          <Calendar.YearPickerTrigger>
+                            <Calendar.YearPickerTriggerHeading />
+                            <Calendar.YearPickerTriggerIndicator />
+                          </Calendar.YearPickerTrigger>
+                          <Calendar.NavButton slot="previous" />
+                          <Calendar.NavButton slot="next" />
+                        </Calendar.Header>
+                        <Calendar.Grid>
+                          <Calendar.GridHeader>
+                            {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+                          </Calendar.GridHeader>
+                          <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+                        </Calendar.Grid>
+                        <Calendar.YearPickerGrid>
+                          <Calendar.YearPickerGridBody>
+                            {({ year }) => <Calendar.YearPickerCell year={year} />}
+                          </Calendar.YearPickerGridBody>
+                        </Calendar.YearPickerGrid>
+                      </Calendar>
+                    </DatePicker.Popover>
+                  </DatePicker>
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="trip-guests" className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">Guests</label>

@@ -1,27 +1,28 @@
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { assets, cities } from "../assets/assets";
 import { useAppContext } from "../context/AppContext";
-
-const motionItem = {
-  hidden: { opacity: 0, y: 18 },
-  visible: (delay) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] },
-  }),
-};
+import DateRangePicker from "./ui/DateRangePicker";
 
 // Hero — Full-bleed luxury hospitality hero with floating glassy horizontal pill search bar
 const Hero = () => {
+  const reduceMotion = useReducedMotion();
+
+  const motionItem = {
+    hidden: reduceMotion ? {} : { opacity: 0, y: 18 },
+    visible: (delay) => ({
+      opacity: 1,
+      y: 0,
+      transition: { duration: reduceMotion ? 0 : 0.55, delay, ease: [0.22, 1, 0.36, 1] },
+    }),
+  };
+
   const { navigate } = useAppContext();
   const [destination, setDestination] = useState("");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState("2");
-
-  const today = new Date().toISOString().split("T")[0];
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -44,6 +45,7 @@ const Hero = () => {
         <img
           src={`${import.meta.env.BASE_URL}frames/frame-001.webp`}
           alt="SmartStayX luxury coastal resort"
+          fetchPriority="high"
           className="absolute inset-0 -z-20 h-full w-full object-cover"
         />
         {/* Editorial gradient scrim + soft bottom blend */}
@@ -128,43 +130,15 @@ const Hero = () => {
           <span aria-hidden="true" className="hidden h-8 w-px shrink-0 bg-[var(--border)] md:block" />
 
           {/* When: Check-in & Check-out */}
-          <div className="grid flex-[1.35] grid-cols-2 gap-2 px-3 py-1.5 md:flex md:items-center md:gap-3">
-            <label className="flex flex-1 cursor-pointer flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text)]">
-                Check-in
-              </span>
-              <input
-                type="date"
-                min={today}
-                value={checkIn}
-                onChange={(event) => {
-                  const nextCheckIn = event.target.value;
-                  setCheckIn(nextCheckIn);
-                  if (checkOut && nextCheckIn && checkOut <= nextCheckIn) {
-                    setCheckOut("");
-                  }
-                }}
-                aria-label="Check-in date"
-                className="mt-0.5 w-full cursor-pointer bg-transparent text-sm text-[var(--text-muted)] outline-none focus:text-[var(--text)]"
-              />
-            </label>
-
-            <span aria-hidden="true" className="hidden h-5 w-px shrink-0 bg-[var(--border)]/70 md:block" />
-
-            <label className="flex flex-1 cursor-pointer flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text)]">
-                Check-out
-              </span>
-              <input
-                type="date"
-                min={checkIn || today}
-                value={checkOut}
-                onChange={(event) => setCheckOut(event.target.value)}
-                aria-label="Check-out date"
-                className="mt-0.5 w-full cursor-pointer bg-transparent text-sm text-[var(--text-muted)] outline-none focus:text-[var(--text)]"
-              />
-            </label>
-          </div>
+          <DateRangePicker
+            checkIn={checkIn}
+            checkOut={checkOut}
+            onCheckInChange={(value) => {
+              setCheckIn(value);
+              if (checkOut && checkOut <= value) setCheckOut("");
+            }}
+            onCheckOutChange={setCheckOut}
+          />
 
           <span aria-hidden="true" className="hidden h-8 w-px shrink-0 bg-[var(--border)] md:block" />
 
@@ -214,4 +188,4 @@ const Hero = () => {
   );
 };
 
-export default Hero;
+export default Hero;

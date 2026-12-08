@@ -5,6 +5,8 @@ import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Tag, Plus, Edit3, Trash2, ChevronDown, X } from "lucide-react";
+import DatePicker from "../../components/ui/DatePicker";
+import { parseDate } from "@internationalized/date";
 
 // emptyForm — Default empty offer form state
 const emptyForm = {
@@ -234,11 +236,10 @@ const ManageOffers = () => {
             </div>
             <div>
               <p className="text-sm font-medium text-adaptive/60 mb-1.5">Expires</p>
-              <input
-                type="date"
-                className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors "
-                value={form.expiryDate}
-                onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
+              <DatePicker
+                label="Expires"
+                value={form.expiryDate ? parseDate(form.expiryDate) : null}
+                onChange={(value) => setForm({ ...form, expiryDate: value ? value.toString() : '' })}
               />
             </div>
           </div>
