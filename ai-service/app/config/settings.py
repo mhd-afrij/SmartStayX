@@ -1,0 +1,41 @@
+"""Service settings, loaded once from environment variables or .env."""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # extra="ignore" lets the same .env hold values other services use.
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_temperature: float = Field(default=0.3, ge=0.0, le=2.0)
+    gemini_max_output_tokens: int = Field(default=800, ge=64, le=8192)
+
+    backend_api_url: str = "http://localhost:3000/api"
+    ai_service_port: int = Field(default=8000, ge=1, le=65535)
+    ai_service_secret: str = ""
+    request_timeout: float = Field(default=60.0, gt=0)
+
+    max_tool_calls: int = Field(default=4, ge=1, le=8)
+
+    @property
+    def backend_base_url(self) -> str:
+        return self.backend_api_url.rstrip("/")
+
+    @property
+    def gemini_configured(self) -> bool:
+        """A key alone is not enough: the client needs a model name too."""
+        return bool(self.gemini_api_key.strip() and self.gemini_model.strip())
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+def needs_gemini_key(settings: Settings | None = None) -> bool:
+    return not (settings or get_settings()).gemini_configured
