@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import StarRating from "../components/StarRating";
 import ReviewSection from "../components/ReviewSection";
 import { Tag } from "lucide-react";
+import DateRangePicker from "../components/ui/DateRangePicker";
 
 // calcNights — Calculates the number of nights between check-in and check-out dates
 const calcNights = (checkIn, checkOut) => {
@@ -320,9 +321,9 @@ const RoomDetails = () => {
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-playfair text-white">Experience understated luxury</h2>
               <div className="flex flex-wrap gap-2">
-                {room.amenities?.map((item, index) => (
-                  <div key={index} className="flex items-center gap-2 px-3 py-2 rounded-full bg-white/5 border border-white/10">
-                    <img src={facilityIcons[item]} alt={item} className="w-4 h-4" />
+                {[...new Set(room.amenities || [])].map((item, index) => (
+                  <div key={`${item}-${index}`} className="flex items-center gap-2 px-3 py-2 rounded-full bg-white/5 border border-white/10">
+                    <img src={facilityIcons[item] || assets.badgeIcon} alt={item} className="w-4 h-4" />
                     <p className="text-xs text-white/70">{item}</p>
                   </div>
                 ))}
@@ -509,28 +510,12 @@ const RoomDetails = () => {
               )}
 
               <form className="mt-6 space-y-4" onSubmit={handleAvailabilitySubmit}>
-                <div>
-                  <label htmlFor="checkInDate" className="text-sm font-medium text-white/70">Check in</label>
-                  <input
-                    type="date"
-                    id="checkInDate"
-                    value={formValues.checkInDate}
-                    onChange={(e) => updateField("checkInDate", e.target.value)}
-                    className="luxury-input mt-2"
-                    required
-                  />
-                </div>
-                <div>
-                  <label htmlFor="checkOutDate" className="text-sm font-medium text-white/70">Check out</label>
-                  <input
-                    type="date"
-                    id="checkOutDate"
-                    value={formValues.checkOutDate}
-                    onChange={(e) => updateField("checkOutDate", e.target.value)}
-                    className="luxury-input mt-2"
-                    required
-                  />
-                </div>
+                <DateRangePicker
+                  checkIn={formValues.checkInDate}
+                  checkOut={formValues.checkOutDate}
+                  onCheckInChange={(value) => updateField("checkInDate", value)}
+                  onCheckOutChange={(value) => updateField("checkOutDate", value)}
+                />
                 <div>
                   <label htmlFor="guests" className="text-sm font-medium text-white/70">Guests</label>
                   <input

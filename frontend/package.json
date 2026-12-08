@@ -14,11 +14,14 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.3",
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
+    "@react-aria/ssr": "^3.10.1",
+    "@react-aria/utils": "^3.34.1",
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.1",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.86.0",
-    
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.1",

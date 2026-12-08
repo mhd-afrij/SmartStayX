@@ -3,9 +3,11 @@ import { toast } from "react-hot-toast";
 import { Download, FileText } from "lucide-react";
 import { useAppContext } from "../../context/AppContext";
 import API_ENDPOINTS from "../../config/endpoints";
-import { Button, Input, Select, KpiCard, EmptyState } from "../../components/ui";
+import { Button, Select, KpiCard, EmptyState } from "../../components/ui";
+import DatePicker from "../../components/ui/DatePicker";
 import useOperationsApi from "../services/useOperationsApi";
 import { toDateInput, formatMoney, buildPrintableReport } from "../utils/operations";
+import { parseDate } from "@internationalized/date";
 
 const E = API_ENDPOINTS.operations;
 const firstOfMonth = () => {
@@ -89,8 +91,18 @@ const Reports = () => {
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/50 p-5 sm:flex-row sm:items-end">
         <Select label="Report" options={REPORT_TYPES} value={type} onChange={(e) => setType(e.target.value)} />
-        <Input label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <Input label="To" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} />
+        <DatePicker
+          label="From"
+          value={from ? parseDate(from) : null}
+          minValue={null}
+          onChange={(value) => setFrom(value ? value.toString() : '')}
+        />
+        <DatePicker
+          label="To"
+          value={to ? parseDate(to) : null}
+          minValue={from ? parseDate(from) : null}
+          onChange={(value) => setTo(value ? value.toString() : '')}
+        />
       </section>
 
       {!report && !loading ? (
