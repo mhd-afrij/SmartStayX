@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 const roomSchema = new mongoose.Schema(
   {
     hotel: { type: mongoose.Schema.Types.ObjectId, ref: "Hotel", required: true }, // Parent hotel reference
+    roomCategory: { type: mongoose.Schema.Types.ObjectId, ref: "RoomCategory" }, // Optional link to reusable RoomCategory
     hotelName: { type: String, default: "" }, // Denormalized hotel name for quick display
     hotelAddress: { type: String, default: "" }, // Denormalized hotel address for quick display
     hotelCity: { type: String, default: "" }, // Denormalized hotel city for quick display

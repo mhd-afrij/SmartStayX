@@ -8,6 +8,25 @@ const hotelSchema = new mongoose.Schema(
     contact: { type: String, required: true }, // Contact phone/email
     owner: { type: String, required: true, ref: "User" }, // Clerk user ID of the hotel owner
     city: { type: String, required: true }, // City where the hotel is located
+    country: { type: String, default: "" }, // Country where the hotel is located
+    destination: { type: String, default: "" }, // Display destination e.g. "Colombo, Sri Lanka"
+    approvalStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "approved",
+    },
+    rating: { type: Number, default: 4.8, min: 0, max: 5 },
+    starRating: { type: Number, default: 4, min: 1, max: 5 },
+    hotelTypes: [{ type: String, uppercase: true, trim: true }],
+    location: {
+      type: {
+        type: String,
+        enum: ["Point"],
+      },
+      coordinates: {
+        type: [Number], // [longitude, latitude]
+      },
+    },
     image: { type: String, default: "" }, // URL to hotel main image
     description: { type: String, default: "" }, // Text description of the hotel
     currency: { type: String, default: "USD" }, // Currency used for pricing
@@ -48,9 +67,12 @@ const hotelSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Owner dashboards and public city search are the two hot filters.
+// Owner dashboards and public city/country/geo search are hot filters.
 hotelSchema.index({ owner: 1 });
 hotelSchema.index({ city: 1 });
+hotelSchema.index({ country: 1 });
+hotelSchema.index({ approvalStatus: 1 });
+hotelSchema.index({ location: "2dsphere" }, { sparse: true });
 
 const Hotel = mongoose.model("Hotel", hotelSchema);
 
