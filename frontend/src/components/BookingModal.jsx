@@ -1,6 +1,15 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronRight, ArrowLeft, X, Printer } from 'lucide-react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Calendar,
+  Users,
+  CreditCard,
+  ShieldCheck,
+  ChevronRight,
+  ArrowLeft,
+  X,
+  Printer,
+} from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import toast from 'react-hot-toast';
 import { StatusBadge } from './ui/StatusBadge';
@@ -42,6 +51,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
   // Step 3: Confirmation
   const [bookingResult, setBookingResult] = useState(null);
+  const [isPaymentPending, setIsPaymentPending] = useState(false);
 
   // ============================================================
   // MEMOIZED DERIVED STATE
@@ -64,25 +74,25 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
   // Server pricing (authoritative)
   const chargedTotal = priceCalculation?.pricing?.totalPrice ?? roomTotal;
+  const isServerPriced = Boolean(priceCalculation?.pricing?.totalPrice);
 
   // Room offers filtered to this room
   const roomOffers = useMemo(() => {
     if (!initialRoom?._id || !offers?.length) return [];
     return offers.filter((offer) => (offer.room?._id || offer.room) === initialRoom._id);
-  }, [initialRoom, offers]);
+  }, [initialRoom?._id, offers]);
 
   // ============================================================
   // EFFECTS
   // ============================================================
 
-  // Reset the wizard and sync guest details whenever the modal opens
+  // Sync initial user details when modal opens
   useEffect(() => {
     if (!isOpen) return;
 
-    setStep(1);
-    setBookingResult(null);
     setAvailabilityStatus(null);
     setPriceCalculation(null);
+    setSelectedOfferId(roomOffers[0]?._id || null);
     setGuestDetails({
       name: user?.fullName || user?.firstName || 'Guest',
       email: user?.primaryEmailAddress?.emailAddress || '',
@@ -98,13 +108,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
     setCheckInDate(tomorrow.toISOString().split('T')[0]);
     setCheckOutDate(dayAfter.toISOString().split('T')[0]);
-  }, [isOpen, initialRoom, user]);
-
-  // Default to the first offer attached to this room
-  useEffect(() => {
-    if (!isOpen) return;
-    setSelectedOfferId(roomOffers[0]?._id || null);
-  }, [isOpen, roomOffers]);
+  }, [isOpen, initialRoom, user, roomOffers]);
 
   // Calculate price when dates/offer change
   useEffect(() => {
@@ -115,7 +119,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
       roomId: initialRoom._id,
       checkInDate,
       checkOutDate,
-      guests: Number(guests),
+      guests,
     };
     if (selectedOfferId) payload.offerId = selectedOfferId;
 
@@ -127,123 +131,110 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
       // silently fail - price will fall back to roomTotal
     });
 
-    return () => { active = false; };
-  }, [isOpen, initialRoom?._id, checkInDate, checkOutDate, guests, selectedOfferId, axios]);
+    if (!isOpen) return null;
 
-  // Clear the availability result once the guest leaves step 1
+return () => { active = false; };
+  }, [isOpen, initialRoom?._id, checkInDate, checkOutDate, guests, selectedOfferId]);
+
+  // Reset availability state when leaving step 1
   useEffect(() => {
     if (step !== 1) {
       setAvailabilityStatus(null);
     }
   }, [step]);
 
-  // ============================================================
-  // ACTIONS
-  // ============================================================
 
-  // handleVerifyDates — step 1: confirm the room is free, then advance
+// ============================================================
+// STEP RENDERER
+// ============================================================
+
+  // Reset step-specific state when step changes
+  useEffect(() => {
+    if (step === 1) {
+      setAvailabilityStatus(null);
+      setPriceCalculation(null);
+    }
+    if (step === 2 && user) {
+      setGuestDetails((prev) => ({
+        name: user.fullName || user.firstName || prev.name,
+        email: user.primaryEmailAddress?.emailAddress || prev.email,
+        phone: user.phoneNumbers?.[0]?.phoneNumber || prev.phone,
+        specialRequests: prev.specialRequests,
+      }));
+    }
+  }, [step, user]);
+
   const handleVerifyDates = async () => {
-    if (!initialRoom?._id || nights < 1) {
-      toast.error('Check-out must be after check-in.');
+    if (!checkInDate || !checkOutDate || nights <= 0) {
+      toast.error('Please select valid check-in and check-out dates.');
       return;
     }
-
     setIsVerifyingAvailability(true);
+    setAvailabilityStatus(null);
     try {
       const { data } = await axios.post('/api/bookings/check-availability', {
-        room: initialRoom._id,
+        room: initialRoom?._id,
         checkInDate,
         checkOutDate,
       });
-
-      if (data.success && data.isAvailable) {
+      if (data?.isAvailable) {
         setAvailabilityStatus('available');
         setStep(2);
       } else {
         setAvailabilityStatus('unavailable');
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Could not verify availability.');
+      toast.error(error?.response?.data?.message || 'Could not verify room availability.');
     } finally {
       setIsVerifyingAvailability(false);
     }
   };
 
-  // handleFinalizeBooking — step 2: create the reservation, then pay or confirm
   const handleFinalizeBooking = async () => {
-    if (!initialRoom?._id) return;
-    if (!guestDetails.name.trim() || !guestDetails.email.trim() || !guestDetails.phone.trim()) {
-      toast.error('Name, email and phone are required.');
+    if (!guestDetails.name?.trim() || !guestDetails.email?.trim()) {
+      toast.error('Please enter your name and email address.');
       return;
     }
-    if (!user) {
-      toast.error('Please sign in to complete this reservation.');
-      return;
-    }
-
     setIsSubmittingStep2(true);
     try {
-      const payload = {
-        room: initialRoom._id,
-        checkInDate,
-        checkOutDate,
-        guests: Number(guests),
-        guestDisplayName: guestDetails.name.trim(),
-        guestEmail: guestDetails.email.trim(),
-        guestPhone: guestDetails.phone.trim(),
-        specialRequests: guestDetails.specialRequests.trim(),
-        paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
-      };
-      if (selectedOfferId) payload.offerId = selectedOfferId;
-
       const token = await getToken();
-      const { data } = await axios.post('/api/bookings/book', payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!data.success) {
-        toast.error(data.message || 'Could not create the reservation.');
-        return;
+      const { data } = await axios.post(
+        '/api/bookings/book',
+        {
+          room: initialRoom?._id,
+          checkInDate,
+          checkOutDate,
+          guests,
+          guestDetails,
+          paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
+          offerId: selectedOfferId || undefined,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (data?.success) {
+        setBookingResult(data.booking || data);
+        setStep(3);
+      } else {
+        toast.error(data?.message || 'Failed to complete booking.');
       }
-
-      setBookingResult(data.booking);
-
-      if (paymentChoice === 'stripe') {
-        const checkout = await axios.post(
-          '/api/bookings/create-checkout-session',
-          { bookingId: data.booking._id },
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
-        if (checkout.data?.url) {
-          window.location.assign(checkout.data.url); // Stripe returns to /my-bookings
-          return;
-        }
-        // Booking exists, so let the guest settle it later from My Bookings
-        toast.error('Online payment is unavailable right now. Pay from My Bookings.');
-      }
-
-      setStep(3);
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Could not create the reservation.');
+      toast.error(error?.response?.data?.message || 'Failed to complete booking.');
     } finally {
       setIsSubmittingStep2(false);
     }
   };
-
-  // ============================================================
-  // STEP RENDERER
-  // ============================================================
 
   // STEP 3: Booking Confirmed
   const step3 = () => {
     if (!bookingResult) return null;
 
     const paymentMethod = bookingResult.paymentMethod || 'Pay At Hotel';
-    const isStripe = String(paymentMethod).toLowerCase() === 'stripe';
     const isPaid = bookingResult.isPaid;
     const status = bookingResult.status || 'pending';
 
-    return (
+    if (!isOpen) return null;
+
+return (
       <motion.div initial={false} animate={{ opacity: 1, scale: 1 }} className="space-y-6">
         <div
           className="p-6 md:p-8 rounded-3xl bg-white dark:bg-espresso border-2 border-gold dark:border-gold shadow-xl relative overflow-hidden"
@@ -288,7 +279,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
             <div>
               <span className="text-black/50 block">Payment</span>
               <span className="font-semibold text-gold dark:text-gold uppercase">
-                {isStripe
+                {paymentMethod === 'stripe'
                   ? isPaid ? 'Paid online' : 'Awaiting Stripe payment'
                   : 'Pay at hotel'}
               </span>
@@ -303,7 +294,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
               </span>
             </div>
             <span className="text-xl font-bold font-space text-gold dark:text-gold">
-              {formatPrice(bookingResult.totalPrice ?? chargedTotal)}
+              {formatPrice(chargedTotal)}
             </span>
           </div>
 
@@ -333,7 +324,12 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
   };
   // STEP 2: Guest & Payment
   const step2 = () => {
-    return (
+    const isStripe = paymentChoice === 'stripe';
+    const isPayAtHotel = paymentChoice === 'pay_at_hotel';
+
+    if (!isOpen) return null;
+
+return (
       <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
         <div>
           <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
@@ -380,30 +376,6 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
               className="luxury-input"
               placeholder="+1 (555) 234-5678"
             />
-
-            <span className="block mt-4 mb-2 text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-              Payment Method
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { value: 'stripe', label: 'Pay online', hint: 'Secure Stripe checkout' },
-                { value: 'pay_at_hotel', label: 'Pay at hotel', hint: 'Settle on arrival' },
-              ].map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setPaymentChoice(option.value)}
-                  className={`p-3 rounded-xl border text-left text-xs transition-colors ${
-                    paymentChoice === option.value
-                      ? 'border-gold bg-gold/10 text-gold'
-                      : 'border-black/10 dark:border-white/10 text-black/60 dark:text-white/60'
-                  }`}
-                >
-                  <span className="block font-semibold">{option.label}</span>
-                  <span className="block opacity-70">{option.hint}</span>
-                </button>
-              ))}
-            </div>
           </div>
 
           {/* RIGHT COLUMN: Booking Summary */}
@@ -458,15 +430,14 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
             onClick={handleFinalizeBooking}
             disabled={isSubmittingStep2}
           >
-            Lock Reservation & Continue <ChevronRight className="w-4 h-4" />
+            Lock Reservation & Continue <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </motion.div>
     );
   };
   // STEP 1: Stay & Rate
-  const step1 = () => (
-    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
+  const step1 = () => (    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
       <div>
         <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
           Select Dates & Occupancy
@@ -561,16 +532,15 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
     </motion.div>
   );
 
-  const steps = [
-    step1,
-    step2,
-    step3,
-  ];
+const steps = [
+  step1,
+  step2,
+  step3,
+];
 
-  // The modal stays mounted by its parent, so render nothing while closed
-  if (!isOpen) return null;
+if (!isOpen) return null;
 
-  return (
+return (
   <div
     className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-md overflow-y-auto"
     onClick={onClose}
@@ -627,11 +597,11 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
       {/* Dynamic Wizard Body */}
       <div className="p-6 md:p-8 max-h-[75vh] overflow-y-auto">
-        {steps[step - 1]}
+        {steps[step - 1]()}
       </div>
     </motion.div>
   </div>
-  );
+);
 };
 
 export default BookingModal;

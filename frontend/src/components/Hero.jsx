@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { assets, cities } from "../assets/assets";
+import { assets } from "../assets/assets";
 import { useAppContext } from "../context/AppContext";
 import DateRangePicker from "./ui/DateRangePicker";
 
@@ -18,7 +18,15 @@ const Hero = () => {
     }),
   };
 
-  const { navigate } = useAppContext();
+  const { navigate, rooms } = useAppContext();
+  const availableCities = useMemo(() => {
+    const set = new Set();
+    (rooms || []).forEach((room) => {
+      const city = room.hotel?.city || room.hotelCity;
+      if (city && typeof city === "string") set.add(city.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [rooms]);
   const [destination, setDestination] = useState("");
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
@@ -42,16 +50,19 @@ const Hero = () => {
     <div className="relative bg-[var(--bg)]">
       {/* Full-bleed Hero Canvas */}
       <section className="relative isolate flex min-h-[78vh] w-full items-center overflow-hidden pt-28 pb-24 md:min-h-[82vh] md:pt-32 md:pb-28">
-        <img
-          src={`${import.meta.env.BASE_URL}frames/frame-001.webp`}
-          alt="SmartStayX luxury coastal resort"
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
+        <video
+          src={`${import.meta.env.BASE_URL}hero-bg.mp4`}
+          autoPlay
+          loop
+          muted
+          playsInline
+          aria-hidden="true"
+          className="absolute inset-0 -z-20 h-full w-full object-cover brightness-110 contrast-105"
         />
         {/* Editorial gradient scrim + soft bottom blend */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0D1410]/88 via-[#0D1410]/62 to-[#0D1410]/30"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0D1410]/75 via-[#0D1410]/45 to-[#0D1410]/15"
         />
         <div
           aria-hidden="true"
@@ -119,7 +130,7 @@ const Hero = () => {
               className="mt-0.5 w-full cursor-pointer appearance-none bg-transparent text-sm text-[var(--text-muted)] outline-none focus:text-[var(--text)]"
             >
               <option value="">Search destinations</option>
-              {cities.map((city) => (
+              {availableCities.map((city) => (
                 <option key={city} value={city}>
                   {city}
                 </option>
@@ -188,4 +199,4 @@ const Hero = () => {
   );
 };
 
-export default Hero;
+export default Hero;

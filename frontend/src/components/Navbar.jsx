@@ -48,6 +48,7 @@ const Navbar = () => {
     { key: "home", path: "/", end: true },
     { key: "hotels", path: "/rooms" },
     { key: "tripPlanner", path: "/trip-planner" },
+    { key: "map", label: "Map", path: "/location-overview" },
     { key: "blog", path: "/blog" },
     { key: "about", path: "/about" },
   ];
@@ -107,7 +108,7 @@ const Navbar = () => {
 
   // Shared surface classes adapting cleanly between hero overlay and scrolled/inner bar
   const utilityPillClass = isHeroOverlay
-    ? "border-white/20 bg-white/10 text-white/90 hover:bg-white/15 hover:border-white/35"
+    ? "border-white/25 bg-black/30 text-white hover:bg-black/40 hover:border-white/40"
     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)]";
 
   const navLinkClass = ({ isActive }) =>
