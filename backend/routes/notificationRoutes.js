@@ -1,7 +1,8 @@
 // notificationRoutes.js — Notification delivery and preference routes
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, requireActiveAccount, authorizePermissions } from "../middleware/authMiddleware.js";
+import { PERMISSIONS } from "../constants/roles.js";
 import {
   getNotifications,
   markAsRead,
@@ -9,6 +10,12 @@ import {
   getGuestNotifications,
   markGuestAsRead,
   markAllGuestAsRead,
+  getUnreadCount,
+  deleteNotification,
+  getNotificationPreferences,
+  updateNotificationPreferences,
+  createAnnouncement,
+  listAnnouncements,
 } from "../controllers/notificationController.js";
 
 const notificationRouter = express.Router();
@@ -24,6 +31,16 @@ const limiter = rateLimit({
 notificationRouter.get("/guest", limiter, protect, getGuestNotifications);
 notificationRouter.put("/guest/read-all", limiter, protect, markAllGuestAsRead);
 notificationRouter.put("/guest/:notificationId/read", limiter, protect, markGuestAsRead);
+
+// Phase 4 REST endpoints
+notificationRouter.get("/unread", limiter, protect, requireActiveAccount, getUnreadCount);
+notificationRouter.get("/preferences", limiter, protect, requireActiveAccount, getNotificationPreferences);
+notificationRouter.patch("/preferences", limiter, protect, requireActiveAccount, updateNotificationPreferences);
+notificationRouter.post("/announcements", limiter, protect, requireActiveAccount, authorizePermissions(PERMISSIONS.NOTIFICATIONS_SEND), createAnnouncement);
+notificationRouter.get("/announcements", limiter, protect, requireActiveAccount, listAnnouncements);
+notificationRouter.patch("/read-all", limiter, protect, requireActiveAccount, markAllAsRead);
+notificationRouter.patch("/:notificationId/read", limiter, protect, requireActiveAccount, markAsRead);
+notificationRouter.delete("/:id", limiter, protect, requireActiveAccount, deleteNotification);
 
 // GET / — Get notifications for the authenticated user (rate-limited)
 notificationRouter.get("/", limiter, protect, getNotifications);
