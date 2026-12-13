@@ -3,9 +3,11 @@ import express from 'express'
 import 'dotenv/config'
 import cors from 'cors'
 import helmet from 'helmet'
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import mongoSanitize from 'express-mongo-sanitize'
 import { clerkMiddleware } from '@clerk/express'
+import swaggerUi from 'swagger-ui-express'
+import { openApiSpec } from './config/swagger.js'
 
 import connectDB from './config/db.js'
 import connectCloudinary from './config/cloudinary.js'
@@ -23,6 +25,7 @@ import hotelRouter from './routes/hotelRoutes.js'
 import roomRouter from './routes/roomRoutes.js'
 import bookingRouter from './routes/bookingRoutes.js'
 import offerRouter from './routes/offerRoutes.js'
+import locationRouter from './routes/locationRoutes.js'
 import serviceRouter from './routes/serviceRoutes.js'
 import chatRouter from './routes/chatRoutes.js'
 import recommendationRouter from './routes/recommendationRoutes.js'
@@ -35,6 +38,12 @@ import itineraryRouter from './routes/itineraryRoutes.js'
 import transportRouter from './routes/transportRoutes.js'
 import destinationRouter from './routes/destinationRoutes.js'
 import operationsRouter from './routes/operationsRoutes.js'
+import hotelTypeRouter from './routes/hotelTypeRoutes.js'
+import roomCategoryRouter from './routes/roomCategoryRoutes.js'
+import classificationRouter from './routes/classificationRoutes.js'
+import paymentRouter from './routes/paymentRoutes.js'
+import invoiceRouter from './routes/invoiceRoutes.js'
+import { handlePaymentWebhook } from './controllers/paymentController.js'
 
 const app = express()
 
@@ -58,6 +67,7 @@ app.use(helmet())
 // ---------------------------------------------------------------------------
 
 app.post('/api/bookings/stripe-webhook', express.raw({ type: 'application/json' }), stripeWebhook)
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), handlePaymentWebhook)
 
 app.post(
   '/api/clerk',
@@ -84,6 +94,10 @@ app.use(rateLimit({
 // ---------------------------------------------------------------------------
 
 app.use(express.json())
+
+// Swagger / OpenAPI documentation
+app.get('/api/openapi.json', (req, res) => res.json(openApiSpec))
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec))
 
 // ---------------------------------------------------------------------------
 // NoSQL injection sanitisation (skipped for webhook routes)
@@ -137,8 +151,11 @@ app.get('/', (req, res) => res.send('API is Working'))
 
 app.use('/api/user', userRouter)
 app.use('/api/hotels', hotelRouter)
+app.use('/api/locations', locationRouter)
 app.use('/api/rooms', roomRouter)
 app.use('/api/bookings', bookingRouter)
+app.use('/api/payments', paymentRouter)
+app.use('/api/invoices', invoiceRouter)
 app.use('/api/offers', offerRouter)
 app.use('/api/services', serviceRouter)
 app.use('/api/chat', chatRouter)
@@ -152,6 +169,9 @@ app.use('/api/routes', transportRouter)
 app.use('/api/destinations', destinationRouter)
 app.use('/api/itinerary', itineraryRouter)
 app.use('/api/operations', operationsRouter)
+app.use('/api/hotel-types', hotelTypeRouter)
+app.use('/api/room-categories', roomCategoryRouter)
+app.use('/api', classificationRouter)
 
 // ---------------------------------------------------------------------------
 // Error handler — must be registered after all routes
