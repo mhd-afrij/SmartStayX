@@ -7,7 +7,6 @@ import {
 import { useAppContext } from '../context/AppContext';
 import { Calendar, DateField, DatePicker, Label } from '@heroui/react';
 import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
-import DestinationsGrid from '../components/tripPlanner/DestinationsGrid';
 import HotelPicker from '../components/tripPlanner/HotelPicker';
 import ItineraryTimeline from '../components/tripPlanner/ItineraryTimeline';
 import Title from '../components/Title';
@@ -28,7 +27,7 @@ const ACTIVE_TRIP_KEY = 'smartstayx-active-trip';
 const TripPlanner = () => {
   const { formatPrice, navigate, user, getToken, axios, selectedLanguage } = useAppContext();
 
-  const [plannerStep, setPlannerStep] = useState(1);
+  const [plannerStep, setPlannerStep] = useState(2);
   const [selectedDestination, setSelectedDestination] = useState('Paris');
   const [checkInDate, setCheckInDate] = useState(() => {
     const d = new Date();
@@ -274,10 +273,9 @@ const TripPlanner = () => {
 
           <div className="mt-8 inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-full bg-white dark:bg-ink border border-ivory dark:border-white/10 shadow-sm text-xs font-medium">
             {[
-              { id: 1, label: '1. Destination' },
-              { id: 2, label: '2. Preferences' },
-              { id: 3, label: '3. Stay' },
-              { id: 4, label: '4. Itinerary & Budget' },
+              { id: 2, label: '1. Preferences' },
+              { id: 3, label: '2. Stay' },
+              { id: 4, label: '3. Itinerary & Budget' },
             ].map((step) => (
               <button
                 key={step.id}
@@ -299,26 +297,6 @@ const TripPlanner = () => {
           <div role="alert" className="mx-auto mb-6 flex max-w-4xl items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> {planError}
           </div>
-        )}
-
-        {plannerStep === 1 && (
-          <Motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-black dark:text-white">Choose Your Destination</h2>
-                <p className="text-xs text-black/50 dark:text-white/50">
-                  Select a featured luxury destination to begin tailored curation.
-                </p>
-              </div>
-              <Button variant="primary" onClick={() => setPlannerStep(2)} disabled={!selectedDestination}>
-                Next: Travel Dates <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
-            </div>
-            <DestinationsGrid
-              selected={selectedDestination}
-              onSelect={(dest) => { setSelectedDestination(dest); setPlannerStep(2); }}
-            />
-          </Motion.div>
         )}
 
         {plannerStep === 2 && (

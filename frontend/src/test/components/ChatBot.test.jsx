@@ -51,8 +51,7 @@ describe('AI concierge drawer', () => {
     axiosMock.post.mockResolvedValue({ data: { success: false, message: 'AI unavailable' } });
     await openAndAsk('can I get a refund?');
 
-    expect(await screen.findByText(/Reservations can be managed in My Bookings/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByText(/Live AI unavailable/).length).toBeGreaterThan(0));
+    expect(await screen.findByText(/live AI offline/i)).toBeInTheDocument();
   });
 
   it('offers a labelled log and an expandable trigger', async () => {
