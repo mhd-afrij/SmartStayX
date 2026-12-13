@@ -93,7 +93,7 @@ const Footer = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Your email address"
                 aria-label="Email address"
-                className="h-11 flex-1 rounded-[var(--radius-md)] border border-white/15 bg-white/8 px-3.5 text-sm text-white placeholder:text-white/45 outline-none transition-colors focus:border-[#D6B36A]"
+                className="h-11 flex-1 rounded-[var(--radius-md)] border border-white/15 bg-white/8 px-3.5 text-sm text-white outline-none transition-colors focus:border-[#D6B36A]"
               />
               <button
                 type="submit"

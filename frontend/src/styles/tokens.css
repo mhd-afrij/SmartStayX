@@ -138,6 +138,13 @@ html.light {
   --color-border-subtle: var(--border);
 }
 
+.glass-panel {
+  background: color-mix(in srgb, var(--surface-panel, var(--surface)) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+}
+
 /* ============ Dark theme (complete inverse) ============ */
 
 /* shortcut: public pages are still dark-authored; .legacy-dark keeps them readable
@@ -199,4 +206,11 @@ html.dark,
   --color-error: var(--danger);
   --color-info: var(--info);
   --color-border-subtle: var(--border);
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--surface-panel, var(--surface)) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
 }

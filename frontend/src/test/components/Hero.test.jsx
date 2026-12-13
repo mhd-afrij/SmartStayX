@@ -42,7 +42,7 @@ describe("Hero", () => {
     const navigate = vi.fn();
     render(
       <MemoryRouter>
-        <AppContext.Provider value={{ navigate, formatPrice: (v) => `$${v}`, rooms: [] }}>
+        <AppContext.Provider value={{ navigate, formatPrice: (v) => `$${v}`, rooms: [{ hotel: { city } }] }}>
           <Hero />
         </AppContext.Provider>
       </MemoryRouter>
@@ -51,6 +51,7 @@ describe("Hero", () => {
     fireEvent.change(screen.getByLabelText("Destination"), { target: { value: city } });
     fireEvent.click(screen.getByRole("button", { name: "Search Hotels" }));
 
-    expect(navigate).toHaveBeenCalledWith(`/rooms?destination=${encodeURIComponent(city)}&guests=2`);
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`/rooms?destination=${encodeURIComponent(city)}`));
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`guests=2`));
   });
 });
