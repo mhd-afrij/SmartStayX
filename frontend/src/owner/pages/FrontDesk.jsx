@@ -125,7 +125,7 @@ const FrontDesk = () => {
       cancelled = true;
       if (qrInstance) {
         Promise.resolve(qrInstance.stop()).catch(() => {}).finally(() => {
-          try { qrInstance.clear(); } catch {}
+          try { qrInstance.clear(); } catch { /* ignore */ }
         });
       }
     };

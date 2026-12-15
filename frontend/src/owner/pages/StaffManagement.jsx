@@ -18,7 +18,7 @@ const StaffManagement = () => {
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState({ name: "", role: "Housekeeping" })
-  const [hotels, setHotels] = useState([])
+  const [, setHotels] = useState([])
   const [confirmState, setConfirmState] = useState({ open: false, id: null, title: "", message: "" })
 
   // requestConfirm — Opens a confirmation modal before deleting staff

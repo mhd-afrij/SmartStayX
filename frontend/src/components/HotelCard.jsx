@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -42,12 +42,14 @@ const HotelCard = ({ room = {}, onBook, onToggleWishlist }) => {
 
   const [imgIndex, setImgIndex] = useState(0);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [prevRoomId, setPrevRoomId] = useState(room._id);
   const [isWishlisted, setIsWishlisted] = useState(() => readWishlist().includes(room._id));
 
-  useEffect(() => {
+  if (prevRoomId !== room._id) {
+    setPrevRoomId(room._id);
     setImgIndex(0);
     setImgLoaded(false);
-  }, [room._id]);
+  }
 
   const currentImage = images[imgIndex] || assets.placeholderImage;
   const isAvailable = room.isAvailable !== false;

@@ -688,7 +688,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem("smartstayx-theme", theme);
-    try { localStorage.setItem("theme", theme); } catch (e) {}
+    try { localStorage.setItem("theme", theme); } catch { /* ignore storage errors */ }
     const root = document.documentElement;
     if (theme === "dark") {
       root.classList.add("dark");
