@@ -24,7 +24,6 @@ const Dashboard = () => {
     getToken,
     axios,
     selectedHotelId,
-    setSelectedHotelId,
     dashboardData,
     setDashboardData,
     formatPrice,

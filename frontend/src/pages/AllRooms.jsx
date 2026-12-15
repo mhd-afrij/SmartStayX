@@ -1,10 +1,8 @@
 // AllRooms — Browse all available rooms with filtering, sorting, and pagination
 import React, { useContext, useState, useMemo, useEffect } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
-import { destinationLocaleConfig } from "../assets/assets";
 import { motion, AnimatePresence } from "framer-motion";
-import { assets } from "../assets/assets";
 import { HotelCardSkeleton } from "../components/ui/Skeletons";
 
 const ITEMS_PER_PAGE = 8;
@@ -53,8 +51,7 @@ const StarRating = ({ rating }) => {
 
 // AllRooms — Main room browsing page with filters, sort, pagination, and search params
 const AllRooms = () => {
-  const { rooms, formatPrice, convertPrice, selectedCurrency, currency, setSelectedCurrency, setSelectedLanguage } = useContext(AppContext);
-  const navigate = useNavigate();
+  const { rooms, formatPrice, convertPrice, selectedCurrency, currency } = useContext(AppContext);
   const [searchParams, setSearchParams] = useSearchParams();
   const [pageLoading, setPageLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
@@ -241,7 +238,6 @@ const AllRooms = () => {
     }));
   };
 
-  const totalRooms = rooms.length;
   const filteredCount = allFiltered.length;
 
   return (

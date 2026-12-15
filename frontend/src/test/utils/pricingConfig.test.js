@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { PRICING_CONFIG, FALLBACK_VALUES } from '../../constants/pricingConfig';
 
 vi.mock('../../config/ConfigManager', () => {
