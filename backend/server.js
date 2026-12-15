@@ -44,6 +44,8 @@ import classificationRouter from './routes/classificationRoutes.js'
 import paymentRouter from './routes/paymentRoutes.js'
 import invoiceRouter from './routes/invoiceRoutes.js'
 import { handlePaymentWebhook } from './controllers/paymentController.js'
+import { protect, requireHotelOwner } from './middleware/authMiddleware.js'
+import { reportMaintenance } from './controllers/housekeepingController.js'
 
 const app = express()
 
@@ -169,6 +171,7 @@ app.use('/api/routes', transportRouter)
 app.use('/api/destinations', destinationRouter)
 app.use('/api/itinerary', itineraryRouter)
 app.use('/api/operations', operationsRouter)
+app.post('/api/maintenance/report', protect, requireHotelOwner, reportMaintenance)
 app.use('/api/hotel-types', hotelTypeRouter)
 app.use('/api/room-categories', roomCategoryRouter)
 app.use('/api', classificationRouter)
