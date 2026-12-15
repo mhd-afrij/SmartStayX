@@ -4,7 +4,7 @@ import { CardSkeleton } from '../ui/Skeletons'
 
 // HotelPicker — Hotel selection component for trip planner itinerary creation
 const HotelPicker = ({ destination, selectedHotel, onSelect }) => {
-  const { getToken, formatPrice, translate } = useAppContext()
+  const { getToken, translate } = useAppContext()
   const [hotels, setHotels] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)

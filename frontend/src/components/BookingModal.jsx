@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -80,7 +80,6 @@ const BookingModal = ({
 
   // Step 3: Confirmation
   const [bookingResult, setBookingResult] = useState(null);
-  const [isPaymentPending, setIsPaymentPending] = useState(false);
   const qrContainerRef = useRef(null);
 
   // ============================================================

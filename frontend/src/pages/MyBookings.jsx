@@ -37,7 +37,7 @@ const StarInput = ({ value, onChange }) => (
 
 // MyBookings — Displays user bookings with payment, cancellation, refund, and service request actions
 const MyBookings = () => {
-    const { getToken, formatPrice, translate, user, axios } = useAppContext();
+    const { getToken, formatPrice, translate, axios } = useAppContext();
     const [bookings, setBookings] = useState([])
     const [loading, setLoading] = useState(true)
     const [payingId, setPayingId] = useState(null)
@@ -49,10 +49,6 @@ const MyBookings = () => {
     const [reviewForm, setReviewForm] = useState({ rating: 0, satisfaction: "", comment: "" })
     const [activeTab, setActiveTab] = useState('all')
     const [reviewSubmitting, setReviewSubmitting] = useState(false)
-
-    // Derive latest confirmed booking for service eligibility
-    const confirmedBookings = bookings.filter((b) => b.status === "confirmed");
-    const latestConfirmed = confirmedBookings[confirmedBookings.length - 1];
 
     const now = new Date();
     const upcomingBookings = bookings.filter((b) => b.status !== 'cancelled' && new Date(b.checkOutDate) >= now);
@@ -67,11 +63,6 @@ const MyBookings = () => {
         : activeTab === 'cancelled'
         ? cancelledBookings
         : bookings;
-
-    // openServiceFor — Opens the service request modal for a booking room
-    const openServiceFor = (roomId, hotelId) => {
-        setServiceModal({ open: true, roomId, hotelId });
-    };
 
     // fetchBookings — Loads the current user's bookings from the API
     const fetchBookings = async ({ showLoader = false } = {}) => {
