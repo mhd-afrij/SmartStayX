@@ -17,9 +17,9 @@ export const Button = ({
 
   const variantClasses = {
     primary:
-      'bg-gold hover:bg-ink text-on-accent shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
+      'bg-gold hover:bg-[var(--accent-hover)] text-on-accent shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
     accent:
-      'bg-gold text-on-accent font-semibold shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
+      'bg-gold hover:bg-[var(--accent-hover)] text-on-accent font-semibold shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
     secondary:
       'bg-ivory hover:bg-ivory text-gold dark:bg-espresso dark:text-ivory rounded-full',
     ghost:
