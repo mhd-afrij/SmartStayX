@@ -3,19 +3,15 @@ import { Link } from "react-router-dom";
 import HotelCard from "./HotelCard";
 import Title from "./Title";
 import BookingModal from "./BookingModal";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "./ui/Carousel";
+import { HotelCardSkeleton } from "./ui/Skeletons";
 import { useAppContext } from "../context/AppContext";
-
-const SkeletonCard = () => (
-  <div className="luxury-card animate-pulse overflow-hidden">
-    <div className="bg-[var(--surface-sunken)]" style={{ aspectRatio: "4/3" }} />
-    <div className="space-y-3 p-5">
-      <div className="h-3 w-1/3 rounded bg-[var(--surface-sunken)]" />
-      <div className="h-5 w-3/4 rounded bg-[var(--surface-sunken)]" />
-      <div className="h-3 w-1/2 rounded bg-[var(--surface-sunken)]" />
-      <div className="mt-4 h-9 w-full rounded bg-[var(--surface-sunken)]" />
-    </div>
-  </div>
-);
 
 // FeaturedDestination — Single unified room discovery section backed by real API rooms
 const FeaturedDestination = () => {
@@ -45,7 +41,7 @@ const FeaturedDestination = () => {
         {isLoading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <SkeletonCard key={i} />
+              <HotelCardSkeleton key={i} />
             ))}
           </div>
         ) : displayRooms.length === 0 ? (
@@ -64,15 +60,27 @@ const FeaturedDestination = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {displayRooms.map((room) => (
-              <HotelCard
-                key={room._id || room.id}
-                room={room}
-                onBook={setBookingRoom}
-              />
-            ))}
-          </div>
+          <Carousel
+            opts={{ align: "start", loop: false }}
+            className="w-full"
+            aria-label="Featured rooms and suites"
+          >
+            <CarouselContent className="-ml-5 py-2">
+              {displayRooms.map((room) => (
+                <CarouselItem
+                  key={room._id || room.id}
+                  className="basis-full pl-5 md:basis-1/2 lg:basis-1/3"
+                >
+                  <HotelCard
+                    room={room}
+                    onBook={setBookingRoom}
+                  />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="hidden sm:grid" />
+            <CarouselNext className="hidden sm:grid" />
+          </Carousel>
         )}
       </div>
 

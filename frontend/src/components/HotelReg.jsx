@@ -5,7 +5,7 @@ import { useAppContext } from '../../src/context/AppContext';
 import toast from 'react-hot-toast'
 
 const HotelReg = () => {
-  const{setShowHotelReg,axios,getToken,setIsOwner,navigate}=useAppContext()
+  const{setShowHotelReg,axios,getToken,setIsOwner,navigate,setDashboardData}=useAppContext()
 
     const[name,setName]=useState("")
     const[address,setAddress]=useState("")
@@ -16,11 +16,26 @@ const HotelReg = () => {
     const onSubmitHandler =async (event)=>{
       try {
         event.preventDefault();
-        const {data} =await axios.post ('/api/hotels/',{name,contact,address,city},{headers: {Authorization : `Bearer ${await getToken()}`}})
+        const token = await getToken();
+        const {data} =await axios.post ('/api/hotels/',{name,contact,address,city},{headers: {Authorization : `Bearer ${token}`}})
 
         if(data.success){
           toast.success(data.message)
           setIsOwner(true)
+          try {
+            const ownerRes = await axios.get('/api/hotels/owner', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (ownerRes.data?.success && ownerRes.data.hotels?.length > 0) {
+              setDashboardData((prev) => ({
+                ...prev,
+                hotel: ownerRes.data.hotel || ownerRes.data.hotels[0],
+                allHotels: ownerRes.data.hotels,
+              }));
+            }
+          } catch {
+            // Dashboard will still refresh on navigation.
+          }
           setShowHotelReg(false)
           navigate('/Owner')
         }else{

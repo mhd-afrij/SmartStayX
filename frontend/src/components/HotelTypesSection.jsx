@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Title from "./Title";
 import { useAppContext } from "../context/AppContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/Card";
+import { CardSkeleton } from "./ui/Skeletons";
 
 const HotelTypesSection = () => {
   const { axios, navigate } = useAppContext();
@@ -45,7 +46,7 @@ const HotelTypesSection = () => {
         {loading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="luxury-card h-64 animate-pulse bg-[var(--surface)]" />
+              <CardSkeleton key={i} />
             ))}
           </div>
         ) : hotelTypes.length === 0 ? (
