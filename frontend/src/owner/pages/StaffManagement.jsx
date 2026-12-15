@@ -5,6 +5,7 @@ import { useAppContext } from "../../context/AppContext"
 import { toast } from "react-hot-toast"
 import { Users, Plus, Pencil, Trash2, ToggleLeft, ToggleRight } from "lucide-react"
 import ConfirmModal from "../../components/dashboard/ConfirmModal"
+import { TableSkeleton } from "../../components/ui/Skeletons"
 
 // ROLES — Available staff role types
 const ROLES = ["Housekeeping", "Maintenance", "Room Service", "Front Desk"]
@@ -206,10 +207,7 @@ const StaffManagement = () => {
 
       <div className="luxury-card overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center">
-            <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-gold border-t-transparent" />
-            <p className="mt-3 text-sm text-adaptive/40">Loading staff...</p>
-          </div>
+          <TableSkeleton rows={5} columns={4} className="border-0 rounded-none" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-sm">

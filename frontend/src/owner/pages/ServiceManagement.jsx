@@ -5,6 +5,7 @@ import { useAppContext } from "../../context/AppContext"
 import { toast } from "react-hot-toast"
 import { ConciergeBell, CheckCircle, XCircle } from "lucide-react"
 import ConfirmModal from "../../components/dashboard/ConfirmModal"
+import { TableSkeleton } from "../../components/ui/Skeletons"
 
 // SERVICE_TYPES — Supported room service categories
 const SERVICE_TYPES = ["Housekeeping", "Maintenance", "Room Service", "Other"]
@@ -164,10 +165,7 @@ const ServiceManagement = () => {
         </div>
 
         {loading ? (
-          <div className="p-8 text-center">
-            <div className="h-8 w-8 mx-auto animate-spin rounded-full border-2 border-gold border-t-transparent" />
-            <p className="mt-3 text-sm text-adaptive/40">Loading requests...</p>
-          </div>
+          <TableSkeleton rows={5} columns={5} className="border-0 rounded-none" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px] text-sm">

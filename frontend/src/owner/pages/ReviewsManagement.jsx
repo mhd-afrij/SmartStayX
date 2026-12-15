@@ -4,13 +4,13 @@ import { motion } from "framer-motion";
 import { Star, Eye, EyeOff } from "lucide-react";
 import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
+import { ReviewSkeleton } from "../../components/ui/Skeletons";
 
 // ReviewsManagement — Owner panel for moderating guest reviews and toggling visibility
 const ReviewsManagement = () => {
-  const { axios, getToken, user } = useAppContext();
+  const { axios, getToken, user, selectedHotelId, setSelectedHotelId } = useAppContext();
   const [reviews, setReviews] = useState([]);
   const [hotels, setHotels] = useState([]);
-  const [selectedHotelId, setSelectedHotelId] = useState("all");
   const [loading, setLoading] = useState(true);
 
   // loadOwnerReviews — Fetches owner's reviews grouped by hotel
@@ -92,9 +92,10 @@ const ReviewsManagement = () => {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
-          <div className="w-5 h-5 mx-auto rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin" />
-          <p className="text-sm text-adaptive/40 mt-3">Loading reviews...</p>
+        <div className="grid gap-4">
+          <ReviewSkeleton />
+          <ReviewSkeleton />
+          <ReviewSkeleton />
         </div>
       ) : filteredReviews.length === 0 ? (
         <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
