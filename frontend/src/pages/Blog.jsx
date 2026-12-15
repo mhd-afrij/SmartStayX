@@ -9,7 +9,7 @@ import blogData from '../data/blogData';
 
 // Blog — Displays a destination travel article with highlights, tips, and navigation
 const Blog = () => {
-  const { navigate, translate } = useAppContext();
+  const { navigate } = useAppContext();
 
   // Pick the requested destination article or fall back to Maldives.
   const params = new URLSearchParams(window.location.search);

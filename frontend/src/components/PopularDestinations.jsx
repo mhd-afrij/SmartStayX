@@ -98,21 +98,6 @@ const PopularDestinations = () => {
       .slice(0, 5);
   }, [hotels, rooms]);
 
-  const handleFocusOnGlobe = (e, countryName) => {
-    e.stopPropagation();
-    window.dispatchEvent(
-      new CustomEvent("smartstayx:focus-destination", {
-        detail: { country: countryName },
-      })
-    );
-    const globeEl = document.getElementById("explore-world");
-    if (globeEl) {
-      globeEl.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      navigate("/location-overview");
-    }
-  };
-
   return (
     <section id="popular-destinations" className="luxury-section bg-[var(--bg)]">
       <div className="mx-auto max-w-7xl space-y-10">

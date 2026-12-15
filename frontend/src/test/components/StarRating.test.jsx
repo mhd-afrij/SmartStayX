@@ -2,9 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import StarRating from '../../components/StarRating';
 
-const starFilledSrc = expect.stringContaining('star_icon');
-const starOutlinedSrc = expect.stringContaining('star_icon');
-
 vi.mock('../../assets/assets', () => ({
   assets: {
     starIconFilled: '/assets/star_icon_filled.png',

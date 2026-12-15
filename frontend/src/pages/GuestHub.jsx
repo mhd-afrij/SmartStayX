@@ -94,7 +94,7 @@ const GuestHub = () => {
   const { axios, getToken, user, formatPrice } = useAppContext()
   const [tab, setTab] = useState('profile')
   const [reservationTab, setReservationTab] = useState('upcoming')
-  const [profile, setProfile] = useState(null)
+  const [, setProfile] = useState(null)
   const [profileForm, setProfileForm] = useState(null)
   const [bookings, setBookings] = useState([])
   const [loyalty, setLoyalty] = useState(null)
