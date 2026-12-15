@@ -14,12 +14,14 @@ const CustomTooltip = ({ active, payload, formatPrice }) => {
   return (
     <div className="rounded-lg border border-line bg-panel px-3 py-2.5 shadow-[var(--shadow-md)]">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
-        {point.label}
+        {point.label || point.date}
       </p>
       <p className="num mt-1 text-sm font-semibold text-adaptive">{formatPrice(point.revenue || 0)}</p>
-      <p className="mt-0.5 text-xs text-muted">
-        {point.bookings || 0} booking{point.bookings === 1 ? "" : "s"} created
-      </p>
+      {point.bookings !== undefined && (
+        <p className="mt-0.5 text-xs text-muted">
+          {point.bookings} booking{point.bookings === 1 ? "" : "s"} created
+        </p>
+      )}
     </div>
   );
 };
@@ -49,20 +51,22 @@ const RevenueChart = ({ revenueData = [], formatPrice = (v) => String(v ?? 0), r
           <h2 className="text-[15px] font-semibold text-adaptive">Revenue</h2>
           <p className="mt-0.5 text-xs text-muted">Last 7 days · paid bookings</p>
         </div>
-        <dl className="flex items-center gap-5">
-          <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Today</dt>
-            <dd className="num text-sm font-semibold text-adaptive">{formatPrice(revenue.today || 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">7 days</dt>
-            <dd className="num text-sm font-semibold text-adaptive">{formatPrice(revenue.week || 0)}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">30 days</dt>
-            <dd className="num text-sm font-semibold text-adaptive">{formatPrice(revenue.month || 0)}</dd>
-          </div>
-        </dl>
+        {revenue && (
+          <dl className="flex items-center gap-5">
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Today</dt>
+              <dd className="num text-sm font-semibold text-adaptive">{formatPrice(revenue.today || 0)}</dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">7 days</dt>
+              <dd className="num text-sm font-semibold text-adaptive">{formatPrice(revenue.week || 0)}</dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">30 days</dt>
+              <dd className="num text-sm font-semibold text-adaptive">{formatPrice(revenue.month || 0)}</dd>
+            </div>
+          </dl>
+        )}
       </div>
 
       <div className="h-[260px] w-full min-w-0 px-2 pb-3 pt-5 sm:px-3">
