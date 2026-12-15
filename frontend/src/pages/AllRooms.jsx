@@ -5,6 +5,7 @@ import { AppContext } from "../context/AppContext";
 import { destinationLocaleConfig } from "../assets/assets";
 import { motion, AnimatePresence } from "framer-motion";
 import { assets } from "../assets/assets";
+import { HotelCardSkeleton } from "../components/ui/Skeletons";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -33,25 +34,8 @@ const formatSearchDate = (value) => {
   });
 };
 
-// SkeletonCard — Animated placeholder card shown while rooms are loading
-const SkeletonCard = () => (
-  <div className="luxury-card overflow-hidden animate-pulse">
-    <div className="h-44 bg-white/5" />
-    <div className="p-5 space-y-3">
-      <div className="h-5 w-3/4 rounded bg-white/5" />
-      <div className="h-3 w-1/2 rounded bg-white/5" />
-      <div className="h-3 w-2/3 rounded bg-white/5" />
-      <div className="flex gap-1.5 mt-4">
-        <div className="h-5 w-16 rounded-full bg-white/5" />
-        <div className="h-5 w-16 rounded-full bg-white/5" />
-      </div>
-      <div className="flex items-center justify-between mt-5 pt-4 border-t border-white/8">
-        <div className="h-5 w-20 rounded bg-white/5" />
-        <div className="h-9 w-16 rounded bg-white/5" />
-      </div>
-    </div>
-  </div>
-);
+// SkeletonCard — Reusable HotelCardSkeleton shown while rooms are loading
+const SkeletonCard = HotelCardSkeleton;
 
 // StarRating — Renders star icons based on numeric rating value
 const StarRating = ({ rating }) => {
@@ -167,6 +151,20 @@ const AllRooms = () => {
   };
 
   const filterDestination = (room) => {
+    const amenityParam = searchParams.get("amenity");
+    if (amenityParam) {
+      const q = amenityParam.trim().toLowerCase();
+      const list = Array.isArray(room.amenities) ? room.amenities : [];
+      const matchesAmenity = list.some((a) => {
+        const lower = String(a).toLowerCase();
+        if (lower.includes(q)) return true;
+        if (q === "restaurant" && lower.includes("dining")) return true;
+        if (q === "beachfront" && lower.includes("beach")) return true;
+        return false;
+      });
+      if (!matchesAmenity) return false;
+    }
+
     const hotelTypeParam = searchParams.get("hotelType");
     if (hotelTypeParam) {
       const types = Array.isArray(room.hotel?.hotelTypes) ? room.hotel.hotelTypes : [];

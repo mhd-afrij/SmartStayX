@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAppContext } from '../../context/AppContext'
+import { CardSkeleton } from '../ui/Skeletons'
 
 // HotelPicker — Hotel selection component for trip planner itinerary creation
 const HotelPicker = ({ destination, selectedHotel, onSelect }) => {
@@ -37,9 +38,9 @@ const HotelPicker = ({ destination, selectedHotel, onSelect }) => {
 
   if (loading) {
     return (
-      <div className='max-w-3xl mx-auto text-center py-8'>
-        <div className='h-6 w-6 rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin mx-auto mb-3' />
-        <p className='text-xs text-white/40 font-space'>{translate('findingHotels')}</p>
+      <div className='max-w-3xl mx-auto grid grid-cols-1 gap-4 sm:grid-cols-2 py-4' aria-label={translate('findingHotels')}>
+        <CardSkeleton />
+        <CardSkeleton />
       </div>
     )
   }

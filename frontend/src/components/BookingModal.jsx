@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   Calendar,
   Users,
@@ -9,22 +10,49 @@ import {
   ArrowLeft,
   X,
   Printer,
+  MapPin,
+  BedDouble,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import toast from 'react-hot-toast';
 import { StatusBadge } from './ui/StatusBadge';
 import Button from './ui/Button';
+import DateRangePicker from './ui/DateRangePicker';
 
 // ============================================================
 // BookingModal — 3-Step Integrated Booking Workflow
 // SmartStayX — Editorial Luxury Hospitality
 // ============================================================
 
-const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
+const COUNTRY_CODES = [
+  { code: '+1', label: 'US / CA (+1)' },
+  { code: '+44', label: 'UK (+44)' },
+  { code: '+94', label: 'LK (+94)' },
+  { code: '+91', label: 'IN (+91)' },
+  { code: '+971', label: 'AE (+971)' },
+  { code: '+65', label: 'SG (+65)' },
+  { code: '+60', label: 'MY (+60)' },
+  { code: '+66', label: 'TH (+66)' },
+  { code: '+61', label: 'AU (+61)' },
+  { code: '+49', label: 'DE (+49)' },
+  { code: '+33', label: 'FR (+33)' },
+  { code: '+81', label: 'JP (+81)' },
+  { code: '+86', label: 'CN (+86)' },
+  { code: '+966', label: 'SA (+966)' },
+];
+
+const BookingModal = ({
+  isOpen,
+  onClose,
+  initialRoom,
+  initialHotel,
+  initialConfirmedBooking = null,
+  initialStep = 1,
+}) => {
   const { formatPrice, axios, getToken, user, navigate, offers } = useAppContext();
 
   // Step state: 1: Dates & Rate, 2: Guest & Payment, 3: Confirmation
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(initialStep);
 
   // ============================================================
   // STATE — 3-Step Booking Workflow
@@ -46,12 +74,14 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
     phone: '',
     specialRequests: '',
   });
+  const [countryCode, setCountryCode] = useState('+1');
   const [paymentChoice, setPaymentChoice] = useState('stripe');
   const [isSubmittingStep2, setIsSubmittingStep2] = useState(false);
 
   // Step 3: Confirmation
   const [bookingResult, setBookingResult] = useState(null);
   const [isPaymentPending, setIsPaymentPending] = useState(false);
+  const qrContainerRef = useRef(null);
 
   // ============================================================
   // MEMOIZED DERIVED STATE
@@ -86,10 +116,27 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
   // EFFECTS
   // ============================================================
 
-  // Sync initial user details when modal opens
+  // Sync initial user details or pre-confirmed Stripe booking when modal opens
   useEffect(() => {
     if (!isOpen) return;
 
+    if (initialConfirmedBooking) {
+      setBookingResult(initialConfirmedBooking);
+      setStep(3);
+      if (initialConfirmedBooking.checkInDate) {
+        setCheckInDate(new Date(initialConfirmedBooking.checkInDate).toISOString().split('T')[0]);
+      }
+      if (initialConfirmedBooking.checkOutDate) {
+        setCheckOutDate(new Date(initialConfirmedBooking.checkOutDate).toISOString().split('T')[0]);
+      }
+      if (initialConfirmedBooking.guests) {
+        setGuests(Number(initialConfirmedBooking.guests));
+      }
+      return;
+    }
+
+    setBookingResult(null);
+    setStep(initialStep || 1);
     setAvailabilityStatus(null);
     setPriceCalculation(null);
     setSelectedOfferId(roomOffers[0]?._id || null);
@@ -108,7 +155,7 @@ const BookingModal = ({ isOpen, onClose, initialRoom, initialHotel }) => {
 
     setCheckInDate(tomorrow.toISOString().split('T')[0]);
     setCheckOutDate(dayAfter.toISOString().split('T')[0]);
-  }, [isOpen, initialRoom, user, roomOffers]);
+  }, [isOpen, initialRoom, user, roomOffers, initialConfirmedBooking, initialStep]);
 
   // Calculate price when dates/offer change
   useEffect(() => {
@@ -205,14 +252,33 @@ return () => { active = false; };
           checkInDate,
           checkOutDate,
           guests,
-          guestDetails,
+          guestDetails: {
+            ...guestDetails,
+            phone: guestDetails.phone?.trim().startsWith('+')
+              ? guestDetails.phone.trim()
+              : `${countryCode} ${guestDetails.phone?.trim() || ''}`.trim(),
+          },
           paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
           offerId: selectedOfferId || undefined,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (data?.success) {
-        setBookingResult(data.booking || data);
+        const createdBooking = data.booking || data;
+        if (paymentChoice === 'stripe') {
+          const checkoutRes = await axios.post(
+            '/api/bookings/create-checkout-session',
+            { bookingId: createdBooking._id },
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          if (checkoutRes.data?.success && checkoutRes.data?.url) {
+            window.location.assign(checkoutRes.data.url);
+            return;
+          }
+          toast.error(checkoutRes.data?.message || 'Unable to start Stripe checkout. Complete payment from My Bookings.');
+          return;
+        }
+        setBookingResult(createdBooking);
         setStep(3);
       } else {
         toast.error(data?.message || 'Failed to complete booking.');
@@ -225,99 +291,255 @@ return () => { active = false; };
   };
 
   // STEP 3: Booking Confirmed
+  const escapeHtml = (value) =>
+    String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
   const step3 = () => {
     if (!bookingResult) return null;
 
     const paymentMethod = bookingResult.paymentMethod || 'Pay At Hotel';
-    const isPaid = bookingResult.isPaid;
-    const status = bookingResult.status || 'pending';
+    const isPaid = Boolean(bookingResult.isPaid);
+    const status = bookingResult.status || 'confirmed';
+    const bookingId = bookingResult._id || bookingResult.idempotencyKey || '';
+    const referenceCode = bookingResult.idempotencyKey || bookingResult._id || '';
+    const qrPayload = bookingId ? `SMARTSTAYX:BOOKING:${bookingId}` : referenceCode;
+    const displayCheckIn = checkInDate || (bookingResult.checkInDate ? new Date(bookingResult.checkInDate).toISOString().split('T')[0] : '');
+    const displayCheckOut = checkOutDate || (bookingResult.checkOutDate ? new Date(bookingResult.checkOutDate).toISOString().split('T')[0] : '');
+    const displayGuests = bookingResult.guests || guests;
+    const displayNights = bookingResult.nights || nights || 1;
+    const displayTotal = bookingResult.totalPrice ?? chargedTotal;
+    const displayHotel = bookingResult.hotel?.name || hotelName;
+    const displayRoom = bookingResult.room?.roomType || initialRoom?.roomType || 'Deluxe Sanctuary';
+    const paymentLabel =
+      paymentMethod === 'Stripe' || paymentMethod === 'stripe'
+        ? isPaid ? 'Paid' : 'Payment Pending (Stripe)'
+        : isPaid ? 'Paid' : 'Payment Pending';
+
+    const handlePrintPass = () => {
+      const qrSvg = qrContainerRef.current?.querySelector('svg')?.outerHTML || '';
+      const win = window.open('', '_blank', 'width=840,height=920');
+      if (!win) {
+        toast.error('Please allow pop-ups to print your reservation pass.');
+        return;
+      }
+      const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Reservation Pass — ${escapeHtml(referenceCode)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #161815; background: #ffffff; }
+    .pass { max-width: 720px; margin: 0 auto; border: 1.5px solid #d4af6a; border-radius: 18px; overflow: hidden; }
+    .header { background: #161815; color: #ffffff; padding: 22px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #d4af6a; font-weight: 700; }
+    .hotel { font-size: 22px; font-weight: 700; margin: 4px 0 2px; }
+    .room { font-size: 13px; color: #d5d7d2; }
+    .ref-box { text-align: right; }
+    .ref-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #a7aca3; }
+    .ref-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700; color: #d4af6a; margin-top: 3px; }
+    .body { padding: 26px 28px; display: grid; grid-template-columns: 1fr 190px; gap: 24px; align-items: center; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #6b7068; margin-bottom: 3px; }
+    .field-val { font-size: 14px; font-weight: 600; color: #161815; }
+    .total-row { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e4e6e1; display: flex; justify-content: space-between; align-items: baseline; }
+    .total-val { font-size: 22px; font-weight: 700; color: #9c7a38; }
+    .qr-panel { border: 1px solid #e4e6e1; border-radius: 14px; padding: 14px; text-align: center; background: #faf9f6; }
+    .qr-panel svg { width: 148px; height: 148px; display: block; margin: 0 auto; }
+    .qr-hint { font-size: 11px; color: #555952; margin-top: 10px; line-height: 1.4; }
+    .footer { background: #f6f4ee; padding: 12px 28px; font-size: 11px; color: #5f635c; border-top: 1px solid #e4e6e1; display: flex; justify-content: space-between; }
+    @media print { body { padding: 0; } .pass { border-color: #b8934f; } }
+  </style>
+</head>
+<body>
+  <div class="pass">
+    <div class="header">
+      <div>
+        <div class="brand">SmartStayX · Reservation Pass</div>
+        <div class="hotel">${escapeHtml(displayHotel)}</div>
+        <div class="room">${escapeHtml(displayRoom)}${(bookingResult.hotel?.city || hotel?.city) ? ` · ${escapeHtml(bookingResult.hotel?.city || hotel?.city)}` : ''}</div>
+      </div>
+      <div class="ref-box">
+        <div class="ref-label">Reference Code</div>
+        <div class="ref-code">${escapeHtml(referenceCode)}</div>
+      </div>
+    </div>
+    <div class="body">
+      <div>
+        <div class="grid">
+          <div>
+            <div class="field-label">Primary Guest</div>
+            <div class="field-val">${escapeHtml(bookingResult.guestDisplayName || guestDetails.name || 'Guest')}</div>
+          </div>
+          <div>
+            <div class="field-label">Guests &amp; Stay</div>
+            <div class="field-val">${escapeHtml(displayGuests)} Guests · ${escapeHtml(displayNights)} Night${displayNights === 1 ? '' : 's'}</div>
+          </div>
+          <div>
+            <div class="field-label">Check-in</div>
+            <div class="field-val">${escapeHtml(displayCheckIn)}</div>
+          </div>
+          <div>
+            <div class="field-label">Check-out</div>
+            <div class="field-val">${escapeHtml(displayCheckOut)}</div>
+          </div>
+          <div>
+            <div class="field-label">Payment</div>
+            <div class="field-val" style="color:${isPaid ? '#15803d' : '#b45309'};">${escapeHtml(paymentLabel)}</div>
+          </div>
+          <div>
+            <div class="field-label">Status</div>
+            <div class="field-val" style="text-transform:capitalize;">${escapeHtml(status.replace('_', ' '))}</div>
+          </div>
+        </div>
+        <div class="total-row">
+          <span class="field-label" style="margin:0;">Total Amount</span>
+          <span class="total-val">${escapeHtml(formatPrice(displayTotal))}</span>
+        </div>
+        ${!isPaid ? `<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:11px;line-height:1.45;"><strong>Caution:</strong> Payment is pending. Please pay at the hotel on your confirmed check-in date (${escapeHtml(displayCheckIn)}), otherwise your booking will be automatically cancelled.</div>` : ''}
+      </div>
+      <div class="qr-panel">
+        ${qrSvg}
+        <div class="qr-hint">Show this QR code at the Front Desk for express check-in.</div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>Generated ${escapeHtml(new Date().toLocaleDateString())}</span>
+      <span>${escapeHtml(guestDetails.email || bookingResult.guestEmail || '')}</span>
+    </div>
+  </div>
+</body>
+</html>`;
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 150);
+    };
 
     if (!isOpen) return null;
 
-return (
-      <motion.div initial={false} animate={{ opacity: 1, scale: 1 }} className="space-y-6">
-        <div
-          className="p-6 md:p-8 rounded-3xl bg-white dark:bg-espresso border-2 border-gold dark:border-gold shadow-xl relative overflow-hidden"
-        >
-          <div className="flex justify-between items-start border-b pb-4 mb-4 border-black/10 dark:border-white/10">
-            <div>
-              <span className="luxury-kicker text-gold">Reservation Details</span>
-              <h3 className="font-playfair text-2xl font-bold text-black dark:text-white mt-1">
-                {hotelName}
-              </h3>
-              <p className="text-xs text-black/60 dark:text-white/60">{initialRoom?.roomType}</p>
+    return (
+      <motion.div initial={false} animate={{ opacity: 1, scale: 1 }} className="space-y-5">
+        <div className="rounded-2xl border border-gold/40 bg-white dark:bg-espresso/90 p-5 sm:p-6 shadow-xl">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
+            {/* Left: Reservation Details */}
+            <div className="min-w-0 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/10 dark:border-white/10 pb-3.5">
+                <div className="min-w-0">
+                  <h3 className="font-playfair text-xl font-bold text-black dark:text-white truncate">
+                    {displayHotel}
+                  </h3>
+                  <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+                    {displayRoom}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                      isPaid
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    {isPaid ? 'Paid' : 'Payment Pending'}
+                  </span>
+                  <StatusBadge status={status} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                <div>
+                  <span className="text-black/50 dark:text-white/50 block">Primary Guest</span>
+                  <span className="font-semibold text-black dark:text-white">
+                    {bookingResult.guestDisplayName || guestDetails.name || 'Guest'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-black/50 dark:text-white/50 block">Guests &amp; Nights</span>
+                  <span className="font-semibold text-black dark:text-white">
+                    {displayGuests} Guests · {displayNights} Night{displayNights !== 1 ? 's' : ''}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-black/50 dark:text-white/50 block">Check-in</span>
+                  <span className="font-semibold font-space text-black dark:text-white">{displayCheckIn}</span>
+                </div>
+                <div>
+                  <span className="text-black/50 dark:text-white/50 block">Check-out</span>
+                  <span className="font-semibold font-space text-black dark:text-white">{displayCheckOut}</span>
+                </div>
+                <div>
+                  <span className="text-black/50 dark:text-white/50 block">Payment</span>
+                  <span className={`font-semibold uppercase ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-300'}`}>
+                    {paymentLabel}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-black/50 dark:text-white/50 block">Total</span>
+                  <span className="text-base font-bold font-space text-gold">
+                    {formatPrice(displayTotal)}
+                  </span>
+                </div>
+              </div>
+
+              {!isPaid && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                  <strong className="font-semibold">Caution — Payment Pending:</strong> Please complete your payment at the hotel on your confirmed check-in date (<strong>{displayCheckIn}</strong>). If payment is not made on that date, your reservation will be <strong>automatically cancelled</strong>.
+                </div>
+              )}
             </div>
-            <div className="text-right">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-black/40 dark:text-white/40 block">
+
+            {/* Right: Scannable QR Pass Stub */}
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-black/10 dark:border-white/15 bg-ivory/70 dark:bg-ink/60 p-4 text-center md:w-48">
+              <div
+                ref={qrContainerRef}
+                className="rounded-xl bg-white p-2.5 shadow-sm border border-black/5"
+              >
+                <QRCodeSVG
+                  value={qrPayload}
+                  size={128}
+                  level="M"
+                  bgColor="#FFFFFF"
+                  fgColor="#121713"
+                />
+              </div>
+              <span className="mt-2.5 text-[10px] uppercase tracking-widest text-black/50 dark:text-white/50">
                 Reference Code
               </span>
-              <span className="text-base font-mono font-bold text-gold dark:text-gold">
-                {bookingResult.idempotencyKey || bookingResult._id}
+              <span className="mt-0.5 max-w-full truncate font-mono text-[11px] font-semibold text-gold">
+                {referenceCode}
+              </span>
+              <span className="mt-1 text-[11px] text-black/60 dark:text-white/60">
+                Show QR at Front Desk
               </span>
             </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-3 text-xs border-b border-black/10 dark:border-white/10">
-            <div>
-              <span className="text-black/50 block">Guest</span>
-              <span className="font-semibold text-black dark:text-white">
-                {bookingResult.guestDisplayName || 'Guest'}
-              </span>
-            </div>
-            <div>
-              <span className="text-black/50 block">Dates</span>
-              <span className="font-semibold text-black dark:text-white">
-                {checkInDate} — {checkOutDate}
-              </span>
-            </div>
-            <div>
-              <span className="text-black/50 block">Guests</span>
-              <span className="font-semibold text-black dark:text-white">
-                {guests} Persons
-              </span>
-            </div>
-            <div>
-              <span className="text-black/50 block">Payment</span>
-              <span className="font-semibold text-gold dark:text-gold uppercase">
-                {paymentMethod === 'stripe'
-                  ? isPaid ? 'Paid online' : 'Awaiting Stripe payment'
-                  : 'Pay at hotel'}
-              </span>
-            </div>
-          </div>
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <Button
+            variant="ghost"
+            onClick={handlePrintPass}
+            icon={Printer}
+          >
+            Print details
+          </Button>
 
-          <div className="pt-4 flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <StatusBadge status={status} />
-              <span className="text-xs font-medium text-black/60 dark:text-white/60">
-                Status reported by the reservation system
-              </span>
-            </div>
-            <span className="text-xl font-bold font-space text-gold dark:text-gold">
-              {formatPrice(chargedTotal)}
-            </span>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="pt-4 flex flex-wrap gap-3 justify-end">
-            <Button
-              variant="ghost"
-              onClick={() => window.print()}
-              icon={Printer}
-            >
-              Print details
-            </Button>
-
-            <Button
-              variant="primary"
-              onClick={() => {
-                onClose();
-                navigate('/my-bookings');
-              }}
-            >
-              View in My Bookings
-            </Button>
-          </div>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onClose();
+              navigate('/my-bookings');
+            }}
+          >
+            View in My Bookings
+          </Button>
         </div>
       </motion.div>
     );
@@ -329,93 +551,157 @@ return (
 
     if (!isOpen) return null;
 
-return (
-      <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
+    return (
+      <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-5">
         <div>
-          <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
-            Primary Guest Contact
+          <h3 className="font-playfair text-xl font-semibold text-black dark:text-white">
+            Primary Guest Contact & Payment
           </h3>
-          <p className="text-xs text-black/60 dark:text-white/60 mt-1">
-            Your reservation confirmation will be sent here.
+          <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+            Your reservation confirmation will be sent to this contact.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-5 items-start">
+          {/* LEFT COLUMN: Guest Information & Payment Choice */}
+          <div className="space-y-3.5">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={guestDetails.name}
+                onChange={(e) => setGuestDetails({ ...guestDetails, name: e.target.value })}
+                className="luxury-input h-11"
+                placeholder="Eleanor Vance"
+              />
+            </div>
 
-          {/* LEFT COLUMN: Guest Information */}
-          <div>
-            <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-              Full Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={guestDetails.name}
-              onChange={(e) => setGuestDetails({ ...guestDetails, name: e.target.value })}
-              className="luxury-input"
-              placeholder="e. Eleanor Vance"
-            />
-            <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-              Email Address *
-            </label>
-            <input
-              type="email"
-              required
-              value={guestDetails.email}
-              onChange={(e) => setGuestDetails({ ...guestDetails, email: e.target.value })}
-              className="luxury-input"
-              placeholder="name@example.com"
-            />
-            <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-              Mobile Phone Number *
-            </label>
-            <input
-              type="tel"
-              value={guestDetails.phone}
-              onChange={(e) => setGuestDetails({ ...guestDetails, phone: e.target.value })}
-              className="luxury-input"
-              placeholder="+1 (555) 234-5678"
-            />
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+                Email Address *
+              </label>
+              <input
+                type="email"
+                required
+                value={guestDetails.email}
+                onChange={(e) => setGuestDetails({ ...guestDetails, email: e.target.value })}
+                className="luxury-input h-11"
+                placeholder="name@example.com"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+                Mobile Phone Number *
+              </label>
+              <div className="grid grid-cols-[8.25rem_minmax(0,1fr)] gap-2">
+                <select
+                  aria-label="Country code"
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="luxury-select h-11 !w-full"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  value={guestDetails.phone}
+                  onChange={(e) => setGuestDetails({ ...guestDetails, phone: e.target.value })}
+                  className="luxury-input h-11 min-w-0 !w-full"
+                  placeholder="(555) 234-5678"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              <span className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+                Payment Method
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPaymentChoice('stripe')}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    isStripe
+                      ? 'border-gold bg-gold/15 text-gold'
+                      : 'border-black/10 dark:border-white/10 text-black/70 dark:text-white/70 hover:border-gold/40'
+                  }`}
+                >
+                  <CreditCard className="h-3.5 w-3.5 shrink-0" />
+                  Pay Online (Stripe)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentChoice('pay_at_hotel')}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    isPayAtHotel
+                      ? 'border-gold bg-gold/15 text-gold'
+                      : 'border-black/10 dark:border-white/10 text-black/70 dark:text-white/70 hover:border-gold/40'
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  Pay at Hotel
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* RIGHT COLUMN: Booking Summary */}
-          <div className="sticky top-6 self-start md:sticky md:top-6 max-w-sm">
-            <div className="p-5 rounded-2xl bg-ivory/30 dark:bg-ink/30 border border-ivory/20 dark:border-white/20 h-full">
-              <h4 className="font-playfair text-lg font-semibold text-gold dark:text-gold mb-3">
-                Booking Summary
-              </h4>
+          <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-ivory/60 dark:bg-espresso/70 p-5">
+            <h4 className="font-playfair text-lg font-semibold text-gold mb-4">
+              Booking Summary
+            </h4>
 
-              <div className="space-y-3 text-sm text-black/80 dark:text-white/50">
-                <div>
-                  <span className="font-medium text-black dark:text-white">Hotel</span>
-                  <span className="font-bold text-gold dark:text-gold">{hotelName}</span>
-                </div>
-                <div>
-                  <span className="font-medium text-black dark:text-white">Room</span>
-                  <span className="font-bold text-gold dark:text-gold">{initialRoom?.roomType || 'Deluxe Sanctuary'}</span>
-                </div>
-                <div>
-                  <span className="font-medium text-black dark:text-white">Check-in</span>
-                  <span className="font-bold text-gold dark:text-gold">{checkInDate}</span>
-                </div>
-                <div>
-                  <span className="font-medium text-black dark:text-white">Check-out</span>
-                  <span className="font-bold text-gold dark:text-gold">{checkOutDate}</span>
-                </div>
-                <div>
-                  <span className="font-medium text-black dark:text-white">Guests</span>
-                  <span className="font-bold text-gold dark:text-gold">{guests} Persons</span>
-                </div>
-                <div className="border-t pt-3">
-                  <span className="font-medium text-black dark:text-white">Nights</span>
-                  <span className="font-bold text-gold dark:text-gold">{nights}</span>
-                </div>
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-black/60 dark:text-white/60 shrink-0">Hotel</dt>
+                <dd className="font-semibold text-black dark:text-white text-right">{hotelName}</dd>
               </div>
+              <div className="flex items-start justify-between gap-4">
+                <dt className="text-black/60 dark:text-white/60 shrink-0">Room</dt>
+                <dd className="font-semibold text-black dark:text-white text-right">
+                  {initialRoom?.roomType || 'Deluxe Sanctuary'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-black/60 dark:text-white/60 shrink-0">Check-in</dt>
+                <dd className="font-medium font-space text-black dark:text-white">{checkInDate}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-black/60 dark:text-white/60 shrink-0">Check-out</dt>
+                <dd className="font-medium font-space text-black dark:text-white">{checkOutDate}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-black/60 dark:text-white/60 shrink-0">Guests</dt>
+                <dd className="font-medium text-black dark:text-white">
+                  {guests} {guests === 1 ? 'Person' : 'Persons'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-black/60 dark:text-white/60 shrink-0">Nights</dt>
+                <dd className="font-medium font-space text-black dark:text-white">{nights}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 pt-3.5 border-t border-black/10 dark:border-white/10 flex items-baseline justify-between gap-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-black/60 dark:text-white/60">
+                {isServerPriced ? 'Confirmed Total' : 'Estimated Total'}
+              </span>
+              <span className="text-xl font-bold font-space text-gold">
+                {formatPrice(chargedTotal)}
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="pt-4 flex justify-between">
+        <div className="pt-2 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
             onClick={() => setStep(1)}
@@ -437,55 +723,91 @@ return (
     );
   };
   // STEP 1: Stay & Rate
-  const step1 = () => (    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6">
+  const previewImage = initialRoom?.images?.[0] || hotel?.image || '';
+  const hotelCity = hotel?.city || initialRoom?.hotelCity || '';
+  const amenitiesPreview = Array.isArray(initialRoom?.amenities) ? initialRoom.amenities.slice(0, 3) : [];
+
+  const step1 = () => (
+    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-4">
+      {/* Hotel & Room Preview Card */}
+      <div className="flex flex-col sm:flex-row gap-3.5 rounded-xl border border-black/10 dark:border-white/10 bg-ivory/60 dark:bg-espresso/70 p-3">
+        <div className="relative h-24 w-full sm:h-20 sm:w-32 shrink-0 overflow-hidden rounded-lg bg-black/10 dark:bg-white/5">
+          {previewImage ? (
+            <img
+              src={previewImage}
+              alt={initialRoom?.roomType || hotelName}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-gold/60">
+              <BedDouble className="h-6 w-6" />
+            </div>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="truncate font-playfair text-base font-semibold text-black dark:text-white">
+                {initialRoom?.roomType || 'Deluxe Sanctuary'}
+              </h3>
+              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-black/60 dark:text-white/60">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-gold" />
+                <span className="truncate">
+                  {hotelName}{hotelCity ? ` · ${hotelCity}` : ''}
+                </span>
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <span className="font-space text-base font-bold text-gold">
+                {formatPrice(basePricePerNight)}
+              </span>
+              <span className="block text-[11px] text-black/50 dark:text-white/50">per night</span>
+            </div>
+          </div>
+
+          {amenitiesPreview.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {amenitiesPreview.map((amenity) => (
+                <span
+                  key={amenity}
+                  className="rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-black/70 dark:text-white/70"
+                >
+                  {amenity}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       <div>
-        <h3 className="font-playfair text-2xl font-semibold text-black dark:text-white">
+        <h3 className="font-playfair text-lg font-semibold text-black dark:text-white">
           Select Dates & Occupancy
         </h3>
-        <p className="text-xs text-black/60 dark:text-white/60 mt-1">
-          Check live availability and the current rate before continuing.
+        <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+          Pick your check-in and check-out range to verify live availability and rate.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-            Check-in Date
-          </label>
-          <input
-            type="date"
-            value={checkInDate}
-            onChange={(e) => setCheckInDate(e.target.value)}
-            className="luxury-input"
-            min={new Date().toISOString().split('T')[0]}
-            disabled={isVerifyingAvailability}
-          />
-        </div>
+      <DateRangePicker
+        mode="range"
+        label="Check-in & Check-out Dates"
+        checkIn={checkInDate}
+        checkOut={checkOutDate}
+        onCheckInChange={setCheckInDate}
+        onCheckOutChange={setCheckOutDate}
+        disabled={isVerifyingAvailability}
+      />
 
-        <div className="space-y-2">
-          <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-            Check-out Date
-          </label>
-          <input
-            type="date"
-            value={checkOutDate}
-            onChange={(e) => setCheckOutDate(e.target.value)}
-            className="luxury-input"
-            min={new Date().toISOString().split('T')[0]}
-            disabled={isVerifyingAvailability}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+        <div className="space-y-1.5">
           <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
             Number of Guests
           </label>
           <select
             value={guests}
             onChange={(e) => setGuests(Number(e.target.value))}
-            className="luxury-select"
+            className="luxury-select h-11 w-full"
             disabled={isVerifyingAvailability}
           >
             {[1, 2, 3, 4, 5, 6].map((num) => (
@@ -496,17 +818,17 @@ return (
           </select>
         </div>
 
-        <div className="p-4 rounded-2xl bg-ivory dark:bg-espresso flex items-center justify-between">
-          <div>
-            <span className="text-xs text-black/60 dark:text-white/60 block">Stay Duration</span>
-            <span className="text-lg font-bold font-space text-gold dark:text-gold">
+        <div className="h-11 rounded-xl border border-black/10 dark:border-white/10 bg-ivory/70 dark:bg-espresso px-4 flex items-center justify-between">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55">Stay</span>
+            <span className="text-sm font-bold font-space text-gold">
               {nights} Night{nights !== 1 ? 's' : ''}
             </span>
           </div>
-          <div className="text-right">
-            <span className="text-xs text-black/60 dark:text-white/60 block">Base Rate</span>
-            <span className="text-lg font-bold font-space text-gold dark:text-gold">
-              {formatPrice(basePricePerNight)}/nt
+          <div className="flex items-baseline gap-2 text-right">
+            <span className="text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55">Est.</span>
+            <span className="text-sm font-bold font-space text-black dark:text-white">
+              {formatPrice(roomTotal)}
             </span>
           </div>
         </div>
@@ -554,20 +876,15 @@ return (
       onClick={(e) => e.stopPropagation()}
     >
       {/* Modal Top Banner */}
-      <div className="bg-gold text-on-accent px-6 py-4 flex items-center justify-between border-b border-gold">
-        <div className="flex items-center gap-3">
-          <span className="w-2.5 h-2.5 rounded-full bg-gold animate-pulse" />
-          <div>
-            <p className="luxury-kicker text-gold text-[10px]">SmartStayX Booking Engine</p>
-            <h2 className="font-playfair text-xl font-semibold leading-tight">
-              {initialRoom?.roomType || 'Deluxe Sanctuary'} — {hotelName}
-            </h2>
-          </div>
-        </div>
+      <div className="bg-gold text-on-accent px-6 py-3.5 flex items-center justify-between border-b border-gold">
+        <h2 className="font-playfair text-lg sm:text-xl font-semibold leading-tight truncate pr-4">
+          {initialRoom?.roomType || 'Deluxe Sanctuary'} — {hotelName}
+        </h2>
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-full hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+          aria-label="Close booking modal"
+          className="p-1.5 rounded-full hover:bg-black/10 text-on-accent/80 hover:text-on-accent transition-colors shrink-0"
         >
           <X className="w-5 h-5" />
         </button>

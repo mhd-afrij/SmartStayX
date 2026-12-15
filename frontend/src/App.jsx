@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
+import ChatBot from './components/ChatBot';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 const LocationOverview = lazy(() => import('./pages/LocationOverview'));
@@ -138,6 +139,9 @@ const App = () => {
       
       {/* Back to top button */}
       {!isOwnerPath && <BackToTop />}
+
+      {/* AI Concierge chatbot */}
+      {!isOwnerPath && <ChatBot />}
     </div>
   );
 };
