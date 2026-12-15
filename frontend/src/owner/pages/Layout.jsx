@@ -4,9 +4,10 @@ import Navbar from '../../components/dashboard/Navbar';
 import Sidebar from '../../components/dashboard/Sidebar';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
+import { PageSkeleton } from '../../components/ui/Skeletons';
 
 const Layout = () => {
-  const { isOwner, user, userLoaded, ownerResolved } = useAppContext();
+  const { isOwner, user, userLoaded, ownerResolved, axios, getToken, dashboardData, setDashboardData } = useAppContext();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -16,13 +17,33 @@ const Layout = () => {
     if (!user || !isOwner) navigate('/');
   }, [isOwner, user, navigate, userLoaded, ownerResolved]);
 
+  // Preload owned hotels so the navbar property selector and operations pages work on deep links.
+  useEffect(() => {
+    if (!user || !isOwner || dashboardData?.allHotels?.length > 0) return;
+    let active = true;
+    (async () => {
+      try {
+        const { data } = await axios.get('/api/hotels/owner', {
+          headers: { Authorization: `Bearer ${await getToken()}` },
+        });
+        if (active && data?.success && Array.isArray(data.hotels) && data.hotels.length > 0) {
+          setDashboardData((prev) => ({
+            ...prev,
+            hotel: prev.hotel || data.hotel || data.hotels[0],
+            allHotels: data.hotels,
+          }));
+        }
+      } catch {
+        // Non-critical preload; individual pages handle their own load errors.
+      }
+    })();
+    return () => { active = false; };
+  }, [user, isOwner, dashboardData?.allHotels?.length, axios, getToken, setDashboardData]);
+
   if (!userLoaded || !ownerResolved) {
     return (
-      <div className="owner-shell flex min-h-dvh items-center justify-center bg-ink">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-[var(--action)]" />
-          <span className="text-sm text-muted">Loading dashboard…</span>
-        </div>
+      <div className="owner-shell min-h-dvh bg-ink">
+        <PageSkeleton />
       </div>
     );
   }

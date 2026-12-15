@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
-import { Search, LogIn, LogOut, UserPlus, BedDouble, RefreshCw } from "lucide-react";
+import { Search, LogIn, LogOut, UserPlus, BedDouble, RefreshCw, QrCode, CheckCircle2, X } from "lucide-react";
 import { useAppContext } from "../../context/AppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Input, Select, Modal, StatusBadge, KpiCard, EmptyState } from "../../components/ui";
@@ -13,12 +13,17 @@ const STATUSES = ["pending", "confirmed", "checked_in", "checked_out", "cancelle
 
 // FrontDesk — today's movements, in-house guests, search and walk-in check-in.
 const FrontDesk = () => {
-  const { currency, dashboardData, selectedHotelId } = useAppContext();
+  const { currency, dashboardData, selectedHotelId, axios, getToken } = useAppContext();
   const request = useOperationsApi();
   const [board, setBoard] = useState({ arrivals: [], departures: [], inHouse: [], rooms: [], stats: {} });
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [guests, setGuests] = useState([]);
+  const [qrInput, setQrInput] = useState("");
+  const [lookingUp, setLookingUp] = useState(false);
+  const [verifiedBooking, setVerifiedBooking] = useState(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerError, setScannerError] = useState("");
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [assigning, setAssigning] = useState(null);
   const [busy, setBusy] = useState("");
@@ -64,16 +69,105 @@ const FrontDesk = () => {
     }
   };
 
+  const lookupReservation = useCallback(async (rawCode) => {
+    const code = String(rawCode || "").trim();
+    if (!code) return;
+    setLookingUp(true);
+    try {
+      const { booking } = await request("get", E.frontDeskLookup, { params: { code } });
+      setVerifiedBooking(booking || null);
+      if (booking) {
+        toast.success("Reservation verified");
+      }
+    } catch (error) {
+      setVerifiedBooking(null);
+      toast.error(error.message || "No matching reservation found");
+    } finally {
+      setLookingUp(false);
+    }
+  }, [request]);
+
+  const handleQrSubmit = async (event) => {
+    event.preventDefault();
+    await lookupReservation(qrInput);
+  };
+
+  useEffect(() => {
+    if (!scannerOpen) return undefined;
+    let cancelled = false;
+    let qrInstance = null;
+    setScannerError("");
+
+    (async () => {
+      try {
+        const { Html5Qrcode } = await import("html5-qrcode");
+        if (cancelled) return;
+        qrInstance = new Html5Qrcode("frontdesk-qr-reader");
+        await qrInstance.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          async (decodedText) => {
+            if (cancelled) return;
+            setQrInput(decodedText);
+            setScannerOpen(false);
+            await lookupReservation(decodedText);
+          },
+          () => {}
+        );
+      } catch (err) {
+        if (!cancelled) {
+          setScannerError(err?.message || "Camera access is unavailable. Paste or scan with a USB scanner instead.");
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (qrInstance) {
+        Promise.resolve(qrInstance.stop()).catch(() => {}).finally(() => {
+          try { qrInstance.clear(); } catch {}
+        });
+      }
+    };
+  }, [scannerOpen, lookupReservation]);
+
   const runAction = async (key, method, path, body, successMessage) => {
     setBusy(key);
     try {
       await request(method, path, { body });
       toast.success(successMessage);
       await load();
+      if (verifiedBooking?._id) {
+        await lookupReservation(verifiedBooking._id);
+      }
       return true;
     } catch (error) {
       toast.error(error.message);
       return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const markPaid = async (bookingId) => {
+    setBusy(`pay-${bookingId}`);
+    try {
+      const { data } = await axios.post(
+        "/api/bookings/owner/update-payment",
+        { bookingId, isPaid: true },
+        { headers: { Authorization: `Bearer ${await getToken()}` } }
+      );
+      if (data?.success) {
+        toast.success(data.message || "Marked as paid");
+        await load();
+        if (verifiedBooking?._id === bookingId) {
+          await lookupReservation(bookingId);
+        }
+      } else {
+        toast.error(data?.message || "Failed to update payment");
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Failed to update payment");
     } finally {
       setBusy("");
     }
@@ -131,7 +225,8 @@ const FrontDesk = () => {
           <h1 className="luxury-title">Front Desk</h1>
           <p className="luxury-copy">Today's arrivals, departures and guests currently in the house.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" icon={QrCode} onClick={() => setScannerOpen(true)}>Scan QR</Button>
           <Button variant="secondary" icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>
           <Button icon={UserPlus} onClick={() => setWalkInOpen(true)}>Walk-in check-in</Button>
         </div>
@@ -143,25 +238,119 @@ const FrontDesk = () => {
         <KpiCard title="In house" value={board.stats.inHouse || 0} icon={BedDouble} />
       </div>
 
-      <section className="rounded-2xl border border-line bg-panel/50 p-5">
-        <form onSubmit={search} className="flex flex-col gap-3 sm:flex-row">
-          <Input
-            label="Guest search"
-            placeholder="Name or email"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="flex-1"
-          />
-          <div className="flex items-end">
-            <Button type="submit" variant="secondary" icon={Search}>Search</Button>
+      <section className="space-y-4 rounded-2xl border border-line bg-panel/50 p-5">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <form onSubmit={search} className="flex flex-col gap-3 sm:flex-row">
+            <Input
+              label="Guest search"
+              placeholder="Name, email, or reference"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="flex-1"
+            />
+            <div className="flex items-end">
+              <Button type="submit" variant="secondary" icon={Search}>Search</Button>
+            </div>
+          </form>
+
+          <form onSubmit={handleQrSubmit} className="flex flex-col gap-3 sm:flex-row">
+            <Input
+              label="QR / Reference code lookup"
+              placeholder="Scan QR or paste Booking ID / Reference"
+              value={qrInput}
+              onChange={(event) => setQrInput(event.target.value)}
+              className="flex-1"
+            />
+            <div className="flex items-end gap-2">
+              <Button type="submit" variant="secondary" icon={QrCode} loading={lookingUp}>Find</Button>
+              <Button type="button" variant="secondary" onClick={() => setScannerOpen(true)}>Camera</Button>
+            </div>
+          </form>
+        </div>
+
+        {verifiedBooking && (
+          <div className="rounded-xl border border-gold/40 bg-panel p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-gold" />
+                  <p className="font-semibold text-ivory">{verifiedBooking.guestDisplayName || "Guest"}</p>
+                  <StatusBadge status={verifiedBooking.status} />
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${verifiedBooking.isPaid ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
+                    {verifiedBooking.isPaid ? "Paid" : `Unpaid · ${verifiedBooking.paymentMethod || "Pay At Hotel"}`}
+                  </span>
+                </div>
+                <p className="text-xs text-ivory/70">
+                  {verifiedBooking.hotel?.name || "Property"} · {verifiedBooking.room?.roomNumber || "Room unassigned"} ({verifiedBooking.room?.roomType || "Room"}) · {new Date(verifiedBooking.checkInDate).toLocaleDateString()} → {new Date(verifiedBooking.checkOutDate).toLocaleDateString()}
+                </p>
+                <p className="text-xs text-ivory/60">
+                  {verifiedBooking.guestEmail || "No email"} · {formatMoney(verifiedBooking.totalPrice, currency)} · Ref: <span className="font-mono text-gold">{verifiedBooking.idempotencyKey || verifiedBooking._id}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close verified reservation"
+                onClick={() => setVerifiedBooking(null)}
+                className="rounded-md p-1 text-ivory/60 hover:bg-sunken hover:text-ivory"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {!["checked_in", "checked_out", "cancelled"].includes(verifiedBooking.status) && (
+                <Button
+                  size="sm"
+                  icon={LogIn}
+                  loading={busy === `checkin-${verifiedBooking._id}`}
+                  onClick={() => runAction(`checkin-${verifiedBooking._id}`, "post", E.checkIn, { bookingId: verifiedBooking._id }, "Guest checked in")}
+                >
+                  Check in
+                </Button>
+              )}
+              {verifiedBooking.status === "checked_in" && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={LogOut}
+                  loading={busy === `checkout-${verifiedBooking._id}`}
+                  onClick={() => runAction(`checkout-${verifiedBooking._id}`, "post", E.checkOut, { bookingId: verifiedBooking._id }, "Guest checked out")}
+                >
+                  Check out
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={BedDouble}
+                onClick={() => { setAssigning(verifiedBooking); setAssignRoomId(String(verifiedBooking.room?._id || "")); }}
+              >
+                Assign room
+              </Button>
+              {!verifiedBooking.isPaid && verifiedBooking.status !== "cancelled" && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={busy === `pay-${verifiedBooking._id}`}
+                  onClick={() => markPaid(verifiedBooking._id)}
+                >
+                  Mark Paid
+                </Button>
+              )}
+            </div>
           </div>
-        </form>
+        )}
+
         {guests.length > 0 && (
           <ul className="mt-4 divide-y divide-line">
             {guests.map((guest) => (
               <li key={guest._id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <span className="font-medium text-ivory">{guest.guestDisplayName || "Guest"} <span className="font-normal text-ivory/70">{guest.guestEmail}</span></span>
-                <span className="flex items-center gap-2"><StatusBadge status={guest.status} /> <span className="text-ivory/60">{guest.room?.roomNumber || "—"}</span></span>
+                <span className="flex items-center gap-2">
+                  <StatusBadge status={guest.status} />
+                  <span className="text-ivory/60">{guest.room?.roomNumber || "—"}</span>
+                  <Button size="sm" variant="ghost" onClick={() => lookupReservation(guest._id)}>Verify</Button>
+                </span>
               </li>
             ))}
           </ul>
@@ -230,6 +419,18 @@ const FrontDesk = () => {
             <Button type="submit" loading={busy === `assign-${assigning?._id}`}>Assign room</Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal isOpen={scannerOpen} onClose={() => setScannerOpen(false)} title="Scan Reservation QR" subtitle="Point your camera at the guest's QR Reservation Pass.">
+        <div className="space-y-4">
+          <div id="frontdesk-qr-reader" className="w-full overflow-hidden rounded-xl border border-line bg-black/40 min-h-[260px]" />
+          {scannerError && (
+            <p className="text-xs text-amber-300">{scannerError}</p>
+          )}
+          <div className="flex justify-end">
+            <Button type="button" variant="ghost" onClick={() => setScannerOpen(false)}>Close</Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
