@@ -8,3 +8,7 @@ dist/
 *.log
 .DS_Store
 .pytest_cache/
+.codex
+.impeccable
+.opencode
+
