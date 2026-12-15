@@ -13,6 +13,7 @@ import CalendarView from "../../components/dashboard/CalendarView";
 import MaintenancePanel from "../../components/dashboard/MaintenancePanel";
 import PageHeader from "../../components/dashboard/shared/PageHeader";
 import StatTile from "../../components/dashboard/shared/StatTile";
+import { DashboardSkeleton } from "../../components/ui/Skeletons";
 import SectionCard from "../../components/dashboard/shared/SectionCard";
 import { ErrorState } from "../../components/ui/FeedbackStates";
 
@@ -133,6 +134,7 @@ const Dashboard = () => {
       );
       if (data.success) {
         toast.success(data.message || "Issue reported");
+        await fetchDashboardData();
         return true;
       }
       toast.error(data.message || "Failed to report issue");
@@ -143,7 +145,7 @@ const Dashboard = () => {
     } finally {
       setSubmittingReport(false);
     }
-  }, [axios, getToken, selectedHotelId]);
+  }, [axios, getToken, selectedHotelId, fetchDashboardData]);
 
   const handleStatusChange = useCallback(async (bookingId, status) => {
     setUpdatingStatusId(bookingId);
@@ -183,21 +185,7 @@ const Dashboard = () => {
       ? "All properties"
       : dashboardData.hotel?.name || "Selected property";
 
-  const skeleton = (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading dashboard">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-[86px] animate-pulse rounded-xl border border-line bg-sunken" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-[118px] animate-pulse rounded-xl border border-line bg-sunken" />
-        ))}
-      </div>
-      <div className="h-[340px] animate-pulse rounded-xl border border-line bg-sunken" />
-    </div>
-  );
+  const skeleton = <DashboardSkeleton />;
 
   return (
     <div className="space-y-5 pb-10">

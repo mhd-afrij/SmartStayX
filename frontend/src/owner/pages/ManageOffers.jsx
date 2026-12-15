@@ -19,7 +19,7 @@ const safeUrl = (url) => url && (typeof url === 'string') && (url.startsWith('ht
 
 // ManageOffers — Owner panel for creating, editing, and deleting promotional offers linked to rooms
 const ManageOffers = () => {
-  const { axios, getToken, user, fetchOffers } = useAppContext();
+  const { axios, getToken, user, fetchOffers, selectedHotelId } = useAppContext();
   const [offers, setOffers] = useState([]);
   const [hotels, setHotels] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -177,8 +177,12 @@ const ManageOffers = () => {
   };
 
   const sortedOffers = useMemo(
-    () => offers.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
-    [offers]
+    () =>
+      offers
+        .filter((o) => !selectedHotelId || selectedHotelId === "all" || (o.hotel?._id || o.hotel) === selectedHotelId)
+        .slice()
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+    [offers, selectedHotelId]
   );
 
   return (
@@ -235,7 +239,6 @@ const ManageOffers = () => {
               />
             </div>
             <div>
-              <p className="text-sm font-medium text-adaptive/60 mb-1.5">Expires</p>
               <DatePicker
                 label="Expires"
                 value={form.expiryDate ? parseDate(form.expiryDate) : null}

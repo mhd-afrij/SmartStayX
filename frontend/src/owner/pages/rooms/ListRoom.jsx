@@ -20,13 +20,17 @@ const ListRoom = () => {
   const [editForm, setEditForm] = useState({
     roomType: '', pricePerNight: '', amenities: {}, isAvailable: true,
   });
-  const { axios, getToken, user, currency } = useAppContext();
+  const { axios, getToken, user, currency, selectedHotelId } = useAppContext();
+
+  const scopedRooms = selectedHotelId && selectedHotelId !== 'all'
+    ? rooms.filter((room) => (room.hotel?._id || room.hotel) === selectedHotelId)
+    : rooms;
 
   const roomTypeOptions = [
-    'all', ...Array.from(new Set(rooms.map((room) => room.roomType).filter(Boolean))),
+    'all', ...Array.from(new Set(scopedRooms.map((room) => room.roomType).filter(Boolean))),
   ];
 
-  const filteredRooms = rooms.filter((room) =>
+  const filteredRooms = scopedRooms.filter((room) =>
     roomTypeFilter === 'all' ? true : room.roomType === roomTypeFilter
   );
 
