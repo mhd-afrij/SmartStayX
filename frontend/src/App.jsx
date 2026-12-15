@@ -2,10 +2,10 @@ import React, { useEffect, useState, Suspense, lazy } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import ChatBot from './components/ChatBot';
 import BackToTop from './components/BackToTop';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
+const LocationOverview = lazy(() => import('./pages/LocationOverview'));
 import AllRooms from './pages/AllRooms';
 import RoomDetails from './pages/RoomDetails';
 import MyBookings from './pages/MyBookings';
@@ -36,12 +36,14 @@ import { motion } from 'framer-motion';
 const TripPlanner = lazy(() => import('./pages/TripPlanner'));
 const Blog = lazy(() => import('./pages/Blog'));
 const GuestHub = lazy(() => import('./pages/GuestHub'));
+const HotelTypes = lazy(() => import('./pages/HotelTypes'));
+const AdminCatalog = lazy(() => import('./pages/AdminCatalog'));
 
 // App — Root layout with navbar, routes, footer, chatbot, and scroll progress bar
 const App = () => {
   const location = useLocation();
   const { showHotelReg } = useAppContext();
-  const isOwnerPath = location.pathname.startsWith('/Owner'); // Check if the path starts with '/Owner'
+  const isOwnerPath = location.pathname.toLowerCase().startsWith('/owner'); // Check if the path starts with '/owner' (case-insensitive)
   const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
@@ -57,7 +59,7 @@ const App = () => {
   }, []);
 
   return (
-    <div className={isOwnerPath ? 'relative' : 'relative legacy-dark dark min-h-screen'}>
+    <div className={isOwnerPath ? 'relative' : 'relative legacy-dark dark min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-x-hidden'}>
       <Toaster />
 
       {/* Scroll progress indicator — public pages only (owner console scrolls its own main) */}
@@ -76,10 +78,15 @@ const App = () => {
       {showHotelReg && <HotelReg />} {/* Show HotelReg if `showHotelReg` is true */}
       
        {/* Route content */}
-      <main className='min-h-[70vh]'>
+      <main id='main-content' className='flex-1 min-h-[70vh] w-full'>
         <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/location-overview" element={
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070B14] text-[#94A3B8]">Loading Location Overview...</div>}>
+              <LocationOverview />
+            </Suspense>
+          } />
           <Route path="/rooms" element={<AllRooms />} />
           <Route path='/rooms/:id' element={<RoomDetails />} />
           <Route path="/my-bookings" element={<MyBookings />} />
@@ -120,12 +127,11 @@ const App = () => {
             <Route path='reports' element={<Reports />} />
             <Route path='analytics' element={<Analytics />} />
           </Route>
+          <Route path="/hotel-types" element={<Suspense fallback={null}><HotelTypes /></Suspense>} />
+          <Route path="/admin/catalog" element={<Suspense fallback={null}><AdminCatalog /></Suspense>} />
         </Routes>
         </ErrorBoundary>
       </main>
-      
-      {/* AI Hospitality Concierge */}
-      {!isOwnerPath && <ChatBot />}
       
       {/* Footer on public pages only */}
       {!isOwnerPath && <Footer />}

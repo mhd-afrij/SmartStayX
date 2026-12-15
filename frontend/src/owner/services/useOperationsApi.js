@@ -12,7 +12,9 @@ const useOperationsApi = () => {
       params: { hotelId: selectedHotelId || 'all', ...params },
     }
     if (responseType) config.responseType = responseType
-    const { data } = await axios[method](path, body, config)
+    const { data } = method === 'get' || method === 'delete'
+      ? await axios[method](path, body !== undefined ? { ...config, data: body } : config)
+      : await axios[method](path, body, config)
     if (data?.success === false) throw new Error(data.message || 'Request failed')
     return data
   }, [axios, getToken, selectedHotelId])

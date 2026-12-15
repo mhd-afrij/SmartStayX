@@ -3,7 +3,7 @@ import Booking from '../models/Booking.js';
 import ChatLog from '../models/ChatLog.js';
 import SupportConversation from '../models/SupportConversation.js';
 import { BOOKING_STATUS } from '../constants/bookingStatuses.js';
-import { askConcierge, normalizeLocale } from '../services/aiService.js';
+import { askConcierge, askGeminiService, normalizeLocale } from '../services/aiService.js';
 import {
   detectIntent,
   buildRuleReply,
@@ -65,19 +65,33 @@ export const sendChatMessage = async (req, res) => {
     let reply = buildRuleReply({ intent, context, locale: language, stays });
     let source = 'rule';
 
-    // Natural-language and non-English questions go through the server-side OpenAI proxy.
-    // The rule reply is already valid, so an unavailable AI never leaves the guest without an answer.
+    // Natural-language and non-English questions go through the Python AI service first,
+    // then the legacy server-side OpenAI proxy. The rule reply is already valid, so an
+    // unavailable AI never leaves the guest without an answer.
     const needsLlm = intent === 'general' || language !== 'en' || (intent === 'hotel_search' && stays.length === 0);
     if (needsLlm) {
-      const hotels = criteria.city ? await findPublicHotels(criteria.city) : [];
-      const llmReply = await askConcierge({
-        question: cleanMessage,
-        context: buildLlmContext({ context, stays, hotels }),
+      const authHeader = String(req.headers.authorization || '');
+      const geminiReply = await askGeminiService({
+        message: cleanMessage,
         locale: language,
+        conversationId,
+        authToken: authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null,
       });
-      if (llmReply) {
-        reply = llmReply;
+      if (geminiReply) {
+        reply = geminiReply;
         source = 'ai';
+      } else {
+        // Only the legacy proxy needs an extra hotel lookup for its context.
+        const hotels = criteria.city ? await findPublicHotels(criteria.city) : [];
+        const llmReply = await askConcierge({
+          question: cleanMessage,
+          context: buildLlmContext({ context, stays, hotels }),
+          locale: language,
+        });
+        if (llmReply) {
+          reply = llmReply;
+          source = 'ai';
+        }
       }
     }
 

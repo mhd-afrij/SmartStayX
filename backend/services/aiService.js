@@ -76,3 +76,41 @@ export const askConcierge = ({ question, context, locale }) =>
 
 export const askItineraryNotes = ({ prompt, context, locale }) =>
   completeChat({ system: ITINERARY_SYSTEM, context, userMessage: prompt, locale, maxTokens: 500, json: true });
+
+// askGeminiService - primary concierge via the Python LangChain/Gemini service.
+// Returns null on every failure path so the caller keeps its rule/OpenAI fallback.
+export const askGeminiService = async ({ message, locale = 'en', conversationId, authToken }) => {
+  const baseUrl = process.env.AI_SERVICE_URL;
+  if (!baseUrl) return null;
+
+  const timeoutMs = Number(process.env.AI_SERVICE_TIMEOUT_MS) || 25000;
+  const headers = { 'Content-Type': 'application/json' };
+  if (process.env.AI_SERVICE_SECRET) headers['X-AI-Service-Key'] = process.env.AI_SERVICE_SECRET;
+
+  try {
+    const response = await fetch(`${String(baseUrl).replace(/\/$/, '')}/api/v1/chat`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        message: String(message || '').slice(0, 1000),
+        locale,
+        conversation_id: conversationId || undefined,
+        // The itinerary tool needs the guest's own Clerk token; it is never stored or logged.
+        auth_token: authToken || undefined,
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!response.ok) {
+      console.warn(`[ai-service] returned ${response.status}`);
+      return null;
+    }
+
+    const data = await response.json();
+    return data?.answer?.trim() || null;
+  } catch (error) {
+    console.warn(`[ai-service] unavailable: ${error?.name || 'Error'}`);
+    return null;
+  }
+};
+

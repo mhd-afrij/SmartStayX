@@ -1,14 +1,17 @@
-// authMiddleware.js — Clerk JWT authentication and user session resolution
+// authMiddleware.js — Clerk JWT authentication, 6-role RBAC, and hotel-isolation middleware
 import User from '../models/User.js'
+import Hotel from '../models/Hotel.js'
 import { CLERK_API_BASE_URL, PLACEHOLDER_IMAGE_URL } from '../config/runtimeDefaults.js'
 import mongoose from 'mongoose'
 import bookingConfig from '../config/bookingConfig.js'
+import { ROLES, normalizeRole, hasPermission } from '../constants/roles.js'
+import { recordAuditLog } from '../services/auditService.js'
 
 // Role guard for owner-only financial and property operations.
-// Accepts either 'owner' or 'hotelOwner' for backward compatibility.
+// Accepts legacy ('owner', 'hotelOwner') and canonical ('HOTEL_OWNER', 'SUPER_ADMIN') roles.
 export const requireHotelOwner = (req, res, next) => {
-  const allowedRoles = ['owner', 'hotelOwner']
-  if (!allowedRoles.includes(req.user?.role)) {
+  const canonical = normalizeRole(req.user?.role)
+  if (canonical !== ROLES.HOTEL_OWNER && canonical !== ROLES.SUPER_ADMIN) {
     return res.status(403).json({ success: false, message: 'Only hotel owners can perform this action' })
   }
   next()
@@ -157,5 +160,123 @@ export const protect = async (req, res, next) => {
   } catch (error) {
     console.error('Auth middleware error:', error.message)
     return res.status(500).json({ success: false, message: 'Authentication setup failed' })
+  }
+}
+
+// Canonical alias for protect
+export const authenticateUser = protect
+
+// Blocks suspended or deactivated accounts
+export const requireActiveAccount = async (req, res, next) => {
+  const status = req.user?.accountStatus || 'ACTIVE'
+  if (status !== 'ACTIVE') {
+    await recordAuditLog({
+      actorUserId: req.user?._id || 'unknown',
+      action: 'UNAUTHORIZED_INACTIVE_ACCOUNT',
+      resourceType: 'Auth',
+      requestId: req.headers['x-request-id'] || '',
+      status: 'DENIED',
+      metadata: { accountStatus: status, path: req.originalUrl },
+    })
+    return res.status(403).json({ success: false, message: 'Account is not active' })
+  }
+  next()
+}
+
+// Role-based access control middleware (normalizes legacy & canonical roles)
+export const authorizeRoles = (...allowedRoles) => {
+  const normalizedAllowed = new Set(allowedRoles.map(normalizeRole))
+  return async (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required' })
+    }
+    const userRole = normalizeRole(req.user.role)
+    if (!normalizedAllowed.has(userRole)) {
+      await recordAuditLog({
+        actorUserId: req.user._id,
+        action: 'UNAUTHORIZED_ROLE_ACCESS',
+        resourceType: 'RBAC',
+        requestId: req.headers['x-request-id'] || '',
+        status: 'DENIED',
+        metadata: { userRole, requiredRoles: Array.from(normalizedAllowed), path: req.originalUrl },
+      })
+      return res.status(403).json({ success: false, message: 'Forbidden: insufficient role privileges' })
+    }
+    next()
+  }
+}
+
+// Granular permission-based access control middleware
+export const authorizePermissions = (...requiredPermissions) => {
+  return async (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required' })
+    }
+    const missing = requiredPermissions.filter(
+      (perm) => !hasPermission(req.user.role, perm, req.user.permissions)
+    )
+    if (missing.length > 0) {
+      await recordAuditLog({
+        actorUserId: req.user._id,
+        action: 'UNAUTHORIZED_PERMISSION_ACCESS',
+        resourceType: 'RBAC',
+        requestId: req.headers['x-request-id'] || '',
+        status: 'DENIED',
+        metadata: { missingPermissions: missing, path: req.originalUrl },
+      })
+      return res.status(403).json({ success: false, message: 'Forbidden: missing required permissions' })
+    }
+    next()
+  }
+}
+
+// Centralized hotel-level data isolation middleware
+export const enforceHotelAccess = (hotelIdKey = 'hotelId') => {
+  return async (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required' })
+    }
+    const role = normalizeRole(req.user.role)
+    if (role === ROLES.SUPER_ADMIN) {
+      return next()
+    }
+
+    const requestedHotelId =
+      req.params?.[hotelIdKey] ||
+      req.query?.[hotelIdKey] ||
+      req.body?.[hotelIdKey] ||
+      req.params?.id
+
+    if (!requestedHotelId) {
+      return next()
+    }
+
+    const assignedIds = new Set([
+      ...(req.user.assignedHotelId ? [String(req.user.assignedHotelId)] : []),
+      ...(Array.isArray(req.user.assignedHotels) ? req.user.assignedHotels.map(String) : []),
+    ])
+
+    let hasAccess = assignedIds.has(String(requestedHotelId))
+
+    if (!hasAccess && role === ROLES.HOTEL_OWNER && mongoose.connection.readyState === 1) {
+      const ownedHotel = await Hotel.findOne({ _id: requestedHotelId, owner: req.user._id }).select('_id').lean()
+      if (ownedHotel) hasAccess = true
+    }
+
+    if (!hasAccess) {
+      await recordAuditLog({
+        actorUserId: req.user._id,
+        action: 'CROSS_HOTEL_ACCESS_DENIED',
+        resourceType: 'Hotel',
+        resourceId: String(requestedHotelId),
+        hotelId: mongoose.isValidObjectId(requestedHotelId) ? requestedHotelId : null,
+        requestId: req.headers['x-request-id'] || '',
+        status: 'DENIED',
+        metadata: { role, path: req.originalUrl },
+      })
+      return res.status(403).json({ success: false, message: 'Forbidden: no access to this hotel' })
+    }
+
+    next()
   }
 }

@@ -19,10 +19,11 @@ const SkeletonCard = () => (
 
 // FeaturedDestination — Single unified room discovery section backed by real API rooms
 const FeaturedDestination = () => {
-  const { rooms } = useAppContext();
+  const { rooms, roomsLoading } = useAppContext();
   const [bookingRoom, setBookingRoom] = useState(null);
 
   const displayRooms = (rooms || []).slice(0, 6);
+  const isLoading = Boolean(roomsLoading);
 
   return (
     <section id="featured-rooms" className="luxury-section bg-[var(--bg-subtle)]">
@@ -41,11 +42,26 @@ const FeaturedDestination = () => {
           </Link>
         </div>
 
-        {rooms && rooms.length === 0 ? (
+        {isLoading ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
+          </div>
+        ) : displayRooms.length === 0 ? (
+          <div className="luxury-card flex flex-col items-center justify-center p-12 text-center">
+            <h3 className="text-lg font-semibold text-[var(--text)]">No rooms currently listed</h3>
+            <p className="mt-2 max-w-md text-sm text-[var(--text-muted)]">
+              Our partner hotels are updating live availability. Explore all destinations or plan a custom trip.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link to="/rooms" className="gold-button">
+                Explore All Rooms
+              </Link>
+              <Link to="/trip-planner" className="ghost-button">
+                Plan a Luxury Trip
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

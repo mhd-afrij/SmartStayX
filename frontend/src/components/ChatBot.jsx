@@ -4,16 +4,6 @@ import { MessageSquare, X, Send, Sparkles, Bot, ArrowUpRight, WifiOff } from 'lu
 import { useAppContext } from '../context/AppContext';
 import API_ENDPOINTS from '../config/endpoints';
 
-// Instant, offline-safe guidance. The server returns the authoritative answer when available.
-const LOCAL_RULES = [
-  { words: ['cancel', 'refund', 'policy'], text: 'Reservations can be managed in My Bookings. Complimentary cancellation is available up to 48 hours before check-in.' },
-  { words: ['pay', 'payment', 'card', 'stripe'], text: 'SmartStayX supports secure Stripe checkout and pay-at-hotel. Complete payment from My Bookings.' },
-  { words: ['room', 'suite', 'available', 'availability', 'hotel'], text: 'I can look up live rooms and availability for your dates. Tell me the city and when you plan to stay.' },
-  { words: ['price', 'pricing', 'discount', 'dynamic'], text: 'Our dynamic pricing rewards early bookings, longer stays and returning guests, with clear seasonal adjustments.' },
-  { words: ['trip', 'itinerary', 'plan', 'itinerary'], text: 'Our AI Trip Planner builds a day-by-day itinerary from real places and your travel dates. Find it in the navigation.' },
-  { words: ['support', 'housekeeping', 'maintenance'], text: 'Our guest relations team is available 24/7; housekeeping and maintenance requests can be made after check-in.' },
-];
-
 const GREETINGS = {
   ar: 'مرحباً بكم في سمارت ستاي إكس. أنا مرافقكم الشخصي. كيف يمكنني مساعدتكم اليوم؟',
   de: 'Willkommen bei SmartStayX. Ich bin Ihr Concierge. Wie kann ich Ihnen heute helfen?',
@@ -34,11 +24,7 @@ const DEFAULT_QUICK_PROMPTS = [
   'Plan a custom itinerary',
 ];
 
-const localRuleAnswer = (query) =>
-  LOCAL_RULES.find((rule) => rule.words.some((word) => query.toLowerCase().includes(word)))?.text ||
-  'I can help with bookings, live availability, cancellations, payments and bespoke travel plans. Tell me what you need.';
-
-// ChatBot — premium concierge drawer: instant rule answer, server AI upgrade, real stay cards.
+// ChatBot — AI concierge drawer powered by live backend AI responses.
 const ChatBot = () => {
   const { user, getToken, axios, navigate, selectedLanguage, formatPrice } = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
@@ -89,15 +75,13 @@ const ChatBot = () => {
     setMessages((prev) => [
       ...prev,
       { id: now, text: query, sender: 'user', timestamp: new Date() },
-      { id: now + 1, text: localRuleAnswer(query), sender: 'bot', source: 'rule', pending: Boolean(user), timestamp: new Date() },
     ]);
     setInputValue('');
-    if (!user) return;
 
     setIsLoading(true);
     setOffline(false);
     try {
-      const token = await getToken();
+      const token = user ? await getToken() : null;
       // Only the question and locale leave the browser — no names, emails or booking identifiers.
       const { data } = await axios.post(
         API_ENDPOINTS.chat.message,
@@ -106,18 +90,30 @@ const ChatBot = () => {
       );
       if (!data?.success || !data?.reply) throw new Error('No concierge reply');
 
-      setMessages((prev) => prev.map((message) => message.id === now + 1 ? {
-        ...message,
-        text: data.reply,
-        source: data.source || 'ai',
-        pending: false,
-        stays: data.data?.stays || [],
-      } : message));
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: now + 1,
+          text: data.reply,
+          sender: 'bot',
+          source: data.source || 'ai',
+          stays: data.data?.stays || [],
+          timestamp: new Date(),
+        },
+      ]);
       if (Array.isArray(data.quickActions) && data.quickActions.length) setQuickPrompts(data.quickActions.slice(0, 4));
     } catch {
-      // Keep the instant rule answer; mark it as offline guidance rather than failing silently.
       setOffline(true);
-      setMessages((prev) => prev.map((message) => message.id === now + 1 ? { ...message, pending: false } : message));
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: now + 1,
+          text: 'Unable to reach the AI concierge right now. Please try again.',
+          sender: 'bot',
+          source: 'error',
+          timestamp: new Date(),
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }

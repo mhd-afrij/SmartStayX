@@ -1,5 +1,11 @@
 # SmartStayX — Product Context
 
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
 ## What it is
 
 SmartStayX is a hotel booking platform with two products sharing one codebase:
@@ -51,3 +57,22 @@ The owner console is the primary surface for this redesign. It is an Operate sur
 ## Success
 
 A hotelier can open the console, understand the day (occupancy, arrivals, departures, revenue, exceptions) in under ten seconds, and complete a status change or room update without guessing. A guest can browse and book without the interface getting in the way. Every screen looks like it came from the same product.
+
+## Evidence on Hand
+
+- The app's own real records: hotels, rooms, bookings, payments, staff and reviews in the local database.
+- Property and room photos uploaded through Cloudinary.
+- Reference images in `mockups/typography_contrast/`; design notes in `docs/design-system/` and `docs/DESIGN_SYSTEM.md`.
+- No testimonials, press or benchmarks exist beyond real guest reviews; do not invent any.
+
+## Product Principles
+
+- One system, two surfaces: a guest's booking is the same record the hotel operates from.
+- Real data only; label every derived value with its source or window.
+- Money, booking status and room availability are trust-critical: explicit, consistent, never guessed.
+- Extend the existing primitives and routes; nothing parallel.
+- Restraint over decoration; warmth comes from materials, type and fine rules, not effects.
+
+## Accessibility & Inclusion
+
+- Standard good practice throughout: WCAG 2.2 AA contrast, full keyboard operation, visible focus, screen-reader labels, and respect for reduced motion.

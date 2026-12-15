@@ -49,7 +49,7 @@ describe('Trip planner backend wiring', () => {
     const user = userEvent.setup();
     render(<TripPlanner />);
 
-    await user.click(screen.getByRole('button', { name: /3\. Stay/ }));
+    await user.click(screen.getByRole('button', { name: /2\. Stay/ }));
     await user.click(screen.getByRole('button', { name: /Generate Complete Plan/ }));
 
     await waitFor(() => expect(axiosMock.post).toHaveBeenCalledWith(
@@ -65,7 +65,7 @@ describe('Trip planner backend wiring', () => {
     const user = userEvent.setup();
     render(<TripPlanner />);
 
-    await user.click(screen.getByRole('button', { name: /3\. Stay/ }));
+    await user.click(screen.getByRole('button', { name: /2\. Stay/ }));
     await user.click(screen.getByRole('button', { name: /Generate Complete Plan/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Destination data is unavailable');

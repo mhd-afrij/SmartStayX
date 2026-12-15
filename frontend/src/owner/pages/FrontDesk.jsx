@@ -4,6 +4,7 @@ import { Search, LogIn, LogOut, UserPlus, BedDouble, RefreshCw } from "lucide-re
 import { useAppContext } from "../../context/AppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Input, Select, Modal, StatusBadge, KpiCard, EmptyState } from "../../components/ui";
+import DateRangePicker from "../../components/ui/DateRangePicker";
 import useOperationsApi from "../services/useOperationsApi";
 import { toDateInput, tomorrowInput, formatMoney } from "../utils/operations";
 
@@ -199,8 +200,14 @@ const FrontDesk = () => {
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Guest name" required value={form.guestName} onChange={(e) => setForm({ ...form, guestName: e.target.value })} />
             <Input label="Email" type="email" value={form.guestEmail} onChange={(e) => setForm({ ...form, guestEmail: e.target.value })} />
-            <Input label="Check in" type="date" required min={toDateInput()} value={form.checkInDate} onChange={(e) => setForm({ ...form, checkInDate: e.target.value })} />
-            <Input label="Check out" type="date" required min={form.checkInDate} value={form.checkOutDate} onChange={(e) => setForm({ ...form, checkOutDate: e.target.value })} />
+            <DateRangePicker
+              checkIn={form.checkInDate}
+              checkOut={form.checkOutDate}
+              onCheckInChange={(value) => setForm({ ...form, checkInDate: value })}
+              onCheckOutChange={(value) => setForm({ ...form, checkOutDate: value })}
+              min={toDateInput()}
+              className="sm:col-span-2"
+            />
             <Input label="Guests" type="number" min="1" value={form.guests} onChange={(e) => setForm({ ...form, guests: Number(e.target.value) })} />
             <Select label="Room" options={roomOptions} value={form.roomId} onChange={(e) => setForm({ ...form, roomId: e.target.value })} />
             <Select label="Payment method" options={[{ value: "Pay At Hotel", label: "Pay At Hotel" }, { value: "Cash", label: "Cash" }, { value: "Card", label: "Card" }]}
