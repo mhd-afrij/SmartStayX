@@ -5,6 +5,7 @@ import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Building2, Plus, Save, ChevronDown } from "lucide-react";
+import { FormSkeleton } from "../../components/ui/Skeletons";
 
 // safeUrl — Returns the URL only if it starts with http or blob, otherwise empty string
 const safeUrl = (url) =>
@@ -152,12 +153,7 @@ const HotelManagement = () => {
 
       {/* Hotel editor content */}
       {loading ? (
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-8">
-          <div className="flex items-center gap-3">
-            <div className="w-5 h-5 rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin" />
-            <span className="text-sm text-adaptive/40">Loading hotel details...</span>
-          </div>
-        </div>
+        <FormSkeleton fields={5} />
       ) : hotels.length === 0 ? (
         <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
           <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-gold/20 flex items-center justify-center">

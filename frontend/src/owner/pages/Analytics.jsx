@@ -18,7 +18,7 @@ const thirtyDaysAgo = () => {
 
 // Analytics — operational KPIs over the same ownership-scoped booking data as reports.
 const Analytics = () => {
-  const { currency } = useAppContext();
+  const { currency, formatPrice } = useAppContext();
   const request = useOperationsApi();
   const [from, setFrom] = useState(thirtyDaysAgo());
   const [to, setTo] = useState(toDateInput());
@@ -73,12 +73,19 @@ const Analytics = () => {
               subtitle={`${analytics?.roomOccupancy?.occupiedNights || 0} of ${analytics?.roomOccupancy?.availableNights || 0} room nights`} />
             <KpiCard title="Booking conversion" value={`${analytics?.bookingConversion || 0}%`} />
             <KpiCard title="Cancellation rate" value={`${analytics?.cancellationRate || 0}%`} />
-            <KpiCard title="Bookings in period" value={analytics?.revenueTrends?.length || 0} subtitle="Days with paid revenue" />
+            <KpiCard title="Active revenue days" value={analytics?.revenueTrends?.length || 0} subtitle="Days with paid revenue" />
           </div>
 
           <section className="rounded-2xl border border-line bg-panel/50 p-5">
             <h2 className="mb-3 text-lg font-semibold">Revenue trend</h2>
-            <RevenueChart revenueData={analytics?.revenueTrends || []} />
+            <RevenueChart
+              revenueData={(analytics?.revenueTrends || []).map((point) => ({
+                ...point,
+                label: point.label || (point.date ? point.date.slice(5).replace("-", "/") : ""),
+              }))}
+              formatPrice={formatPrice}
+              revenue={null}
+            />
           </section>
         </>
       )}
