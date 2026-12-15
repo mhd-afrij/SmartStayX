@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { Save, RefreshCw } from "lucide-react";
+import { useAppContext } from "../../context/AppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Input, Select, EmptyState } from "../../components/ui";
 import useOperationsApi from "../services/useOperationsApi";
@@ -31,6 +32,7 @@ const toDraft = (rules = {}) => ALL_FIELDS.reduce((acc, field) => {
 
 // Pricing — owner-editable rules; every value is validated on the server before it is saved.
 const Pricing = () => {
+  const { selectedHotelId } = useAppContext();
   const request = useOperationsApi();
   const [configs, setConfigs] = useState([]);
   const [defaults, setDefaults] = useState({});
@@ -55,6 +57,12 @@ const Pricing = () => {
   }, [request]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (selectedHotelId && selectedHotelId !== "all" && configs.some((c) => c.hotelId === selectedHotelId)) {
+      setHotelId(selectedHotelId);
+    }
+  }, [selectedHotelId, configs]);
 
   const active = configs.find((config) => config.hotelId === hotelId);
   useEffect(() => { setDraft(toDraft(active?.rules)); }, [active]);
