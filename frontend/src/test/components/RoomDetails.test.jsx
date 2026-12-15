@@ -82,8 +82,8 @@ describe('RoomDetails page', () => {
     expect(screen.getByText('Rooms')).toBeInTheDocument();
     expect(screen.getByText('Check availability')).toBeInTheDocument();
     expect(screen.getByText('Contact now')).toBeInTheDocument();
-    expect(screen.getByLabelText('Check in')).toBeInTheDocument();
-    expect(screen.getByLabelText('Check out')).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Check in')[0]).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Check out')[0]).toBeInTheDocument();
     expect(screen.getByLabelText('Guests')).toBeInTheDocument();
   });
 

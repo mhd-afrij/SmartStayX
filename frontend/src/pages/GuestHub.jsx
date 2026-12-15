@@ -6,6 +6,7 @@ import BookingService from '../services/BookingService'
 import InvoiceBill from '../components/InvoiceBill'
 import Title from '../components/Title'
 import { Modal, Skeleton } from '../components/ui'
+import DateRangePicker from '../components/ui/DateRangePicker'
 import { assets, placeholderImage } from '../assets/assets'
 import { useAppContext } from '../context/AppContext'
 
@@ -595,8 +596,12 @@ const GuestHub = () => {
         {modify && (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Check-in"><input type="date" className="luxury-input w-full" value={modify.checkInDate} onChange={(e) => { setModify((m) => ({ ...m, checkInDate: e.target.value })); setModifyPreview(null) }} /></Field>
-              <Field label="Check-out"><input type="date" className="luxury-input w-full" value={modify.checkOutDate} onChange={(e) => { setModify((m) => ({ ...m, checkOutDate: e.target.value })); setModifyPreview(null) }} /></Field>
+              <DateRangePicker
+                checkIn={modify.checkInDate}
+                checkOut={modify.checkOutDate}
+                onCheckInChange={(value) => { setModify((m) => ({ ...m, checkInDate: value })); setModifyPreview(null); }}
+                onCheckOutChange={(value) => { setModify((m) => ({ ...m, checkOutDate: value })); setModifyPreview(null); }}
+              />
               <Field label="Guests"><input type="number" min="1" className="luxury-input w-full" value={modify.guests} onChange={(e) => { setModify((m) => ({ ...m, guests: Math.max(1, Number(e.target.value)) })); setModifyPreview(null) }} /></Field>
             </div>
             <button type="button" onClick={previewModify} disabled={previewing} className="ghost-button px-5 py-2 text-xs">

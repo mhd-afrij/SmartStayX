@@ -2,7 +2,7 @@
 import React, { useContext, useState, useMemo, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
-import { cities, destinationLocaleConfig } from "../assets/assets";
+import { destinationLocaleConfig } from "../assets/assets";
 import { motion, AnimatePresence } from "framer-motion";
 import { assets } from "../assets/assets";
 
@@ -87,6 +87,15 @@ const AllRooms = () => {
     return () => clearTimeout(timer);
   }, [rooms]);
 
+  const availableCities = useMemo(() => {
+    const set = new Set();
+    (rooms || []).forEach((room) => {
+      const city = room.hotel?.city || room.hotelCity;
+      if (city && typeof city === "string") set.add(city.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [rooms]);
+
   const [openFilter, setOpenFilter] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState({
     roomType: [],
@@ -158,10 +167,40 @@ const AllRooms = () => {
   };
 
   const filterDestination = (room) => {
+    const hotelTypeParam = searchParams.get("hotelType");
+    if (hotelTypeParam) {
+      const types = Array.isArray(room.hotel?.hotelTypes) ? room.hotel.hotelTypes : [];
+      if (!types.some((t) => t.toUpperCase() === hotelTypeParam.trim().toUpperCase())) {
+        return false;
+      }
+    }
+
     const destination = searchParams.get("destination");
     if (!destination) return true;
-    const city = (room.hotelCity || room.hotel?.city || '').toLowerCase();
-    return city.includes(destination.toLowerCase());
+    const query = destination.trim().toLowerCase();
+    const haystack = [
+      room.hotelCity,
+      room.hotel?.city,
+      room.hotel?.country,
+      room.hotel?.destination,
+      room.hotelName,
+      room.hotel?.name,
+      room.hotelAddress,
+      room.hotel?.address,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    // Alias "bali" to Indonesian Bali cities (Ubud, Seminyak, Nusa Dua)
+    if (query === "bali" && (haystack.includes("indonesia") || haystack.includes("ubud") || haystack.includes("seminyak") || haystack.includes("nusa dua"))) {
+      return true;
+    }
+    if ((query === "uae" || query === "emirates") && haystack.includes("united arab emirates")) {
+      return true;
+    }
+
+    return haystack.includes(query);
   };
 
   const handleSortChange = (sortOption) => setSelectedSort(sortOption);
@@ -258,7 +297,7 @@ const AllRooms = () => {
               className="luxury-select text-sm min-w-[8rem]"
             >
               <option value="" className="bg-ink">All destinations</option>
-              {cities.map((city) => (
+              {availableCities.map((city) => (
                 <option key={city} value={city} className="bg-ink">{city}</option>
               ))}
             </select>
