@@ -100,6 +100,9 @@ const toggleAvailability = async ({ roomId, userId }) => {
 
   // Toggle the flag and persist
   room.isAvailable = !room.isAvailable;
+  if (room.isAvailable && room.maintenanceStatus === 'out_of_service') {
+    room.maintenanceStatus = 'operational';
+  }
   await room.save();
 
   // Invalidate all cached room listings after availability change

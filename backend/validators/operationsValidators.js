@@ -19,6 +19,11 @@ const guestSearchQuery = z.object({
   q: z.string().trim().min(1).max(100),
 })
 
+const qrLookupQuery = z.object({
+  hotelId: z.string().optional(),
+  code: z.string().trim().min(1).max(200),
+})
+
 const bookingActionBody = z.object({ bookingId: objectId })
 
 const assignRoomBody = z.object({
@@ -83,6 +88,7 @@ const reportQuery = operationsQuery.extend({
 export default {
   operationsQuery,
   guestSearchQuery,
+  qrLookupQuery,
   bookingActionBody,
   assignRoomBody,
   bookingStatusBody,

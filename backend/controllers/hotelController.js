@@ -64,7 +64,7 @@ export const getOwnerHotel = async (req, res) => {
     const hotels = await Hotel.find({ owner: userId });
 
     if (!hotels || hotels.length === 0) {
-      return res.json({ success: false, message: "No hotels found" });
+      return res.json({ success: true, hotel: null, hotels: [] });
     }
 
     res.json({ success: true, hotel: hotels[0], hotels });
