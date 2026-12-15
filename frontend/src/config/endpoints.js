@@ -78,6 +78,7 @@ const API_ENDPOINTS = {
   operations: {
     frontDesk: "/api/operations/front-desk",
     guestSearch: "/api/operations/front-desk/guests",
+    frontDeskLookup: "/api/operations/front-desk/lookup",
     walkIn: "/api/operations/front-desk/walk-in",
     assignRoom: "/api/operations/front-desk/assign-room",
     checkIn: "/api/operations/front-desk/check-in",

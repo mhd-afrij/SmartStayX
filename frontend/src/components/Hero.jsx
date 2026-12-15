@@ -4,6 +4,13 @@ import { Link } from "react-router-dom";
 import { assets } from "../assets/assets";
 import { useAppContext } from "../context/AppContext";
 import DateRangePicker from "./ui/DateRangePicker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/Select";
 
 // Hero — Full-bleed luxury hospitality hero with floating glassy horizontal pill search bar
 const Hero = () => {
@@ -119,24 +126,32 @@ const Hero = () => {
           className="flex flex-col gap-3 rounded-3xl border border-white/30 bg-[var(--surface)]/78 p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] backdrop-blur-2xl dark:border-white/15 md:flex-row md:items-center md:gap-0 md:rounded-full md:p-2 md:pl-6"
         >
           {/* Where */}
-          <label className="flex flex-1 cursor-pointer flex-col px-3 py-1.5 md:min-w-[170px]">
+          <div className="flex flex-1 flex-col px-3 py-1.5 md:min-w-[170px]">
             <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text)]">
               Where
             </span>
-            <select
+            <Select
               value={destination}
-              onChange={(event) => setDestination(event.target.value)}
-              aria-label="Destination"
-              className="mt-0.5 w-full cursor-pointer appearance-none bg-transparent text-sm text-[var(--text-muted)] outline-none focus:text-[var(--text)]"
+              onValueChange={(val) => setDestination(val === "__all__" ? "" : val)}
             >
-              <option value="">Search destinations</option>
-              {availableCities.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger
+                aria-label="Destination"
+                className="mt-0.5 h-auto border-0 bg-transparent px-0 py-0 text-sm text-[var(--text)] shadow-none focus:border-transparent focus:ring-0 data-[placeholder]:text-[var(--text-muted)]"
+              >
+                <SelectValue placeholder="Search destinations" />
+              </SelectTrigger>
+              <SelectContent align="start" className="legacy-dark dark min-w-[210px]">
+                <SelectItem value="__all__" className="text-[var(--text-muted)]">
+                  All destinations
+                </SelectItem>
+                {availableCities.map((city) => (
+                  <SelectItem key={city} value={city}>
+                    {city}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           <span aria-hidden="true" className="hidden h-8 w-px shrink-0 bg-[var(--border)] md:block" />
 
@@ -154,23 +169,26 @@ const Hero = () => {
           <span aria-hidden="true" className="hidden h-8 w-px shrink-0 bg-[var(--border)] md:block" />
 
           {/* Who */}
-          <label className="flex flex-[0.85] cursor-pointer flex-col px-3 py-1.5 md:min-w-[130px]">
+          <div className="flex flex-[0.85] flex-col px-3 py-1.5 md:min-w-[130px]">
             <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text)]">
               Who
             </span>
-            <select
-              value={guests}
-              onChange={(event) => setGuests(event.target.value)}
-              aria-label="Guests"
-              className="mt-0.5 w-full cursor-pointer appearance-none bg-transparent text-sm text-[var(--text-muted)] outline-none focus:text-[var(--text)]"
-            >
-              {[1, 2, 3, 4, 5, 6].map((guestCount) => (
-                <option key={guestCount} value={guestCount}>
-                  {guestCount} Guest{guestCount > 1 ? "s" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+            <Select value={guests} onValueChange={setGuests}>
+              <SelectTrigger
+                aria-label="Guests"
+                className="mt-0.5 h-auto border-0 bg-transparent px-0 py-0 text-sm text-[var(--text)] shadow-none focus:border-transparent focus:ring-0 data-[placeholder]:text-[var(--text-muted)]"
+              >
+                <SelectValue placeholder="Guests" />
+              </SelectTrigger>
+              <SelectContent align="start" className="legacy-dark dark">
+                {[1, 2, 3, 4, 5, 6].map((guestCount) => (
+                  <SelectItem key={guestCount} value={String(guestCount)}>
+                    {guestCount} Guest{guestCount > 1 ? "s" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Circular Glassy Action Button */}
           <button

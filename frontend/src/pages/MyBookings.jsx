@@ -5,6 +5,7 @@ import { assets, placeholderImage } from '../assets/assets'
 import { useAppContext } from '../context/AppContext'
 import toast from 'react-hot-toast'
 import ServicePortal from '../components/ServicePortal'
+import BookingModal from '../components/BookingModal'
 import BookingService from '../services/BookingService'
 import { BOOKING_STATUS } from '../constants/bookingStatuses'
 import { FALLBACK_VALUES } from '../constants/pricingConfig'
@@ -42,6 +43,7 @@ const MyBookings = () => {
     const [payingId, setPayingId] = useState(null)
     const [cancelingId, setCancelingId] = useState(null)
     const [refundingId, setRefundingId] = useState(null)
+    const [confirmedPass, setConfirmedPass] = useState(null)
     const [serviceModal, setServiceModal] = useState({ open: false, roomId: null, hotelId: null })
     const [reviewModal, setReviewModal] = useState({ open: false, booking: null })
     const [reviewForm, setReviewForm] = useState({ rating: 0, satisfaction: "", comment: "" })
@@ -99,6 +101,14 @@ const MyBookings = () => {
         const payment = params.get('payment');
         const sessionId = params.get('session_id');
 
+        if (payment === 'cancelled') {
+            toast('Stripe payment was cancelled. Your booking is still awaiting payment.');
+            const url = new URL(window.location.href);
+            url.searchParams.delete('payment');
+            window.history.replaceState({}, '', url.toString());
+            return;
+        }
+
         if (payment !== 'success' || !sessionId) return;
 
         const confirmCheckout = async () => {
@@ -108,6 +118,9 @@ const MyBookings = () => {
 
                 if (data.success && data.paid) {
                     toast.success(translate('paymentConfirmed'));
+                    if (data.booking) {
+                        setConfirmedPass(data.booking);
+                    }
                 } else if (data.success && !data.paid) {
                     toast(translate('paymentProcessing'));
                 } else {
@@ -486,6 +499,19 @@ const MyBookings = () => {
                     </div>
                 </div>
             )}
+
+            <BookingModal
+                isOpen={Boolean(confirmedPass)}
+                onClose={() => setConfirmedPass(null)}
+                initialConfirmedBooking={
+                    confirmedPass
+                        ? bookings.find((b) => b._id === confirmedPass._id) || confirmedPass
+                        : null
+                }
+                initialRoom={(bookings.find((b) => b._id === confirmedPass?._id) || confirmedPass)?.room}
+                initialHotel={(bookings.find((b) => b._id === confirmedPass?._id) || confirmedPass)?.hotel}
+                initialStep={3}
+            />
         </div>
     )
 }
