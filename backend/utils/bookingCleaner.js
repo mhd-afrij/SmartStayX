@@ -16,15 +16,34 @@ const startBookingCleanerInternal = (options = {}) => {
 
   intervalId = setInterval(async () => {
     try {
-      // Mark all pending bookings whose hold has expired
+      // Mark all pending bookings whose hold has expired (excluding Pay At Hotel check-in deadlines)
       const now = new Date()
       const res = await Booking.updateMany(
-        { status: 'pending', holdExpiresAt: { $lte: now } },
+        { status: 'pending', paymentMethod: { $ne: 'Pay At Hotel' }, holdExpiresAt: { $lte: now } },
         { $set: { status: 'expired' } }
       )
       // Log count of expired holds if any were released
       if (res.modifiedCount && res.modifiedCount > 0 && logger?.info) {
         logger.info('Released %d expired booking holds', res.modifiedCount)
+      }
+
+      // Auto-cancel unpaid Pay At Hotel bookings once the confirmed check-in date has passed
+      const autoCancelRes = await Booking.updateMany(
+        {
+          paymentMethod: 'Pay At Hotel',
+          isPaid: false,
+          status: { $in: ['pending', 'confirmed'] },
+          holdExpiresAt: { $lte: now },
+        },
+        {
+          $set: {
+            status: 'cancelled',
+            cancellationReason: 'Auto-cancelled: payment not completed at hotel on confirmed check-in date',
+          },
+        }
+      )
+      if (autoCancelRes.modifiedCount && autoCancelRes.modifiedCount > 0 && logger?.info) {
+        logger.info('Auto-cancelled %d unpaid Pay At Hotel bookings past check-in date', autoCancelRes.modifiedCount)
       }
 
       // One-time check-in reminder for confirmed stays starting within 24 hours
