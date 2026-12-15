@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAppContext } from "../context/AppContext";
 import toast from "react-hot-toast";
+import { ReviewSkeleton } from "./ui/Skeletons";
 
 // Satisfaction level options for review form
 const SATISFACTION_OPTIONS = [
@@ -132,16 +133,7 @@ export default function ReviewSection({ roomId }) {
       {loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="luxury-card p-5 animate-pulse">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="h-10 w-10 rounded-full bg-white/5" />
-                <div className="space-y-2">
-                  <div className="h-4 w-24 rounded bg-white/5" />
-                  <div className="h-3 w-16 rounded bg-white/5" />
-                </div>
-              </div>
-              <div className="h-3 w-3/4 rounded bg-white/5" />
-            </div>
+            <ReviewSkeleton key={i} />
           ))}
         </div>
       ) : reviews.length === 0 ? (

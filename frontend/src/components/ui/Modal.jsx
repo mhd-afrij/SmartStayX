@@ -188,8 +188,6 @@ const Drawer = ({
   );
 };
 
-export const Skeleton = ({ className = '', rounded = 'rounded-md' }) => (
-  <div className={`animate-pulse bg-adaptive/10 ${rounded} ${className}`} aria-hidden="true" />
-);
+export { Skeleton } from './Skeleton';
 
 

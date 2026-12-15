@@ -5,6 +5,8 @@ import { useUser, useAuth } from "@clerk/clerk-react";
 import { toast } from "react-hot-toast";
 import React from "react";
 
+const OWNER_ROLES = new Set(["hotelOwner", "owner", "HOTEL_OWNER", "SUPER_ADMIN", "admin"]);
+
 // Supported currencies with static exchange rates relative to USD
 const CURRENCY_OPTIONS = [
   { code: "USD", symbol: "$", label: "US Dollar (USD)", rate: 1 },
@@ -610,7 +612,7 @@ export const AppProvider = ({ children }) => {
         headers: { Authorization: `Bearer ${await getToken()}` },
       });
       if (data.success) {
-        const effectiveOwner = data.role === "hotelOwner";
+        const effectiveOwner = OWNER_ROLES.has(data.role);
 
         setIsOwner(effectiveOwner);
         setSearchedCities(data.recentSearchedCities);
@@ -646,7 +648,7 @@ export const AppProvider = ({ children }) => {
         params: { sync: "true" },
       });
       if (data.success && data.role !== undefined) {
-        setIsOwner(data.role === "hotelOwner");
+        setIsOwner(OWNER_ROLES.has(data.role));
         return { success: true, role: data.role };
       }
       return { success: false, message: data.message || "Failed to refresh role" };

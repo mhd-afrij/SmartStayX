@@ -74,4 +74,36 @@ describe('AI concierge drawer', () => {
     expect(screen.getByRole('log', { name: 'Concierge conversation' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close AI concierge' })).toHaveAttribute('aria-expanded', 'true');
   });
+
+  it('shows a fallback notice when voice input is unsupported in the browser', async () => {
+    const user = userEvent.setup();
+    render(<ChatBot />);
+    await user.click(screen.getByRole('button', { name: 'Open AI concierge' }));
+    await user.click(screen.getByRole('button', { name: 'Start voice input' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/not supported/i);
+  });
+
+  it('handles microphone permission denial gracefully', async () => {
+    const user = userEvent.setup();
+    const instances = [];
+    window.SpeechRecognition = class {
+      constructor() {
+        instances.push(this);
+      }
+      start() {
+        this.onerror?.({ error: 'not-allowed' });
+      }
+      stop() {}
+    };
+
+    try {
+      render(<ChatBot />);
+      await user.click(screen.getByRole('button', { name: 'Open AI concierge' }));
+      await user.click(screen.getByRole('button', { name: 'Start voice input' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(/permission denied/i);
+    } finally {
+      delete window.SpeechRecognition;
+    }
+  });
 });
