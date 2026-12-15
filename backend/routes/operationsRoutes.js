@@ -5,7 +5,7 @@ import { protect, requireHotelOwner } from '../middleware/authMiddleware.js'
 import validateRequest from '../middleware/validateRequest.js'
 import operationsValidators from '../validators/operationsValidators.js'
 import {
-  getFrontDesk, searchGuests, walkIn, assignRoom, checkIn, checkOut, updateBookingStatus,
+  getFrontDesk, searchGuests, lookupBookingByCode, walkIn, assignRoom, checkIn, checkOut, updateBookingStatus,
 } from '../controllers/frontDeskController.js'
 import { getHousekeepingBoard, updateHousekeepingStatus } from '../controllers/housekeepingController.js'
 import { getPricingConfig, updatePricingConfig } from '../controllers/pricingController.js'
@@ -18,6 +18,7 @@ const v = operationsValidators
 // Front desk
 operationsRouter.get('/front-desk', ...owner, validateRequest({ query: v.operationsQuery }), getFrontDesk)
 operationsRouter.get('/front-desk/guests', ...owner, validateRequest({ query: v.guestSearchQuery }), searchGuests)
+operationsRouter.get('/front-desk/lookup', ...owner, validateRequest({ query: v.qrLookupQuery }), lookupBookingByCode)
 operationsRouter.post('/front-desk/walk-in', ...owner, validateRequest({ body: v.walkInBody }), walkIn)
 operationsRouter.post('/front-desk/assign-room', ...owner, validateRequest({ body: v.assignRoomBody }), assignRoom)
 operationsRouter.post('/front-desk/check-in', ...owner, validateRequest({ body: v.bookingActionBody }), checkIn)

@@ -307,8 +307,13 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
     const effectiveHoldMinutes = holdMinutes || hotelRules.holdMinutes || bookingConfig.holdMinutes;
 
     const now = new Date();
+    const resolvedPaymentMethod = paymentMethod || 'Pay At Hotel';
+    const isPayAtHotel = resolvedPaymentMethod === 'Pay At Hotel';
     const holdMs = effectiveHoldMinutes * 60 * 1000;
-    const holdExpiresAt = new Date(now.getTime() + holdMs);
+    const checkInDeadline = new Date(checkInDate);
+    checkInDeadline.setUTCHours(23, 59, 59, 999);
+    const holdExpiresAt = isPayAtHotel ? checkInDeadline : new Date(now.getTime() + holdMs);
+    const initialStatus = isPayAtHotel ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.PENDING;
     const idempotencyKey = new mongoose.Types.ObjectId().toString();
 
     const [booking] = await Booking.create([{
@@ -341,11 +346,11 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
         currency: roomData.hotel?.currency || bookingConfig.defaultCurrency,
         capturedAt: now,
       }),
-      paymentMethod: paymentMethod || 'Pay At Hotel',
+      paymentMethod: resolvedPaymentMethod,
       totalPrice: pricing.totalPrice,
       holdExpiresAt,
       idempotencyKey,
-      status: BOOKING_STATUS.PENDING,
+      status: initialStatus,
       offer: pricing.offerDiscountPercent > 0 ? offerId : undefined,
       offerDiscountPercent: pricing.offerDiscountPercent > 0 ? pricing.offerDiscountPercent : undefined,
       originalPricePerNight: pricing.originalPricePerNight,

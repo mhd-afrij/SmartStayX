@@ -3,11 +3,13 @@ import Testimonial from "../models/Testimonial.js";
 import Review from "../models/Review.js";
 import Hotel from "../models/Hotel.js";
 import { DEFAULT_TESTIMONIALS } from "../config/runtimeDefaults.js";
+import { ROLES, normalizeRole } from "../constants/roles.js";
 
 // Testimonial management — combines manual testimonials with positive reviews for display.
 // Ensure the user is a hotel owner (auto-promote if they own a hotel)
 const ensureOwner = async (req, res) => {
-  if (req.user?.role === 'hotelOwner' || req.user?.role === 'owner') return true;
+  const canonical = normalizeRole(req.user?.role);
+  if (canonical === ROLES.HOTEL_OWNER || canonical === ROLES.SUPER_ADMIN) return true;
 
   const hasHotel = await Hotel.exists({ owner: req.user?._id });
   if (hasHotel) {

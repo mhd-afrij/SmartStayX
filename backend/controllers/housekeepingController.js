@@ -75,3 +75,37 @@ export const updateHousekeepingStatus = async (req, res) => {
     return res.json({ success: false, message: error.message })
   }
 }
+
+export const reportMaintenance = async (req, res) => {
+  try {
+    const ownerId = req.user?._id
+    if (!ownerId) return res.json({ success: false, message: 'Not authorized' })
+
+    const { roomId, issue } = req.body || {}
+    const cleanIssue = String(issue || '').trim()
+    if (!roomId || !cleanIssue) {
+      return res.status(400).json({ success: false, message: 'Room and issue description are required' })
+    }
+
+    const scoped = await ownsRoom(ownerId, roomId)
+    if (!scoped) return res.status(404).json({ success: false, message: 'Room not found' })
+
+    const room = await Room.findById(roomId)
+    room.isAvailable = false
+    room.housekeepingStatus = 'maintenance'
+    room.maintenanceStatus = 'out_of_service'
+    room.housekeeping.notes = cleanIssue
+    room.housekeeping.lastUpdated = new Date()
+    room.housekeeping.history.push({
+      status: 'maintenance',
+      changedBy: String(ownerId),
+      changedAt: new Date(),
+      note: cleanIssue,
+    })
+    await room.save()
+
+    return res.json({ success: true, message: 'Maintenance issue reported', room: present(room) })
+  } catch (error) {
+    return res.json({ success: false, message: error.message })
+  }
+}
