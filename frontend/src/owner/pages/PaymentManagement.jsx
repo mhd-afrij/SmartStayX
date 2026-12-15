@@ -12,15 +12,15 @@ const PER_PAGE = 10;
 // METHOD_BADGE — Style map for payment method badges
 const METHOD_BADGE = {
   Stripe: "border-gold/20 bg-gold/10 text-gold",
+  "Pay At Hotel": "border-gold/20 bg-gold/10 text-gold",
   Cash: "border-gold/20 bg-gold/10 text-gold",
 };
 
 // PaymentManagement — Owner panel for viewing and managing guest payments and refunds
 const PaymentManagement = () => {
-  const { axios, getToken, user, formatPrice } = useAppContext();
+  const { axios, getToken, user, formatPrice, selectedHotelId, setSelectedHotelId } = useAppContext();
   const [bookings, setBookings] = useState([]);
   const [hotels, setHotels] = useState([]);
-  const [selectedHotelId, setSelectedHotelId] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [refundingId, setRefundingId] = useState(null);
@@ -67,14 +67,13 @@ const PaymentManagement = () => {
   };
 
   useEffect(() => {
-    if (user) loadPayments("all");
-  }, [user]);
+    if (user) loadPayments(selectedHotelId);
+  }, [user, selectedHotelId]);
 
   // handleHotelFilterChange — Changes hotel filter and reloads payment data
   const handleHotelFilterChange = async (event) => {
     const hotelId = event.target.value;
     setSelectedHotelId(hotelId);
-    await loadPayments(hotelId);
   };
 
   // updatePayment — Toggles a booking's paid/unpaid status
@@ -146,7 +145,7 @@ const PaymentManagement = () => {
       if (!search) return true;
       const q = search.toLowerCase();
       return (
-        (b.user?.name || b.user?.username || "").toLowerCase().includes(q) ||
+        (b.guestDisplayName || b.user?.name || b.user?.username || "").toLowerCase().includes(q) ||
         (b.hotel?.name || "").toLowerCase().includes(q) ||
         (b.room?.roomType || "").toLowerCase().includes(q)
       );
