@@ -7,29 +7,29 @@ import ChatBot from './components/ChatBot';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 const LocationOverview = lazy(() => import('./pages/LocationOverview'));
-import AllRooms from './pages/AllRooms';
-import RoomDetails from './pages/RoomDetails';
-import MyBookings from './pages/MyBookings';
-import About from './pages/About';
-import Experience from './pages/Experience';
-import HotelReg from './components/HotelReg';
-import Layout from './owner/pages/Layout.jsx';
-import Dashboard from './owner/pages/Dashboard';
-import HotelManagement from './owner/pages/HotelManagement';
-import AddRoom from './owner/pages/rooms/AddRoom';
-import ListRoom from './owner/pages/rooms/ListRoom';
-import ManageOffers from './owner/pages/ManageOffers';
-import PaymentManagement from './owner/pages/PaymentManagement';
-import StaffManagement from './owner/pages/StaffManagement';
-import ServiceManagement from './owner/pages/ServiceManagement';
-import ReviewsManagement from './owner/pages/ReviewsManagement';
-import TestimonialsManagement from './owner/pages/TestimonialsManagement';
-import DestinationManagement from './owner/pages/DestinationManagement';
-import FrontDesk from './owner/pages/FrontDesk';
-import Housekeeping from './owner/pages/Housekeeping';
-import Pricing from './owner/pages/Pricing';
-import Reports from './owner/pages/Reports';
-import Analytics from './owner/pages/Analytics';
+const AllRooms = lazy(() => import('./pages/AllRooms'));
+const RoomDetails = lazy(() => import('./pages/RoomDetails'));
+const MyBookings = lazy(() => import('./pages/MyBookings'));
+const About = lazy(() => import('./pages/About'));
+const Experience = lazy(() => import('./pages/Experience'));
+const HotelReg = lazy(() => import('./components/HotelReg'));
+const Layout = lazy(() => import('./owner/pages/Layout.jsx'));
+const Dashboard = lazy(() => import('./owner/pages/Dashboard'));
+const HotelManagement = lazy(() => import('./owner/pages/HotelManagement'));
+const AddRoom = lazy(() => import('./owner/pages/rooms/AddRoom'));
+const ListRoom = lazy(() => import('./owner/pages/rooms/ListRoom'));
+const ManageOffers = lazy(() => import('./owner/pages/ManageOffers'));
+const PaymentManagement = lazy(() => import('./owner/pages/PaymentManagement'));
+const StaffManagement = lazy(() => import('./owner/pages/StaffManagement'));
+const ServiceManagement = lazy(() => import('./owner/pages/ServiceManagement'));
+const ReviewsManagement = lazy(() => import('./owner/pages/ReviewsManagement'));
+const TestimonialsManagement = lazy(() => import('./owner/pages/TestimonialsManagement'));
+const DestinationManagement = lazy(() => import('./owner/pages/DestinationManagement'));
+const FrontDesk = lazy(() => import('./owner/pages/FrontDesk'));
+const Housekeeping = lazy(() => import('./owner/pages/Housekeeping'));
+const Pricing = lazy(() => import('./owner/pages/Pricing'));
+const Reports = lazy(() => import('./owner/pages/Reports'));
+const Analytics = lazy(() => import('./owner/pages/Analytics'));
 import { Toaster } from 'react-hot-toast';
 import { useAppContext } from "./context/AppContext";
 import { motion } from 'framer-motion';
@@ -39,6 +39,12 @@ const Blog = lazy(() => import('./pages/Blog'));
 const GuestHub = lazy(() => import('./pages/GuestHub'));
 const HotelTypes = lazy(() => import('./pages/HotelTypes'));
 const AdminCatalog = lazy(() => import('./pages/AdminCatalog'));
+
+const RouteLoader = () => (
+  <div className="flex min-h-screen items-center justify-center bg-ink">
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
+  </div>
+);
 
 // App — Root layout with navbar, routes, footer, chatbot, and scroll progress bar
 const App = () => {
@@ -76,11 +82,16 @@ const App = () => {
       {/* Shared layout for public pages */}
       {!isOwnerPath && <Navbar />}  {/* Show Navbar only on non-owner paths */}
       
-      {showHotelReg && <HotelReg />} {/* Show HotelReg if `showHotelReg` is true */}
+      {showHotelReg && (
+        <Suspense fallback={null}>
+          <HotelReg />
+        </Suspense>
+      )} {/* Show HotelReg if `showHotelReg` is true */}
       
        {/* Route content */}
       <main id='main-content' className='flex-1 min-h-[70vh] w-full'>
         <ErrorBoundary>
+        <Suspense fallback={<RouteLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/location-overview" element={
@@ -131,6 +142,7 @@ const App = () => {
           <Route path="/hotel-types" element={<Suspense fallback={null}><HotelTypes /></Suspense>} />
           <Route path="/admin/catalog" element={<Suspense fallback={null}><AdminCatalog /></Suspense>} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </main>
       
