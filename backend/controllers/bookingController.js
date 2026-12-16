@@ -435,7 +435,7 @@ export const createCheckoutSession = async (req, res, next) => {
       ],
       ...(isEmbedded
         ? {
-            ui_mode: "embedded",
+            ui_mode: "embedded_page",
             return_url: `${frontendBaseUrl}/my-bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`,
           }
         : {
