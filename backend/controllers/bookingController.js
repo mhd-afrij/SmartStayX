@@ -449,7 +449,7 @@ export const createCheckoutSession = async (req, res, next) => {
     };
 
     const idempotencyKey = isEmbedded
-      ? `checkout_embedded_${booking.idempotencyKey || bookingId}`
+      ? `checkout_embedded_page_${booking.idempotencyKey || bookingId}`
       : `checkout_${booking.idempotencyKey || bookingId}`;
 
     const session = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey });
