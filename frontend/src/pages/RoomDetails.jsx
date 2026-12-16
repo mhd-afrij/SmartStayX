@@ -270,7 +270,7 @@ const RoomDetails = () => {
   })();
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-ink pt-24 pb-16">
+    <div className="relative min-h-screen overflow-hidden bg-ink pt-24 pb-36 lg:pb-16">
       <div className="absolute inset-0 mesh-glow opacity-40" />
 
       <div className="relative mx-auto max-w-[1200px] px-4 md:px-8 lg:px-10">
@@ -421,8 +421,8 @@ const RoomDetails = () => {
           </div>
 
           {/* Booking sidebar */}
-          <aside className="space-y-4 lg:col-span-4 lg:sticky lg:top-24 h-fit">
-            <div className="luxury-card overflow-hidden p-6">
+          <aside id="room-booking-card" className="space-y-4 lg:col-span-4 lg:sticky lg:top-24 h-fit w-full">
+            <div className="luxury-card overflow-hidden p-5 sm:p-6">
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <p className="luxury-kicker">{pricePreview ? "Dynamic price" : "Base price"}</p>
@@ -562,6 +562,37 @@ const RoomDetails = () => {
             </div>
           </aside>
         </div>
+      </div>
+
+      {/* Mobile sticky booking bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-ink/95 backdrop-blur-md px-4 py-3 pr-20 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-wider text-white/50">
+            {pricePreview ? `${pricePreview.nights} ${pricePreview.nights > 1 ? "nights" : "night"} total` : "Per night"}
+          </p>
+          <p className="text-lg font-semibold text-white truncate">
+            {pricePreview
+              ? `${formatPrice(pricePreview.totalPrice)} total`
+              : `${formatPrice(room.pricePerNight)} / night`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (availabilityChecked && isAvailable) {
+              if (!user) {
+                toast.error("Please login to book this room.");
+                return;
+              }
+              setShowBookingModal(true);
+            } else {
+              document.getElementById("room-booking-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+          className="gold-button shrink-0 px-5 py-2.5 text-xs uppercase tracking-[0.16em]"
+        >
+          {isAvailable ? "Book now" : "Select dates"}
+        </button>
       </div>
 
       <BookingModal
