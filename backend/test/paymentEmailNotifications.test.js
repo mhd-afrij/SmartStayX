@@ -10,6 +10,7 @@ import {
   notifyReservationChange,
   _resetEmailDedupCacheForTest,
 } from '../utils/notificationHelper.js';
+import { startEmailWorker } from '../services/notificationQueueService.js';
 
 const mockFindById = (Model, doc) => {
   const orig = Model.findById;
@@ -178,4 +179,14 @@ test('renderEmailTemplate escapes HTML characters and renders booking details sa
   assert.ok(html.includes('&lt;Confirmed&gt;'));
   assert.ok(html.includes('SSX-&lt;1&gt;'));
   assert.ok(html.includes('https://smartstayx.com/my-bookings'));
+});
+
+test('startEmailWorker returns null safely when REDIS_URL is not configured', () => {
+  const prevRedis = process.env.REDIS_URL;
+  delete process.env.REDIS_URL;
+  try {
+    assert.equal(startEmailWorker(), null);
+  } finally {
+    if (prevRedis !== undefined) process.env.REDIS_URL = prevRedis;
+  }
 });
