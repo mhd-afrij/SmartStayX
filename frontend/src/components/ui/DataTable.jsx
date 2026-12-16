@@ -66,6 +66,7 @@ const DataTable = ({
     : globalFilter;
 
   const handleSearchChange = (value) => {
+    table.setPageIndex(0);
     if (searchColumn && table.getColumn(searchColumn)) {
       table.getColumn(searchColumn).setFilterValue(value);
     } else {
