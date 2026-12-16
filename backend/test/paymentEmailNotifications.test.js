@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Notification from '../models/Notification.js';
+import User from '../models/User.js';
+import Hotel from '../models/Hotel.js';
+import Room from '../models/Room.js';
+import { renderEmailTemplate } from '../services/emailService.js';
+import {
+  notifyPaymentReceived,
+  notifyReservationChange,
+  _resetEmailDedupCacheForTest,
+} from '../utils/notificationHelper.js';
+
+const mockFindById = (Model, doc) => {
+  const orig = Model.findById;
+  Model.findById = () => ({
+    select() {
+      return this;
+    },
+    lean: async () => doc,
+  });
+  return () => {
+    Model.findById = orig;
+  };
+};
+
+test('notifyPaymentReceived scopes guest Notification to user and dispatches confirmation email', async () => {
+  _resetEmailDedupCacheForTest();
+  const createdNotifications = [];
+  const origCreate = Notification.create;
+  Notification.create = async (payload) => {
+    createdNotifications.push(payload);
+    return payload;
+  };
+
+  const restoreUser = mockFindById(User, {
+    _id: 'user_1',
+    email: 'guest@example.com',
+    name: 'Afrij',
+    notificationPreferences: { email: true },
+  });
+  const restoreHotel = mockFindById(Hotel, { name: 'Ocean View Resort' });
+  const restoreRoom = mockFindById(Room, { roomType: 'Deluxe Suite' });
+
+  const sentPayloads = [];
+  try {
+    const booking = {
+      _id: 'bk_1001',
+      bookingRef: 'SSX-1001',
+      hotel: 'hotel_1',
+      room: 'room_1',
+      user: 'user_1',
+      guestEmail: 'guest@example.com',
+      guestDisplayName: 'Afrij',
+      checkInDate: '2026-12-20T00:00:00.000Z',
+      checkOutDate: '2026-12-23T00:00:00.000Z',
+      totalPrice: 450,
+      currency: 'USD',
+    };
+
+    const result = await notifyPaymentReceived(booking, {
+      enqueueEmailJob: async () => ({ queued: false, reason: 'Redis not configured' }),
+      sendEmail: async (payload) => {
+        sentPayloads.push(payload);
+        return { sent: true, messageId: 'msg-1' };
+      },
+    });
+
+    assert.equal(result.sent, true);
+    assert.equal(createdNotifications.length, 2);
+    assert.equal(createdNotifications[0].user, undefined);
+    assert.equal(createdNotifications[1].user, 'user_1');
+
+    assert.equal(sentPayloads.length, 1);
+    assert.equal(sentPayloads[0].to, 'guest@example.com');
+    assert.match(sentPayloads[0].subject, /Payment Confirmed/);
+    assert.ok(sentPayloads[0].details.some((d) => d.label === 'Booking Reference' && d.value === 'SSX-1001'));
+    assert.ok(sentPayloads[0].details.some((d) => d.label === 'Total' && d.value === 'USD 450.00'));
+  } finally {
+    Notification.create = origCreate;
+    restoreUser();
+    restoreHotel();
+    restoreRoom();
+  }
+});
+
+test('notifyPaymentReceived suppresses duplicate emails for the same booking', async () => {
+  _resetEmailDedupCacheForTest();
+  const origCreate = Notification.create;
+  Notification.create = async (payload) => payload;
+  const restoreUser = mockFindById(User, {
+    _id: 'user_2',
+    email: 'guest2@example.com',
+    notificationPreferences: { email: true },
+  });
+  const restoreHotel = mockFindById(Hotel, { name: 'City Inn' });
+  const restoreRoom = mockFindById(Room, { roomType: 'King Room' });
+
+  let sendCount = 0;
+  try {
+    const booking = {
+      _id: 'bk_dup_1',
+      hotel: 'hotel_2',
+      room: 'room_2',
+      user: 'user_2',
+      guestEmail: 'guest2@example.com',
+      totalPrice: 200,
+    };
+    const deps = {
+      enqueueEmailJob: async () => ({ queued: false }),
+      sendEmail: async () => {
+        sendCount += 1;
+        return { sent: true };
+      },
+    };
+
+    const first = await notifyPaymentReceived(booking, deps);
+    const second = await notifyPaymentReceived(booking, deps);
+
+    assert.equal(first.sent, true);
+    assert.equal(second.skipped, true);
+    assert.equal(sendCount, 1);
+  } finally {
+    Notification.create = origCreate;
+    restoreUser();
+    restoreHotel();
+    restoreRoom();
+  }
+});
+
+test('notifyReservationChange skips email when user opted out or email is placeholder', async () => {
+  _resetEmailDedupCacheForTest();
+  const origCreate = Notification.create;
+  Notification.create = async (payload) => payload;
+  const restoreUserOptOut = mockFindById(User, {
+    _id: 'user_optout',
+    email: 'optout@example.com',
+    notificationPreferences: { email: false },
+  });
+
+  let sendCalled = false;
+  try {
+    const resOptOut = await notifyReservationChange(
+      {
+        _id: 'bk_optout',
+        hotel: 'hotel_3',
+        user: 'user_optout',
+        guestEmail: 'optout@example.com',
+      },
+      {
+        enqueueEmailJob: async () => ({ queued: false }),
+        sendEmail: async () => {
+          sendCalled = true;
+          return { sent: true };
+        },
+      }
+    );
+
+    assert.equal(resOptOut.skipped, true);
+    assert.equal(sendCalled, false);
+  } finally {
+    Notification.create = origCreate;
+    restoreUserOptOut();
+  }
+});
+
+test('renderEmailTemplate escapes HTML characters and renders booking details safely', () => {
+  const html = renderEmailTemplate({
+    title: 'Booking <Confirmed>',
+    greeting: 'Hello <Guest>,',
+    body: 'Paid & confirmed.',
+    details: [{ label: 'Booking Ref', value: 'SSX-<1>' }],
+    ctaText: 'View "Stay"',
+    ctaUrl: 'https://smartstayx.com/my-bookings',
+  });
+
+  assert.ok(!html.includes('<Confirmed>'));
+  assert.ok(html.includes('&lt;Confirmed&gt;'));
+  assert.ok(html.includes('SSX-&lt;1&gt;'));
+  assert.ok(html.includes('https://smartstayx.com/my-bookings'));
+});

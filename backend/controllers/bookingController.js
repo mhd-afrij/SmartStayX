@@ -645,6 +645,7 @@ export const updateOwnerBookingPayment = async (req, res) => {
       return res.json({ success: false, message: "Stripe payments can only be updated by Stripe" });
     }
 
+    const wasPaid = Boolean(booking.isPaid);
     booking.isPaid = isPaid;
     if (![BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED].includes(booking.status)) {
       booking.status = isPaid ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.PENDING;
@@ -660,6 +661,10 @@ export const updateOwnerBookingPayment = async (req, res) => {
       actor: ownerId.toString(),
       reason: 'pay_at_hotel',
     });
+
+    if (!wasPaid && isPaid) {
+      notifyPaymentReceived(booking);
+    }
 
     return res.json({ success: true, message: BOOKING_SUCCESS.PAYMENT_UPDATED, booking });
   } catch (error) {
