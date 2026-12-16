@@ -6,6 +6,7 @@ import { useAppContext } from "../context/useAppContext";
 import toast from "react-hot-toast";
 import StarRating from "../components/StarRating";
 import ReviewSection from "../components/ReviewSection";
+import BookingModal from "../components/BookingModal";
 import { Tag } from "lucide-react";
 import DateRangePicker from "../components/ui/DateRangePicker";
 
@@ -58,10 +59,11 @@ const Skeleton = () => (
 // RoomDetails — Full room view with image gallery, amenities, pricing, availability check, and booking flow
 const RoomDetails = () => {
   const { id } = useParams();
-  const { axios, getToken, user, navigate, formatPrice, offers } = useAppContext();
+  const { axios, user, formatPrice, offers } = useAppContext();
   const [room, setRoom] = useState(null);
   const [mainImage, setMainImage] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showBookingModal, setShowBookingModal] = useState(false);
   const [formValues, setFormValues] = useState({
     checkInDate: "",
     checkOutDate: "",
@@ -237,19 +239,7 @@ const RoomDetails = () => {
           toast.error("Please login to book this room.");
           return;
         }
-        const payload = { room: room._id, checkInDate, checkOutDate, guests: Number(guests) };
-        if (selectedOfferId) payload.offerId = selectedOfferId;
-        const { data } = await axios.post("/api/bookings/book", payload, {
-          headers: { Authorization: `Bearer ${await getToken()}` },
-        });
-
-        if (data.success) {
-          toast.success("Booking created successfully.");
-          localStorage.removeItem("bookingDraft");
-          navigate("/my-bookings");
-        } else {
-          toast.error(data.message || "Failed to create booking.");
-        }
+        setShowBookingModal(true);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || "Request failed.");
@@ -573,6 +563,18 @@ const RoomDetails = () => {
           </aside>
         </div>
       </div>
+
+      <BookingModal
+        isOpen={showBookingModal}
+        onClose={() => setShowBookingModal(false)}
+        initialRoom={room}
+        initialHotel={room.hotel}
+        initialStep={2}
+        initialCheckInDate={formValues.checkInDate}
+        initialCheckOutDate={formValues.checkOutDate}
+        initialGuests={Number(formValues.guests)}
+        initialOfferId={selectedOfferId}
+      />
     </div>
   );
 };

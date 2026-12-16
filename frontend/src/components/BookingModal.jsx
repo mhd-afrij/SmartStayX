@@ -48,6 +48,10 @@ const BookingModal = ({
   initialHotel,
   initialConfirmedBooking = null,
   initialStep = 1,
+  initialCheckInDate = '',
+  initialCheckOutDate = '',
+  initialGuests = null,
+  initialOfferId = null,
 }) => {
   const { formatPrice, axios, getToken, user, navigate, offers } = useAppContext();
 
@@ -143,7 +147,10 @@ const BookingModal = ({
       setStep(initialStep || 1);
       setAvailabilityStatus(null);
       setPriceCalculation(null);
-      setSelectedOfferId(roomOffers[0]?._id || null);
+      setSelectedOfferId(initialOfferId ?? roomOffers[0]?._id ?? null);
+      if (initialGuests) {
+        setGuests(Number(initialGuests));
+      }
       setGuestDetails({
         name: user?.fullName || user?.firstName || 'Guest',
         email: user?.primaryEmailAddress?.emailAddress || '',
@@ -151,18 +158,23 @@ const BookingModal = ({
         specialRequests: '',
       });
 
-      // Default dates: tomorrow to 3 days after
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const dayAfter = new Date();
-      dayAfter.setDate(dayAfter.getDate() + 4);
+      if (initialCheckInDate && initialCheckOutDate) {
+        setCheckInDate(initialCheckInDate);
+        setCheckOutDate(initialCheckOutDate);
+      } else {
+        // Default dates: tomorrow to 3 days after
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const dayAfter = new Date();
+        dayAfter.setDate(dayAfter.getDate() + 4);
 
-      setCheckInDate(tomorrow.toISOString().split('T')[0]);
-      setCheckOutDate(dayAfter.toISOString().split('T')[0]);
+        setCheckInDate(tomorrow.toISOString().split('T')[0]);
+        setCheckOutDate(dayAfter.toISOString().split('T')[0]);
+      }
     });
 
     return () => { cancelled = true; };
-  }, [isOpen, initialRoom, user, roomOffers, initialConfirmedBooking, initialStep]);
+  }, [isOpen, initialRoom, user, roomOffers, initialConfirmedBooking, initialStep, initialCheckInDate, initialCheckOutDate, initialGuests, initialOfferId]);
 
   // Calculate price when dates/offer change
   useEffect(() => {
