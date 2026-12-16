@@ -15,6 +15,22 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'cesium-vendor', test: /node_modules[\\/](cesium|resium|@cesium)[\\/]/ },
+            { name: 'charts-vendor', test: /node_modules[\\/](recharts|d3-|victory-)[\\/]/ },
+            { name: 'clerk-vendor', test: /node_modules[\\/]@clerk[\\/]/ },
+            { name: 'motion-vendor', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },
+            { name: 'ui-vendor', test: /node_modules[\\/](@heroui|@react-aria|react-aria-components|@radix-ui|lucide-react)[\\/]/ },
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router-dom|react-router|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',
