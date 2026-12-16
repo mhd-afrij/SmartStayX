@@ -13,7 +13,7 @@ import {
   MapPin,
   BedDouble,
 } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../context/useAppContext';
 import toast from 'react-hot-toast';
 import { StatusBadge } from './ui/StatusBadge';
 import Button from './ui/Button';
@@ -106,10 +106,11 @@ const BookingModal = ({
   const isServerPriced = Boolean(priceCalculation?.pricing?.totalPrice);
 
   // Room offers filtered to this room
+  const initialRoomId = initialRoom?._id;
   const roomOffers = useMemo(() => {
-    if (!initialRoom?._id || !offers?.length) return [];
-    return offers.filter((offer) => (offer.room?._id || offer.room) === initialRoom._id);
-  }, [initialRoom?._id, offers]);
+    if (!initialRoomId || !offers?.length) return [];
+    return offers.filter((offer) => (offer.room?._id || offer.room) === initialRoomId);
+  }, [initialRoomId, offers]);
 
   // ============================================================
   // EFFECTS
@@ -118,42 +119,49 @@ const BookingModal = ({
   // Sync initial user details or pre-confirmed Stripe booking when modal opens
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
 
-    if (initialConfirmedBooking) {
-      setBookingResult(initialConfirmedBooking);
-      setStep(3);
-      if (initialConfirmedBooking.checkInDate) {
-        setCheckInDate(new Date(initialConfirmedBooking.checkInDate).toISOString().split('T')[0]);
-      }
-      if (initialConfirmedBooking.checkOutDate) {
-        setCheckOutDate(new Date(initialConfirmedBooking.checkOutDate).toISOString().split('T')[0]);
-      }
-      if (initialConfirmedBooking.guests) {
-        setGuests(Number(initialConfirmedBooking.guests));
-      }
-      return;
-    }
+    Promise.resolve().then(() => {
+      if (cancelled) return;
 
-    setBookingResult(null);
-    setStep(initialStep || 1);
-    setAvailabilityStatus(null);
-    setPriceCalculation(null);
-    setSelectedOfferId(roomOffers[0]?._id || null);
-    setGuestDetails({
-      name: user?.fullName || user?.firstName || 'Guest',
-      email: user?.primaryEmailAddress?.emailAddress || '',
-      phone: user?.phoneNumbers?.[0]?.phoneNumber || '',
-      specialRequests: '',
+      if (initialConfirmedBooking) {
+        setBookingResult(initialConfirmedBooking);
+        setStep(3);
+        if (initialConfirmedBooking.checkInDate) {
+          setCheckInDate(new Date(initialConfirmedBooking.checkInDate).toISOString().split('T')[0]);
+        }
+        if (initialConfirmedBooking.checkOutDate) {
+          setCheckOutDate(new Date(initialConfirmedBooking.checkOutDate).toISOString().split('T')[0]);
+        }
+        if (initialConfirmedBooking.guests) {
+          setGuests(Number(initialConfirmedBooking.guests));
+        }
+        return;
+      }
+
+      setBookingResult(null);
+      setStep(initialStep || 1);
+      setAvailabilityStatus(null);
+      setPriceCalculation(null);
+      setSelectedOfferId(roomOffers[0]?._id || null);
+      setGuestDetails({
+        name: user?.fullName || user?.firstName || 'Guest',
+        email: user?.primaryEmailAddress?.emailAddress || '',
+        phone: user?.phoneNumbers?.[0]?.phoneNumber || '',
+        specialRequests: '',
+      });
+
+      // Default dates: tomorrow to 3 days after
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const dayAfter = new Date();
+      dayAfter.setDate(dayAfter.getDate() + 4);
+
+      setCheckInDate(tomorrow.toISOString().split('T')[0]);
+      setCheckOutDate(dayAfter.toISOString().split('T')[0]);
     });
 
-    // Default dates: tomorrow to 3 days after
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const dayAfter = new Date();
-    dayAfter.setDate(dayAfter.getDate() + 4);
-
-    setCheckInDate(tomorrow.toISOString().split('T')[0]);
-    setCheckOutDate(dayAfter.toISOString().split('T')[0]);
+    return () => { cancelled = true; };
   }, [isOpen, initialRoom, user, roomOffers, initialConfirmedBooking, initialStep]);
 
   // Calculate price when dates/offer change
@@ -177,15 +185,17 @@ const BookingModal = ({
       // silently fail - price will fall back to roomTotal
     });
 
-    if (!isOpen) return null;
-
-return () => { active = false; };
-  }, [isOpen, initialRoom?._id, checkInDate, checkOutDate, guests, selectedOfferId]);
+    return () => { active = false; };
+  }, [isOpen, initialRoom?._id, checkInDate, checkOutDate, guests, selectedOfferId, axios]);
 
   // Reset availability state when leaving step 1
   useEffect(() => {
     if (step !== 1) {
-      setAvailabilityStatus(null);
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) setAvailabilityStatus(null);
+      });
+      return () => { cancelled = true; };
     }
   }, [step]);
 
@@ -196,18 +206,23 @@ return () => { active = false; };
 
   // Reset step-specific state when step changes
   useEffect(() => {
-    if (step === 1) {
-      setAvailabilityStatus(null);
-      setPriceCalculation(null);
-    }
-    if (step === 2 && user) {
-      setGuestDetails((prev) => ({
-        name: user.fullName || user.firstName || prev.name,
-        email: user.primaryEmailAddress?.emailAddress || prev.email,
-        phone: user.phoneNumbers?.[0]?.phoneNumber || prev.phone,
-        specialRequests: prev.specialRequests,
-      }));
-    }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (step === 1) {
+        setAvailabilityStatus(null);
+        setPriceCalculation(null);
+      }
+      if (step === 2 && user) {
+        setGuestDetails((prev) => ({
+          name: user.fullName || user.firstName || prev.name,
+          email: user.primaryEmailAddress?.emailAddress || prev.email,
+          phone: user.phoneNumbers?.[0]?.phoneNumber || prev.phone,
+          specialRequests: prev.specialRequests,
+        }));
+      }
+    });
+    return () => { cancelled = true; };
   }, [step, user]);
 
   const handleVerifyDates = async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifyBookings, getPricing } from '../../pages/GuestHub';
+import { classifyBookings, getPricing } from '../../utils/guestHubHelpers';
 
 const now = new Date('2026-11-22T12:00:00Z');
 const booking = (overrides) => ({

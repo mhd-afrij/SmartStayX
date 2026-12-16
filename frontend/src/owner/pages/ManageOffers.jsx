@@ -1,7 +1,7 @@
 // ManageOffers — Owner panel for creating and managing promotional offers and discounts
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Tag, Plus, Edit3, Trash2, ChevronDown, X } from "lucide-react";
@@ -23,7 +23,6 @@ const ManageOffers = () => {
   const [offers, setOffers] = useState([]);
   const [hotels, setHotels] = useState([]);
   const [rooms, setRooms] = useState([]);
-  const [filteredRooms, setFilteredRooms] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [preview, setPreview] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -36,7 +35,7 @@ const ManageOffers = () => {
   }, [preview]);
 
   // loadRooms — Fetches owner's rooms for offer linking
-  const loadRooms = async () => {
+  const loadRooms = useCallback(async () => {
     try {
       const { data } = await axios.get("/api/rooms/Owner", {
         headers: { Authorization: `Bearer ${await getToken()}` },
@@ -45,10 +44,10 @@ const ManageOffers = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to load rooms");
     }
-  };
+  }, [axios, getToken]);
 
   // loadHotels — Fetches owner's hotels for offer hotel selection
-  const loadHotels = async () => {
+  const loadHotels = useCallback(async () => {
     try {
       const { data } = await axios.get("/api/hotels/owner", {
         headers: { Authorization: `Bearer ${await getToken()}` },
@@ -57,10 +56,10 @@ const ManageOffers = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to load hotels");
     }
-  };
+  }, [axios, getToken]);
 
   // loadOffers — Fetches all offers created by the owner
-  const loadOffers = async () => {
+  const loadOffers = useCallback(async () => {
     try {
       const { data } = await axios.get("/api/offers/owner", {
         headers: { Authorization: `Bearer ${await getToken()}` },
@@ -69,25 +68,25 @@ const ManageOffers = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to load offers");
     }
-  };
+  }, [axios, getToken]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
       loadRooms();
       loadHotels();
       loadOffers();
-    }
-  }, [user]);
+    });
+    return () => { cancelled = true; };
+  }, [user, loadRooms, loadHotels, loadOffers]);
 
-  useEffect(() => {
-    if (form.hotelId) {
-      const filtered = rooms.filter(
-        (room) => room.hotel?._id === form.hotelId || room.hotel === form.hotelId
-      );
-      setFilteredRooms(filtered);
-    } else {
-      setFilteredRooms([]);
-    }
+  const filteredRooms = useMemo(() => {
+    if (!form.hotelId) return [];
+    return rooms.filter(
+      (room) => room.hotel?._id === form.hotelId || room.hotel === form.hotelId
+    );
   }, [form.hotelId, rooms]);
 
   // resetForm — Clears the offer form and exits editing mode

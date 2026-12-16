@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
@@ -15,6 +15,7 @@ const queryClient = new QueryClient({
 
 
 // Clerk publishable key from environment
+// eslint-disable-next-line react-refresh/only-export-components
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 if (!PUBLISHABLE_KEY) {
@@ -23,13 +24,17 @@ if (!PUBLISHABLE_KEY) {
 
 // Render root app with Clerk auth, BrowserRouter, and global AppProvider
 createRoot(document.getElementById("root")).render(
-  <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AppProvider>
-          <App />
-        </AppProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
-  </ClerkProvider>
+  createElement(
+    ClerkProvider,
+    { publishableKey: PUBLISHABLE_KEY },
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(
+        BrowserRouter,
+        null,
+        createElement(AppProvider, null, createElement(App))
+      )
+    )
+  )
 );

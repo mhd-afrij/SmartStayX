@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { useAppContext } from "../context/AppContext";
+import React, { useCallback, useEffect, useState } from "react";
+import { useAppContext } from "../context/useAppContext";
 import toast from "react-hot-toast";
 
 const AdminCatalog = () => {
@@ -11,7 +11,7 @@ const AdminCatalog = () => {
   const [newFacScope, setNewFacScope] = useState("HOTEL");
   const [newFacCategory, setNewFacCategory] = useState("General");
 
-  const loadCatalog = async () => {
+  const loadCatalog = useCallback(async () => {
     try {
       const [tRes, fRes] = await Promise.all([
         axios.get("/api/hotel-types?includeInactive=true"),
@@ -22,12 +22,16 @@ const AdminCatalog = () => {
     } catch {
       toast.error("Failed to load catalog");
     }
-  };
+  }, [axios]);
 
   useEffect(() => {
     document.title = "Admin Catalog — SmartStayX";
-    loadCatalog();
-  }, []);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) loadCatalog();
+    });
+    return () => { cancelled = true; };
+  }, [loadCatalog]);
 
   const handleCreateType = async (e) => {
     e.preventDefault();

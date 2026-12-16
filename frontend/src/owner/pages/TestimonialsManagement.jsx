@@ -1,6 +1,6 @@
 // TestimonialsManagement — Owner panel for managing guest testimonials and visibility
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useAppContext } from "../../context/AppContext"
+import { useAppContext } from "../../context/useAppContext"
 import { toast } from "react-hot-toast"
 import { Eye, EyeOff, Award } from "lucide-react"
 import StatusBadge from "../../components/dashboard/shared/StatusBadge"
@@ -95,7 +95,11 @@ const TestimonialsManagement = () => {
   }, [user, axios, getToken])
 
   useEffect(() => {
-    fetchTestimonials()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchTestimonials()
+    })
+    return () => { cancelled = true }
   }, [fetchTestimonials])
 
   return (

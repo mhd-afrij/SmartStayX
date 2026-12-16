@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import Title from './Title'
 import { assets } from '../assets/assets'
-import { useAppContext } from '../context/AppContext'
+import { useAppContext } from '../context/useAppContext'
 
 // AIRecommendations — personalised rooms from the recommendation API, curated picks for guests.
 const AIRecommendations = () => {

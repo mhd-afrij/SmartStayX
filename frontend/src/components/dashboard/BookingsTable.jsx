@@ -92,7 +92,13 @@ const BookingsTable = ({
   const pages = Math.max(1, Math.ceil(filtered.length / perPage));
 
   useEffect(() => {
-    if (page > pages - 1) setPage(pages - 1);
+    if (page > pages - 1) {
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) setPage(pages - 1);
+      });
+      return () => { cancelled = true; };
+    }
   }, [page, pages]);
 
   const paginated = filtered.slice(page * perPage, (page + 1) * perPage);

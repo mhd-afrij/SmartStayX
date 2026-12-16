@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { assets, facilityIcons, roomCommonData } from "../assets/assets";
 import { useParams, Link } from "react-router-dom";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 import toast from "react-hot-toast";
 import StarRating from "../components/StarRating";
 import ReviewSection from "../components/ReviewSection";
@@ -77,16 +77,21 @@ const RoomDetails = () => {
   const priceTimer = useRef(null);
 
   // roomOffers — Memoized list of offers applicable to this room, sorted by discount
+  const roomId = room?._id;
   const roomOffers = useMemo(() => {
-    if (!room?._id || !offers?.length) return [];
+    if (!roomId || !offers?.length) return [];
     return offers
-      .filter((o) => o.room?._id === room._id || o.room === room._id)
+      .filter((o) => o.room?._id === roomId || o.room === roomId)
       .sort((a, b) => b.discountPercent - a.discountPercent);
-  }, [room?._id, offers]);
+  }, [roomId, offers]);
 
   useEffect(() => {
     if (roomOffers.length > 0 && !selectedOfferId) {
-      setSelectedOfferId(roomOffers[0]._id);
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) setSelectedOfferId(roomOffers[0]._id);
+      });
+      return () => { cancelled = true; };
     }
   }, [roomOffers, selectedOfferId]);
 
@@ -120,50 +125,69 @@ const RoomDetails = () => {
     if (!room?._id) return;
     const saved = localStorage.getItem("bookingDraft");
     if (!saved) return;
+    let cancelled = false;
     try {
       const draft = JSON.parse(saved);
       if (draft.roomId === room._id) {
-        setFormValues({
-          checkInDate: draft.checkInDate || "",
-          checkOutDate: draft.checkOutDate || "",
-          guests: draft.guests || 1,
+        Promise.resolve().then(() => {
+          if (cancelled) return;
+          setFormValues({
+            checkInDate: draft.checkInDate || "",
+            checkOutDate: draft.checkOutDate || "",
+            guests: draft.guests || 1,
+          });
+          setAvailabilityChecked(Boolean(draft.isAvailable));
+          setIsAvailable(Boolean(draft.isAvailable));
         });
-        setAvailabilityChecked(Boolean(draft.isAvailable));
-        setIsAvailable(Boolean(draft.isAvailable));
       }
     } catch {
       localStorage.removeItem("bookingDraft");
     }
+    return () => { cancelled = true; };
   }, [room?._id]);
 
   useEffect(() => {
+    let cancelled = false;
     if (priceTimer.current) clearTimeout(priceTimer.current);
-    const { checkInDate, checkOutDate } = formValues;
+    const { checkInDate, checkOutDate, guests } = formValues;
     if (!checkInDate || !checkOutDate || !room?._id) {
-      setPricePreview(null);
-      return;
+      Promise.resolve().then(() => {
+        if (!cancelled) setPricePreview(null);
+      });
+      return () => { cancelled = true; };
     }
     const nights = calcNights(checkInDate, checkOutDate);
-    if (nights < 1) { setPricePreview(null); return; }
-    setPriceLoading(true);
+    if (nights < 1) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setPricePreview(null);
+      });
+      return () => { cancelled = true; };
+    }
+    Promise.resolve().then(() => {
+      if (!cancelled) setPriceLoading(true);
+    });
     priceTimer.current = setTimeout(async () => {
       try {
         const payload = {
           roomId: room._id,
           checkInDate,
           checkOutDate,
-          guests: formValues.guests,
+          guests,
         };
         if (selectedOfferId) payload.offerId = selectedOfferId;
         const { data } = await axios.post("/api/bookings/calculate-price", payload);
-        if (data.success) setPricePreview(data.pricing);
+        if (!cancelled && data.success) setPricePreview(data.pricing);
       } catch {
-        setPricePreview(null);
+        if (!cancelled) setPricePreview(null);
       } finally {
-        setPriceLoading(false);
+        if (!cancelled) setPriceLoading(false);
       }
     }, 400);
-  }, [formValues.checkInDate, formValues.checkOutDate, formValues.guests, room?._id, selectedOfferId, axios]);
+    return () => {
+      cancelled = true;
+      if (priceTimer.current) clearTimeout(priceTimer.current);
+    };
+  }, [formValues, room?._id, selectedOfferId, axios]);
 
   // updateField — Updates a booking form field and resets availability state
   const updateField = (field, value) => {

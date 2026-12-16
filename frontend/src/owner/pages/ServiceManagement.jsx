@@ -1,7 +1,7 @@
 // ServiceManagement — Owner panel for managing guest room service requests
 import { useEffect, useState, useMemo, useCallback } from "react"
 import { motion } from "framer-motion"
-import { useAppContext } from "../../context/AppContext"
+import { useAppContext } from "../../context/useAppContext"
 import { toast } from "react-hot-toast"
 import { ConciergeBell, CheckCircle, XCircle } from "lucide-react"
 import ConfirmModal from "../../components/dashboard/ConfirmModal"
@@ -54,7 +54,12 @@ const ServiceManagement = () => {
   }, [axios, getToken, selectedHotelId])
 
   useEffect(() => {
-    if (user) fetchRequests()
+    if (!user) return
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchRequests()
+    })
+    return () => { cancelled = true }
   }, [user, fetchRequests])
 
   // executeStatusUpdate — Sends a status update for a service request

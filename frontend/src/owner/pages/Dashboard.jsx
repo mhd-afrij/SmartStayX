@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { ArrowRight, CalendarCheck, CalendarX2 } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import ErrorBoundary from "../../components/ErrorBoundary";
 import ConfirmModal from "../../components/dashboard/ConfirmModal";
 import KpiCards from "../../components/dashboard/KpiCards";
@@ -171,9 +171,12 @@ const Dashboard = () => {
   }, [axios, getToken, setDashboardData]);
 
   useEffect(() => {
-    if (user) {
-      fetchDashboardData();
-    }
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchDashboardData();
+    });
+    return () => { cancelled = true; };
   }, [user, fetchDashboardData]);
 
   const { totalRooms = 0, occupiedRooms = 0, revenue = {} } = dashboardData;

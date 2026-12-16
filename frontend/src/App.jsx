@@ -31,7 +31,7 @@ import Pricing from './owner/pages/Pricing';
 import Reports from './owner/pages/Reports';
 import Analytics from './owner/pages/Analytics';
 import { Toaster } from 'react-hot-toast';
-import { useAppContext } from "./context/AppContext";
+import { useAppContext } from "./context/useAppContext";
 import { motion } from 'framer-motion';
 
 const TripPlanner = lazy(() => import('./pages/TripPlanner'));

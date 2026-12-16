@@ -8,7 +8,7 @@ const { navigateMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
 }));
 
-vi.mock('../../context/AppContext', () => ({
+vi.mock('../../context/useAppContext', () => ({
   useAppContext: () => ({
     formatPrice: (value) => `$${value}`,
     navigate: navigateMock,

@@ -11,7 +11,7 @@ import {
   CarouselPrevious,
 } from "./ui/Carousel";
 import { HotelCardSkeleton } from "./ui/Skeletons";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 
 // FeaturedDestination — Single unified room discovery section backed by real API rooms
 const FeaturedDestination = () => {
