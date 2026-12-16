@@ -1,6 +1,6 @@
 // PaymentManagement — Owner panel for viewing and managing guest payments and transactions
-import { useEffect, useMemo, useState } from "react";
-import { useAppContext } from "../../context/AppContext";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { CreditCard, Search, ChevronDown, Building2, Trash2, CheckCircle, XCircle, RotateCcw } from "lucide-react";
@@ -42,11 +42,15 @@ const PaymentManagement = () => {
   };
 
   useEffect(() => {
-    setPage(0);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setPage(0);
+    });
+    return () => { cancelled = true; };
   }, [search, selectedHotelId]);
 
   // loadPayments — Fetches bookings with payment data, optionally filtered by hotel
-  const loadPayments = async (hotelId = selectedHotelId) => {
+  const loadPayments = useCallback(async (hotelId = selectedHotelId) => {
     try {
       setLoading(true);
       const { data } = await axios.get(`/api/bookings/hotel?hotelId=${hotelId}`, {
@@ -64,11 +68,16 @@ const PaymentManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [axios, getToken, selectedHotelId]);
 
   useEffect(() => {
-    if (user) loadPayments(selectedHotelId);
-  }, [user, selectedHotelId]);
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) loadPayments(selectedHotelId);
+    });
+    return () => { cancelled = true; };
+  }, [user, selectedHotelId, loadPayments]);
 
   // handleHotelFilterChange — Changes hotel filter and reloads payment data
   const handleHotelFilterChange = async (event) => {

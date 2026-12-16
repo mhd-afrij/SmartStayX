@@ -1,6 +1,6 @@
 // AddRoom — Owner panel for adding new rooms with images, pricing, and amenities
-import { useState, useEffect } from "react";
-import { useAppContext } from "../../../context/AppContext";
+import { useCallback, useState, useEffect } from "react";
+import { useAppContext } from "../../../context/useAppContext";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Plus, Image, ChevronDown } from "lucide-react";
@@ -26,7 +26,7 @@ const AddRoom = () => {
   const [loading, setLoading] = useState(false);
 
   // fetchHotels — Loads owner's hotels for room assignment
-  const fetchHotels = async () => {
+  const fetchHotels = useCallback(async () => {
     try {
       const token = await getToken();
       const { data } = await axios.get("/api/hotels/owner", {
@@ -44,11 +44,16 @@ const AddRoom = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to load hotels");
     }
-  };
+  }, [axios, getToken]);
 
   useEffect(() => {
-    if (user) fetchHotels();
-  }, [user]);
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchHotels();
+    });
+    return () => { cancelled = true; };
+  }, [user, fetchHotels]);
 
   // onSubmitHandler — Submits the new room form with images, type, price, and amenities
   const onSubmitHandler = async (e) => {

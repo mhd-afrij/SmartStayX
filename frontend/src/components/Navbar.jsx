@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { assets } from "../assets/assets";
 import { useClerk, UserButton } from "@clerk/clerk-react";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 
 // Chevron icon for dropdown triggers
 const ChevronDown = ({ open }) => (
@@ -94,7 +94,11 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    setIsMenuOpen(false);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setIsMenuOpen(false);
+    });
+    return () => { cancelled = true; };
   }, [location.pathname]);
 
   useEffect(() => {

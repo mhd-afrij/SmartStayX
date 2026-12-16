@@ -1,8 +1,8 @@
 // ReviewsManagement — Owner panel for moderating guest reviews and visibility
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Star, Eye, EyeOff } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
 import { ReviewSkeleton } from "../../components/ui/Skeletons";
 
@@ -14,7 +14,7 @@ const ReviewsManagement = () => {
   const [loading, setLoading] = useState(true);
 
   // loadOwnerReviews — Fetches owner's reviews grouped by hotel
-  const loadOwnerReviews = async () => {
+  const loadOwnerReviews = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await axios.get("/api/reviews/owner", {
@@ -31,7 +31,7 @@ const ReviewsManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [axios, getToken]);
 
   // toggleVisibility — Toggles a review's visible/hidden status
   const toggleVisibility = async (reviewId, currentVisibility) => {
@@ -57,8 +57,13 @@ const ReviewsManagement = () => {
   };
 
   useEffect(() => {
-    if (user) loadOwnerReviews();
-  }, [user]);
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) loadOwnerReviews();
+    });
+    return () => { cancelled = true; };
+  }, [user, loadOwnerReviews]);
 
   const filteredReviews = selectedHotelId === "all"
     ? reviews

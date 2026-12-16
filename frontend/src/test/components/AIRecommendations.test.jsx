@@ -13,7 +13,7 @@ const { context } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../context/AppContext', () => ({
+vi.mock('../../context/useAppContext', () => ({
   useAppContext: () => context,
 }));
 

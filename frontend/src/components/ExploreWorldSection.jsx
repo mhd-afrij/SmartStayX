@@ -11,7 +11,7 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 import { NEARBY_STATES, useNearbyHotels } from "../hooks/useNearbyHotels";
 
 const EarthGlobe = lazy(() => import("./EarthGlobe"));

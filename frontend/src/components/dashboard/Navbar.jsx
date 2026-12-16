@@ -17,7 +17,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useUser, useClerk } from "@clerk/clerk-react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
 
 // Notification dot colour by type; semantic tokens only.
@@ -141,11 +141,16 @@ const Navbar = ({ onOpenNav }) => {
   }, [axios, getToken]);
 
   useEffect(() => {
-    if (user) {
-      fetchNotifications();
-      const interval = setInterval(fetchNotifications, 30000);
-      return () => clearInterval(interval);
-    }
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchNotifications();
+    });
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [user, fetchNotifications]);
 
   // Menus close on outside click and Escape.

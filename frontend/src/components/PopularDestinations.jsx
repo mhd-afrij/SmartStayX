@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin } from "lucide-react";
 import Title from "./Title";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 
 // PopularDestinations — Real destination discovery grouped by Country from live MongoDB hotels & rooms,
 // connected directly to /rooms filtering and the interactive 3D Earth section (#explore-world).

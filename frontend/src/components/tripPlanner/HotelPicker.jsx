@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useAppContext } from '../../context/AppContext'
+import { useAppContext } from '../../context/useAppContext'
 import { CardSkeleton } from '../ui/Skeletons'
 
 // HotelPicker — Hotel selection component for trip planner itinerary creation

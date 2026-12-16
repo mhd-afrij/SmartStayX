@@ -17,7 +17,7 @@ const mockRoom = {
 };
 
 const mockAxios = { get: vi.fn(), post: vi.fn() };
-vi.mock('../../context/AppContext', () => ({
+vi.mock('../../context/useAppContext', () => ({
   useAppContext: () => ({
     axios: mockAxios,
     getToken: vi.fn().mockResolvedValue('mock-token'),

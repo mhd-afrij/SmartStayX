@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import Title from "./Title";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 
 // ExclusiveOffer — Live packages from the offers API; hidden automatically when no offers exist
 const ExclusiveOffer = () => {

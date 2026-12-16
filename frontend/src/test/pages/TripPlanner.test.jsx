@@ -5,7 +5,7 @@ import TripPlanner from '../../pages/TripPlanner';
 
 const { axiosMock } = vi.hoisted(() => ({ axiosMock: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 
-vi.mock('../../context/AppContext', () => ({
+vi.mock('../../context/useAppContext', () => ({
   useAppContext: () => ({
     formatPrice: (value) => `$${value}`,
     navigate: vi.fn(),

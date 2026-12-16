@@ -8,7 +8,8 @@ import Title from '../components/Title'
 import { Modal, Skeleton } from '../components/ui'
 import DateRangePicker from '../components/ui/DateRangePicker'
 import { assets, placeholderImage } from '../assets/assets'
-import { useAppContext } from '../context/AppContext'
+import { useAppContext } from '../context/useAppContext'
+import { classifyBookings, getPricing } from '../utils/guestHubHelpers'
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
@@ -28,40 +29,6 @@ const toDateInput = (value) => {
   if (!value) return ''
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10)
-}
-
-const getPricing = (booking) => {
-  const nights = booking.nights || Math.max(1, Math.ceil((new Date(booking.checkOutDate) - new Date(booking.checkInDate)) / 86400000))
-  const basePerNight = booking.basePricePerNight ?? booking.room?.pricePerNight ?? 0
-  const total = Number(booking.totalPrice) || 0
-  const dynamicPerNight = booking.dynamicPricePerNight ?? total / nights
-  const multiplier = booking.priceMultiplier ?? (basePerNight > 0 ? dynamicPerNight / basePerNight : 1)
-  const baseTotal = Number((basePerNight * nights).toFixed(2))
-  return {
-    nights,
-    basePerNight,
-    dynamicPerNight,
-    multiplier,
-    baseTotal,
-    surgeAmount: Number((total - baseTotal).toFixed(2)),
-  }
-}
-
-const classifyBookings = (bookings, now = new Date()) => {
-  const groups = { upcoming: [], current: [], completed: [], cancelled: [] }
-  for (const booking of bookings || []) {
-    if (booking.status === 'cancelled' || booking.status === 'expired') {
-      groups.cancelled.push(booking)
-    } else if (booking.status === 'checked_in' ||
-      (new Date(booking.checkInDate) <= now && new Date(booking.checkOutDate) >= now)) {
-      groups.current.push(booking)
-    } else if (booking.status === 'checked_out' || new Date(booking.checkOutDate) < now) {
-      groups.completed.push(booking)
-    } else {
-      groups.upcoming.push(booking)
-    }
-  }
-  return groups
 }
 
 const EmptyState = ({ title, message }) => (
@@ -628,7 +595,5 @@ const GuestHub = () => {
     </div>
   )
 }
-
-export { classifyBookings, getPricing }
 
 export default GuestHub

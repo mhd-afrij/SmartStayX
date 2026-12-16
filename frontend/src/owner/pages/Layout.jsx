@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Navbar from '../../components/dashboard/Navbar';
 import Sidebar from '../../components/dashboard/Sidebar';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { useAppContext } from '../../context/AppContext';
+import { useAppContext } from '../../context/useAppContext';
 import { PageSkeleton } from '../../components/ui/Skeletons';
 
 const Layout = () => {

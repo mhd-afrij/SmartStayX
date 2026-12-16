@@ -1,9 +1,10 @@
 import axios from "axios";
-import { createContext, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser, useAuth } from "@clerk/clerk-react";
 import { toast } from "react-hot-toast";
 import React from "react";
+import { AppContext } from "./useAppContext";
 
 const OWNER_ROLES = new Set(["hotelOwner", "owner", "HOTEL_OWNER", "SUPER_ADMIN", "admin"]);
 
@@ -508,9 +509,6 @@ const normalizeCurrencyCode = (value) => {
 // Set default base URL for all axios requests
 axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL || "";
 
-// React context holding global app state
-export const AppContext = createContext();
-
 // AppProvider — wraps children with global state: auth, currency, language, rooms, offers, dashboard
 export const AppProvider = ({ children }) => {
   const envCurrency = normalizeCurrencyCode(import.meta.env.VITE_CURRENCY || "USD");
@@ -575,10 +573,13 @@ export const AppProvider = ({ children }) => {
   };
 
   // Look up a translation key in the current language, fallback to English
-  const translate = (key) => TRANSLATIONS[selectedLanguage]?.[key] || TRANSLATIONS.en[key] || key;
+  const translate = useCallback(
+    (key) => TRANSLATIONS[selectedLanguage]?.[key] || TRANSLATIONS.en[key] || key,
+    [selectedLanguage]
+  );
 
   // Fetch all available rooms for the homepage and rooms page
-  const fetchRooms = async () => {
+  const fetchRooms = useCallback(async () => {
     try {
       const { data } = await axios.get("/api/rooms", { params: { limit: 100 } });
       if (data.success) {
@@ -589,10 +590,10 @@ export const AppProvider = ({ children }) => {
     } catch (error) {
       toast.error(error.message);
     }
-  };
+  }, []);
 
   // Fetch active offers/deals from the API
-  const fetchOffers = async () => {
+  const fetchOffers = useCallback(async () => {
     try {
       const { data } = await axios.get("/api/offers");
       if (data.success) {
@@ -603,42 +604,45 @@ export const AppProvider = ({ children }) => {
     } catch (error) {
       toast.error(error.message);
     }
-  };
+  }, []);
 
   // Fetch user data and resolve owner role (with retry logic)
-  const fetchUser = async (retryCount = 0) => {
-    try {
-      const { data } = await axios.get("/api/user", {
-        headers: { Authorization: `Bearer ${await getToken()}` },
-      });
-      if (data.success) {
-        const effectiveOwner = OWNER_ROLES.has(data.role);
+  const fetchUser = useCallback(async () => {
+    const attemptFetch = async (retryCount = 0) => {
+      try {
+        const { data } = await axios.get("/api/user", {
+          headers: { Authorization: `Bearer ${await getToken()}` },
+        });
+        if (data.success) {
+          const effectiveOwner = OWNER_ROLES.has(data.role);
 
-        setIsOwner(effectiveOwner);
-        setSearchedCities(data.recentSearchedCities);
-        setOwnerResolved(true);
-      } else {
-        const message = (data.message || "").toLowerCase();
-        if (message.includes("not authenticated") || message.includes("user not found")) {
-          setIsOwner(false);
-          setSearchedCities([]);
+          setIsOwner(effectiveOwner);
+          setSearchedCities(data.recentSearchedCities);
           setOwnerResolved(true);
-          return;
-        }
-        if (retryCount < 3) {
-          setTimeout(() => {
-            fetchUser(retryCount + 1); // Retry logic with max 3 retries
-          }, 5000);
         } else {
-          toast.error("Failed to fetch user details after multiple attempts.");
-          setOwnerResolved(true);
+          const message = (data.message || "").toLowerCase();
+          if (message.includes("not authenticated") || message.includes("user not found")) {
+            setIsOwner(false);
+            setSearchedCities([]);
+            setOwnerResolved(true);
+            return;
+          }
+          if (retryCount < 3) {
+            setTimeout(() => {
+              attemptFetch(retryCount + 1); // Retry logic with max 3 retries
+            }, 5000);
+          } else {
+            toast.error("Failed to fetch user details after multiple attempts.");
+            setOwnerResolved(true);
+          }
         }
+      } catch (error) {
+        toast.error(error.message);
+        setOwnerResolved(true);
       }
-    } catch (error) {
-      toast.error(error.message);
-      setOwnerResolved(true);
-    }
-  };
+    };
+    return attemptFetch(0);
+  }, [getToken]);
 
   // Refresh role from backend and update local state
   const refreshRole = async () => {
@@ -658,24 +662,39 @@ export const AppProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    if (user) {
-      setOwnerResolved(false);
-      fetchUser();
-    }
-  }, [user]);
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        setOwnerResolved(false);
+        fetchUser();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, fetchUser]);
 
   useEffect(() => {
-    if (userLoaded && !user) {
-      setIsOwner(false);
-      setOwnerResolved(true);
-      setSearchedCities([]);
-    }
+    if (!userLoaded || user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        setIsOwner(false);
+        setOwnerResolved(true);
+        setSearchedCities([]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [userLoaded, user]);
 
   useEffect(() => {
-    fetchRooms();
-    fetchOffers();
-  }, []);
+    void (async () => {
+      await Promise.all([fetchRooms(), fetchOffers()]);
+    })();
+  }, [fetchRooms, fetchOffers]);
 
   useEffect(() => {
     localStorage.setItem("selectedLanguage", selectedLanguage);
@@ -748,13 +767,4 @@ export const AppProvider = ({ children }) => {
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
-};
-
-// Custom hook to access AppContext — throws if used outside AppProvider
-export const useAppContext = () => {
-  const context = useContext(AppContext);
-  if (!context) {
-    throw new Error("useAppContext must be used within an AppProvider");
-  }
-  return context;
 };
