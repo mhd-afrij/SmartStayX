@@ -3,7 +3,7 @@ import Button from './Button';
 import StatusBadge from './StatusBadge';
 
 // RoomCard — compact inventory card used by guest and owner room lists.
-const RoomCard = ({ room = {}, onSelect, actionLabel = 'View room', className = '' }) => (
+export const RoomCard = ({ room = {}, onSelect, actionLabel = 'View room', className = '' }) => (
   <article className={`luxury-card flex flex-col overflow-hidden ${className}`}>
     {room.image && (
       <img src={room.image} alt={room.roomType || 'Room'} className="h-48 w-full object-cover" loading="lazy" />

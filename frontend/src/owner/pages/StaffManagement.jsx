@@ -1,7 +1,7 @@
 // StaffManagement — Owner panel for managing hotel staff accounts and permissions
 import { useEffect, useState, useCallback } from "react"
 import { motion } from "framer-motion"
-import { useAppContext } from "../../context/AppContext"
+import { useAppContext } from "../../context/useAppContext"
 import { toast } from "react-hot-toast"
 import { Users, Plus, Pencil, Trash2, ToggleLeft, ToggleRight } from "lucide-react"
 import ConfirmModal from "../../components/dashboard/ConfirmModal"
@@ -73,11 +73,20 @@ const StaffManagement = () => {
   }, [axios, getToken, selectedHotelId])
 
   useEffect(() => {
-    fetchOwnerHotels()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchOwnerHotels()
+    })
+    return () => { cancelled = true }
   }, [fetchOwnerHotels])
 
   useEffect(() => {
-    if (user) fetchStaff()
+    if (!user) return
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchStaff()
+    })
+    return () => { cancelled = true }
   }, [user, fetchStaff])
 
   // openAdd — Opens the modal in "add" mode

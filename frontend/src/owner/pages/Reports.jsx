@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { Download, FileText } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Select, KpiCard, EmptyState } from "../../components/ui";
 import DatePicker from "../../components/ui/DatePicker";
@@ -41,7 +41,13 @@ const Reports = () => {
     }
   }, [request, type, from, to]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const exportCsv = async () => {
     setExporting(true);

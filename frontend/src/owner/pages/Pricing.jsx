@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { Save, RefreshCw } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Input, Select, EmptyState } from "../../components/ui";
 import useOperationsApi from "../services/useOperationsApi";
@@ -56,16 +56,32 @@ const Pricing = () => {
     }
   }, [request]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   useEffect(() => {
     if (selectedHotelId && selectedHotelId !== "all" && configs.some((c) => c.hotelId === selectedHotelId)) {
-      setHotelId(selectedHotelId);
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) setHotelId(selectedHotelId);
+      });
+      return () => { cancelled = true; };
     }
   }, [selectedHotelId, configs]);
 
   const active = configs.find((config) => config.hotelId === hotelId);
-  useEffect(() => { setDraft(toDraft(active?.rules)); }, [active]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setDraft(toDraft(active?.rules));
+    });
+    return () => { cancelled = true; };
+  }, [active]);
 
   const setValue = (key, value) => { setError(""); setDraft((current) => ({ ...current, [key]: value })); };
 

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 
 export const NEARBY_STATES = {
   IDLE: "idle",

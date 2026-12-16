@@ -1,6 +1,6 @@
 // DestinationManagement — Owner panel for managing travel destinations and their metadata
 import { useCallback, useEffect, useState } from "react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import { toast } from "react-hot-toast";
 import { motion } from "framer-motion";
 import {
@@ -62,7 +62,11 @@ const DestinationManagement = () => {
   }, [user, axios, getToken]);
 
   useEffect(() => {
-    fetchDestinations();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchDestinations();
+    });
+    return () => { cancelled = true; };
   }, [fetchDestinations]);
 
   // resetForm — Clears the form and exits editing mode

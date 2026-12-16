@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { Search, LogIn, LogOut, UserPlus, BedDouble, RefreshCw, QrCode, CheckCircle2, X } from "lucide-react";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Input, Select, Modal, StatusBadge, KpiCard, EmptyState } from "../../components/ui";
 import DateRangePicker from "../../components/ui/DateRangePicker";
@@ -46,7 +46,13 @@ const FrontDesk = () => {
     }
   }, [request]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const hotelId = selectedHotelId && selectedHotelId !== "all"
     ? selectedHotelId
@@ -96,9 +102,9 @@ const FrontDesk = () => {
     if (!scannerOpen) return undefined;
     let cancelled = false;
     let qrInstance = null;
-    setScannerError("");
 
     (async () => {
+      setScannerError("");
       try {
         const { Html5Qrcode } = await import("html5-qrcode");
         if (cancelled) return;

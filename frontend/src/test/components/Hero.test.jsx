@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Hero from "../../components/Hero";
-import { AppContext } from "../../context/AppContext";
+import { AppContext } from "../../context/useAppContext";
 
 const city = "Paris";
 

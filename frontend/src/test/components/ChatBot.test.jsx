@@ -8,7 +8,7 @@ const { axiosMock, getTokenMock } = vi.hoisted(() => ({
   getTokenMock: vi.fn().mockResolvedValue('mock-token'),
 }));
 
-vi.mock('../../context/AppContext', () => ({
+vi.mock('../../context/useAppContext', () => ({
   useAppContext: () => ({
     user: { id: 'guest-1' },
     getToken: getTokenMock,

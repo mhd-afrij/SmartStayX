@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Sparkles, Bot, ArrowUpRight, WifiOff, Mic, MicOff, Volume2, Square, MapPin } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../context/useAppContext';
 import API_ENDPOINTS from '../config/endpoints';
 
 const GREETINGS = {
@@ -183,10 +183,15 @@ const ChatBot = () => {
   const inputRef = useRef(null);
 
   useEffect(() => {
-    setMessages((prev) => (prev[0]?.sender === 'bot' ? [
-      { ...prev[0], text: GREETINGS[selectedLanguage] || GREETINGS.en },
-      ...prev.slice(1),
-    ] : prev));
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setMessages((prev) => (prev[0]?.sender === 'bot' ? [
+        { ...prev[0], text: GREETINGS[selectedLanguage] || GREETINGS.en },
+        ...prev.slice(1),
+      ] : prev));
+    });
+    return () => { cancelled = true; };
   }, [selectedLanguage]);
 
   useEffect(() => {
@@ -211,7 +216,13 @@ const ChatBot = () => {
   }, []);
 
   useEffect(() => {
-    setVoiceLang(selectedLanguage === 'ta' ? 'ta-IN' : 'en-US');
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        setVoiceLang(selectedLanguage === 'ta' ? 'ta-IN' : 'en-US');
+      }
+    });
+    return () => { cancelled = true; };
   }, [selectedLanguage]);
 
   useEffect(() => () => {
