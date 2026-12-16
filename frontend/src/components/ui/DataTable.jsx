@@ -7,7 +7,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Search } from 'lucide-react';
+import { ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Inbox, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Table,
@@ -169,9 +169,14 @@ const DataTable = ({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-32 text-center">
-                  <p className="text-sm font-medium text-foreground">{emptyTitle}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{emptyDescription}</p>
+                <TableCell colSpan={columns.length} className="h-44 text-center">
+                  <div className="mx-auto flex max-w-xs flex-col items-center justify-center py-4">
+                    <span className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted/50 text-muted-foreground">
+                      <Inbox className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <p className="text-sm font-medium text-foreground">{emptyTitle}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{emptyDescription}</p>
+                  </div>
                 </TableCell>
               </TableRow>
             )}
