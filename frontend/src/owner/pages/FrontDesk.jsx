@@ -3,7 +3,8 @@ import { toast } from "react-hot-toast";
 import { Search, LogIn, LogOut, UserPlus, BedDouble, RefreshCw, QrCode, CheckCircle2, X } from "lucide-react";
 import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
-import { Button, Input, Select, Modal, StatusBadge, KpiCard } from "../../components/ui";
+import { Button, Input, Select, Modal, StatusBadge, KpiCard, EmptyState } from "../../components/ui";
+import { TableSkeleton } from "../../components/ui/Skeletons";
 import DataTable from "../../components/ui/DataTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/Tabs";
 import DateRangePicker from "../../components/ui/DateRangePicker";
@@ -21,6 +22,7 @@ const FrontDesk = () => {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [guests, setGuests] = useState([]);
+  const [hasSearchedGuests, setHasSearchedGuests] = useState(false);
   const [qrInput, setQrInput] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
   const [verifiedBooking, setVerifiedBooking] = useState(null);
@@ -68,10 +70,15 @@ const FrontDesk = () => {
 
   const search = async (event) => {
     event.preventDefault();
-    if (!query.trim()) return;
+    if (!query.trim()) {
+      setHasSearchedGuests(false);
+      setGuests([]);
+      return;
+    }
     try {
       const { guests: found } = await request("get", E.guestSearch, { params: { q: query.trim() } });
       setGuests(found || []);
+      setHasSearchedGuests(true);
     } catch (error) {
       toast.error(error.message);
     }
@@ -334,12 +341,11 @@ const FrontDesk = () => {
   );
 
   return (
-    <div className="luxury-section space-y-6 text-foreground">
+    <div className="space-y-6 text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="luxury-kicker">Operations</p>
-          <h1 className="luxury-title">Front Desk</h1>
-          <p className="luxury-copy">Today's arrivals, departures and guests currently in the house.</p>
+          <h1 className="font-playfair text-2xl font-semibold text-foreground sm:text-3xl">Front Desk</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Today&apos;s arrivals, departures and guests currently in the house.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" icon={QrCode} onClick={() => setScannerOpen(true)}>Scan QR</Button>
@@ -354,7 +360,7 @@ const FrontDesk = () => {
         <KpiCard title="In house" value={board.stats.inHouse || 0} icon={BedDouble} />
       </div>
 
-      <section className="space-y-4 rounded-2xl border border-line bg-panel/50 p-5">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="grid gap-4 lg:grid-cols-2">
           <form onSubmit={search} className="flex flex-col gap-3 sm:flex-row">
             <Input
@@ -385,29 +391,29 @@ const FrontDesk = () => {
         </div>
 
         {verifiedBooking && (
-          <div className="rounded-xl border border-gold/40 bg-panel p-4 space-y-3">
+          <div className="space-y-3 rounded-xl border border-[var(--accent)]/40 bg-background/60 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-gold" />
-                  <p className="font-semibold text-ivory">{verifiedBooking.guestDisplayName || "Guest"}</p>
+                  <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+                  <p className="font-semibold text-foreground">{verifiedBooking.guestDisplayName || "Guest"}</p>
                   <StatusBadge status={verifiedBooking.status} />
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${verifiedBooking.isPaid ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${verifiedBooking.isPaid ? "bg-[var(--success-bg)] text-[var(--success)]" : "bg-[var(--warning-bg)] text-[var(--warning)]"}`}>
                     {verifiedBooking.isPaid ? "Paid" : `Unpaid · ${verifiedBooking.paymentMethod || "Pay At Hotel"}`}
                   </span>
                 </div>
-                <p className="text-xs text-ivory/70">
+                <p className="text-xs text-muted-foreground">
                   {verifiedBooking.hotel?.name || "Property"} · {verifiedBooking.room?.roomNumber || "Room unassigned"} ({verifiedBooking.room?.roomType || "Room"}) · {new Date(verifiedBooking.checkInDate).toLocaleDateString()} → {new Date(verifiedBooking.checkOutDate).toLocaleDateString()}
                 </p>
-                <p className="text-xs text-ivory/60">
-                  {verifiedBooking.guestEmail || "No email"} · {formatMoney(verifiedBooking.totalPrice, currency)} · Ref: <span className="font-mono text-gold">{verifiedBooking.idempotencyKey || verifiedBooking._id}</span>
+                <p className="text-xs text-muted-foreground">
+                  {verifiedBooking.guestEmail || "No email"} · {formatMoney(verifiedBooking.totalPrice, currency)} · Ref: <span className="font-mono text-[var(--accent)]">{verifiedBooking.idempotencyKey || verifiedBooking._id}</span>
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Close verified reservation"
                 onClick={() => setVerifiedBooking(null)}
-                className="rounded-md p-1 text-ivory/60 hover:bg-sunken hover:text-ivory"
+                className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -457,20 +463,25 @@ const FrontDesk = () => {
           </div>
         )}
 
-        {guests.length > 0 && (
-          <ul className="mt-4 divide-y divide-line">
+        {guests.length > 0 ? (
+          <ul className="mt-4 divide-y divide-border">
             {guests.map((guest) => (
               <li key={guest._id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                <span className="font-medium text-ivory">{guest.guestDisplayName || "Guest"} <span className="font-normal text-ivory/70">{guest.guestEmail}</span></span>
+                <span className="font-medium text-foreground">{guest.guestDisplayName || "Guest"} <span className="font-normal text-muted-foreground">{guest.guestEmail}</span></span>
                 <span className="flex items-center gap-2">
                   <StatusBadge status={guest.status} />
-                  <span className="text-ivory/60">{guest.room?.roomNumber || "—"}</span>
+                  <span className="text-muted-foreground">{guest.room?.roomNumber || "—"}</span>
                   <Button size="sm" variant="ghost" onClick={() => lookupReservation(guest._id)}>Verify</Button>
                 </span>
               </li>
             ))}
           </ul>
-        )}
+        ) : hasSearchedGuests ? (
+          <EmptyState
+            title="No matching guests"
+            description="Try searching with a different guest name, email, or booking reference."
+          />
+        ) : null}
       </section>
 
       <Tabs defaultValue="arrivals">
@@ -482,37 +493,49 @@ const FrontDesk = () => {
 
         <TabsContent value="arrivals">
           <div className="rounded-xl border border-border bg-card p-4">
-            <DataTable
-              columns={arrivalCols}
-              data={board.arrivals}
-              searchPlaceholder="Filter arrivals..."
-              emptyTitle="No arrivals today"
-              emptyDescription="No pending or confirmed arrivals scheduled for today."
-            />
+            {loading ? (
+              <TableSkeleton rows={4} />
+            ) : (
+              <DataTable
+                columns={arrivalCols}
+                data={board.arrivals}
+                searchPlaceholder="Filter arrivals..."
+                emptyTitle="No arrivals today"
+                emptyDescription="No pending or confirmed arrivals scheduled for today."
+              />
+            )}
           </div>
         </TabsContent>
 
         <TabsContent value="departures">
           <div className="rounded-xl border border-border bg-card p-4">
-            <DataTable
-              columns={departureCols}
-              data={board.departures}
-              searchPlaceholder="Filter departures..."
-              emptyTitle="No departures today"
-              emptyDescription="No scheduled check-outs for today."
-            />
+            {loading ? (
+              <TableSkeleton rows={4} />
+            ) : (
+              <DataTable
+                columns={departureCols}
+                data={board.departures}
+                searchPlaceholder="Filter departures..."
+                emptyTitle="No departures today"
+                emptyDescription="No scheduled check-outs for today."
+              />
+            )}
           </div>
         </TabsContent>
 
         <TabsContent value="inhouse">
           <div className="rounded-xl border border-border bg-card p-4">
-            <DataTable
-              columns={inHouseCols}
-              data={board.inHouse}
-              searchPlaceholder="Filter in-house guests..."
-              emptyTitle="No guests in house"
-              emptyDescription="Checked-in guests will appear here."
-            />
+            {loading ? (
+              <TableSkeleton rows={4} />
+            ) : (
+              <DataTable
+                columns={inHouseCols}
+                data={board.inHouse}
+                searchPlaceholder="Filter in-house guests..."
+                emptyTitle="No guests in house"
+                emptyDescription="Checked-in guests will appear here."
+              />
+            )}
           </div>
         </TabsContent>
       </Tabs>
