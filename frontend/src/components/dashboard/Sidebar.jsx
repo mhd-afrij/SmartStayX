@@ -1,74 +1,15 @@
 import { useEffect, useState } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useUser } from "@clerk/clerk-react";
 import {
-  LayoutDashboard,
-  Building2,
-  CalendarCheck,
-  CreditCard,
-  PlusCircle,
-  List,
-  Star,
-  BarChart3,
   ChevronLeft,
   ChevronRight,
   Hotel,
-  Users,
-  ConciergeBell,
-  MessageSquare,
-  Award,
-  Globe,
-  FileText,
-  Percent,
-  Sparkles,
-  BedDouble,
   X,
 } from "lucide-react";
-
-// Navigation grouped by the job the hotelier is doing, not by data model.
-const GROUPS = [
-  {
-    label: "Today",
-    links: [
-      { name: "Dashboard", path: "/Owner", icon: LayoutDashboard, end: true },
-      { name: "Front Desk", path: "/Owner/front-desk", icon: CalendarCheck },
-      { name: "Housekeeping", path: "/Owner/housekeeping", icon: Sparkles },
-    ],
-  },
-  {
-    label: "Rooms",
-    links: [
-      { name: "Room List", path: "/Owner/list-room", icon: BedDouble },
-      { name: "Add Room", path: "/Owner/add-room", icon: PlusCircle },
-    ],
-  },
-  {
-    label: "Property",
-    links: [
-      { name: "Hotels", path: "/Owner/hotel-management", icon: Building2 },
-      { name: "Destinations", path: "/Owner/destinations", icon: Globe },
-      { name: "Offers", path: "/Owner/offers", icon: Star },
-      { name: "Pricing", path: "/Owner/pricing", icon: Percent },
-    ],
-  },
-  {
-    label: "Money",
-    links: [
-      { name: "Payments", path: "/Owner/payments", icon: CreditCard },
-      { name: "Reports", path: "/Owner/reports", icon: FileText },
-      { name: "Analytics", path: "/Owner/analytics", icon: BarChart3 },
-    ],
-  },
-  {
-    label: "People",
-    links: [
-      { name: "Staff", path: "/Owner/staff-management", icon: Users },
-      { name: "Services", path: "/Owner/service-management", icon: ConciergeBell },
-      { name: "Guest Reviews", path: "/Owner/reviews", icon: MessageSquare },
-      { name: "Testimonials", path: "/Owner/testimonials", icon: Award },
-    ],
-  },
-];
+import { useAppContext } from "../../context/useAppContext";
+import { getVisibleGroups } from "./navConfig";
 
 const LINK_BASE =
   "group flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors";
@@ -77,6 +18,18 @@ const LINK_IDLE =
 const LINK_ACTIVE = "bg-[var(--gold-soft)] text-adaptive";
 
 const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
+  const { user } = useUser();
+  const { userRole } = useAppContext();
+  const role = userRole || user?.publicMetadata?.role || "owner";
+  const groups = getVisibleGroups(role);
+  const displayName = user?.fullName || user?.firstName || user?.username || "Hotelier";
+  const initials = displayName
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <div className="flex h-full flex-col bg-[var(--surface-panel)]">
       <div className={`flex h-16 shrink-0 items-center border-b border-line ${collapsed ? "justify-center px-2" : "justify-between px-4"}`}>
@@ -110,7 +63,7 @@ const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2.5 py-4" aria-label="Owner navigation">
-        {GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.label} className="mb-5 last:mb-2">
             {!collapsed && (
               <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
@@ -146,7 +99,26 @@ const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-line p-2.5">
+      <div className="shrink-0 space-y-2 border-t border-line p-2.5">
+        <div className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 ${collapsed ? "justify-center px-0" : ""}`}>
+          {user?.imageUrl ? (
+            <img
+              src={user.imageUrl}
+              alt={displayName}
+              className="h-7 w-7 shrink-0 rounded-full border border-line object-cover"
+            />
+          ) : (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold/20 text-[11px] font-semibold text-gold">
+              {initials}
+            </span>
+          )}
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-adaptive">{displayName}</p>
+              <p className="truncate text-[10px] uppercase tracking-wider text-muted">{String(role).replace("_", " ")}</p>
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={onToggleCollapse}
