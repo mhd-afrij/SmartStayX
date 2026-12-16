@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { KpiCard, EmptyState } from "../../components/ui";
 import DatePicker from "../../components/ui/DatePicker";
@@ -37,7 +37,13 @@ const Analytics = () => {
     }
   }, [request, from, to]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   return (
     <div className="luxury-section space-y-6 text-ivory">

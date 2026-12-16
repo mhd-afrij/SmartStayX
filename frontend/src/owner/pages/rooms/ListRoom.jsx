@@ -1,6 +1,6 @@
 // ListRoom — Owner panel for viewing, editing, and deleting existing rooms
-import { useEffect, useState } from 'react';
-import { useAppContext } from '../../../context/AppContext';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppContext } from '../../../context/useAppContext';
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import { List, Edit3, Trash2, ChevronDown, X } from 'lucide-react';
@@ -15,6 +15,7 @@ const ListRoom = () => {
   const [rooms, setRooms] = useState([]);
   const [roomTypeFilter, setRoomTypeFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
+  const isLoadingRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -35,9 +36,10 @@ const ListRoom = () => {
   );
 
   // fetchRooms — Loads all rooms owned by the current user
-  const fetchRooms = async () => {
-    if (isLoading) return;
+  const fetchRooms = useCallback(async () => {
+    if (isLoadingRef.current) return;
     try {
+      isLoadingRef.current = true;
       setIsLoading(true);
       const token = await getToken();
       const { data } = await axios.get('/api/rooms/Owner', {
@@ -51,9 +53,10 @@ const ListRoom = () => {
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to fetch rooms');
     } finally {
+      isLoadingRef.current = false;
       setIsLoading(false);
     }
-  };
+  }, [axios, getToken]);
 
   // toggleAvailability — Toggles a room's availability on/off
   const toggleAvailability = async (roomId) => {
@@ -156,10 +159,13 @@ const ListRoom = () => {
   };
 
   useEffect(() => {
-    if (user) {
-      fetchRooms();
-    }
-  }, [user]);
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchRooms();
+    });
+    return () => { cancelled = true; };
+  }, [user, fetchRooms]);
 
   return (
     <motion.div

@@ -1,7 +1,7 @@
 // AllRooms — Browse all available rooms with filtering, sorting, and pagination
 import React, { useContext, useState, useMemo, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { AppContext } from "../context/AppContext";
+import { AppContext } from "../context/useAppContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { HotelCardSkeleton } from "../components/ui/Skeletons";
 
@@ -63,9 +63,19 @@ const AllRooms = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (rooms.length > 0) setPageLoading(false);
-    const timer = setTimeout(() => setPageLoading(false), 2000);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    if (rooms.length > 0) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setPageLoading(false);
+      });
+    }
+    const timer = setTimeout(() => {
+      if (!cancelled) setPageLoading(false);
+    }, 2000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [rooms]);
 
   const availableCities = useMemo(() => {
@@ -124,99 +134,99 @@ const AllRooms = () => {
     });
   };
 
-  const matchRoomType = (room) => {
-    if (selectedFilters.roomType.length === 0) return true;
-    return selectedFilters.roomType.includes(room.roomType);
-  };
-
-  const matchesPriceRange = (room) => {
-    if (selectedFilters.priceRange.length === 0) return true;
-    return selectedFilters.priceRange.some((range) => {
-      const match = priceRanges.find((r) => r.display === range);
-      if (!match) return false;
-      return room.pricePerNight >= match.min && room.pricePerNight <= match.max;
-    });
-  };
-
-  const matchesRating = (room) => {
-    if (selectedFilters.rating.length === 0) return true;
-    const rating = room.rating || room.stars || 0;
-    return selectedFilters.rating.some((filter) => {
-      const minStars = parseInt(filter, 10);
-      return rating >= minStars;
-    });
-  };
-
-  const filterDestination = (room) => {
-    const amenityParam = searchParams.get("amenity");
-    if (amenityParam) {
-      const q = amenityParam.trim().toLowerCase();
-      const list = Array.isArray(room.amenities) ? room.amenities : [];
-      const matchesAmenity = list.some((a) => {
-        const lower = String(a).toLowerCase();
-        if (lower.includes(q)) return true;
-        if (q === "restaurant" && lower.includes("dining")) return true;
-        if (q === "beachfront" && lower.includes("beach")) return true;
-        return false;
-      });
-      if (!matchesAmenity) return false;
-    }
-
-    const hotelTypeParam = searchParams.get("hotelType");
-    if (hotelTypeParam) {
-      const types = Array.isArray(room.hotel?.hotelTypes) ? room.hotel.hotelTypes : [];
-      if (!types.some((t) => t.toUpperCase() === hotelTypeParam.trim().toUpperCase())) {
-        return false;
-      }
-    }
-
-    const destination = searchParams.get("destination");
-    if (!destination) return true;
-    const query = destination.trim().toLowerCase();
-    const haystack = [
-      room.hotelCity,
-      room.hotel?.city,
-      room.hotel?.country,
-      room.hotel?.destination,
-      room.hotelName,
-      room.hotel?.name,
-      room.hotelAddress,
-      room.hotel?.address,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-
-    // Alias "bali" to Indonesian Bali cities (Ubud, Seminyak, Nusa Dua)
-    if (query === "bali" && (haystack.includes("indonesia") || haystack.includes("ubud") || haystack.includes("seminyak") || haystack.includes("nusa dua"))) {
-      return true;
-    }
-    if ((query === "uae" || query === "emirates") && haystack.includes("united arab emirates")) {
-      return true;
-    }
-
-    return haystack.includes(query);
-  };
-
   const handleSortChange = (sortOption) => setSelectedSort(sortOption);
-
-  const sortRooms = (a, b) => {
-    if (selectedSort === "Price: Low to High") return a.pricePerNight - b.pricePerNight;
-    if (selectedSort === "Price: High to Low") return b.pricePerNight - a.pricePerNight;
-    if (selectedSort === "Newest First") return new Date(b.createdAt) - new Date(a.createdAt);
-    if (selectedSort === "Highest Rated") return (b.rating || 0) - (a.rating || 0);
-    return 0;
-  };
 
   const searchDestination = searchParams.get("destination");
   const searchCheckIn = searchParams.get("checkIn");
   const searchCheckOut = searchParams.get("checkOut");
 
   const allFiltered = useMemo(() => {
+    const matchRoomType = (room) => {
+      if (selectedFilters.roomType.length === 0) return true;
+      return selectedFilters.roomType.includes(room.roomType);
+    };
+
+    const matchesPriceRange = (room) => {
+      if (selectedFilters.priceRange.length === 0) return true;
+      return selectedFilters.priceRange.some((range) => {
+        const match = priceRanges.find((r) => r.display === range);
+        if (!match) return false;
+        return room.pricePerNight >= match.min && room.pricePerNight <= match.max;
+      });
+    };
+
+    const matchesRating = (room) => {
+      if (selectedFilters.rating.length === 0) return true;
+      const rating = room.rating || room.stars || 0;
+      return selectedFilters.rating.some((filter) => {
+        const minStars = parseInt(filter, 10);
+        return rating >= minStars;
+      });
+    };
+
+    const filterDestination = (room) => {
+      const amenityParam = searchParams.get("amenity");
+      if (amenityParam) {
+        const q = amenityParam.trim().toLowerCase();
+        const list = Array.isArray(room.amenities) ? room.amenities : [];
+        const matchesAmenity = list.some((a) => {
+          const lower = String(a).toLowerCase();
+          if (lower.includes(q)) return true;
+          if (q === "restaurant" && lower.includes("dining")) return true;
+          if (q === "beachfront" && lower.includes("beach")) return true;
+          return false;
+        });
+        if (!matchesAmenity) return false;
+      }
+
+      const hotelTypeParam = searchParams.get("hotelType");
+      if (hotelTypeParam) {
+        const types = Array.isArray(room.hotel?.hotelTypes) ? room.hotel.hotelTypes : [];
+        if (!types.some((t) => t.toUpperCase() === hotelTypeParam.trim().toUpperCase())) {
+          return false;
+        }
+      }
+
+      const destination = searchParams.get("destination");
+      if (!destination) return true;
+      const query = destination.trim().toLowerCase();
+      const haystack = [
+        room.hotelCity,
+        room.hotel?.city,
+        room.hotel?.country,
+        room.hotel?.destination,
+        room.hotelName,
+        room.hotel?.name,
+        room.hotelAddress,
+        room.hotel?.address,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      // Alias "bali" to Indonesian Bali cities (Ubud, Seminyak, Nusa Dua)
+      if (query === "bali" && (haystack.includes("indonesia") || haystack.includes("ubud") || haystack.includes("seminyak") || haystack.includes("nusa dua"))) {
+        return true;
+      }
+      if ((query === "uae" || query === "emirates") && haystack.includes("united arab emirates")) {
+        return true;
+      }
+
+      return haystack.includes(query);
+    };
+
+    const sortRooms = (a, b) => {
+      if (selectedSort === "Price: Low to High") return a.pricePerNight - b.pricePerNight;
+      if (selectedSort === "Price: High to Low") return b.pricePerNight - a.pricePerNight;
+      if (selectedSort === "Newest First") return new Date(b.createdAt) - new Date(a.createdAt);
+      if (selectedSort === "Highest Rated") return (b.rating || 0) - (a.rating || 0);
+      return 0;
+    };
+
     return rooms.filter((room) =>
       matchRoomType(room) && matchesPriceRange(room) && matchesRating(room) && filterDestination(room)
     ).sort(sortRooms);
-  }, [rooms, selectedFilters, selectedSort, searchParams]);
+  }, [rooms, selectedFilters, priceRanges, selectedSort, searchParams]);
 
   const filteredRooms = allFiltered.slice(0, visibleCount);
   const hasMore = allFiltered.length > visibleCount;

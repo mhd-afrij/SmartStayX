@@ -1,8 +1,8 @@
 // MyBookings — User's booking history, status tracking, and management actions
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Title from '../components/Title'
 import { assets, placeholderImage } from '../assets/assets'
-import { useAppContext } from '../context/AppContext'
+import { useAppContext } from '../context/useAppContext'
 import toast from 'react-hot-toast'
 import ServicePortal from '../components/ServicePortal'
 import BookingModal from '../components/BookingModal'
@@ -64,8 +64,10 @@ const MyBookings = () => {
         ? cancelledBookings
         : bookings;
 
+    const didRunCheckoutRef = useRef(false);
+
     // fetchBookings — Loads the current user's bookings from the API
-    const fetchBookings = async ({ showLoader = false } = {}) => {
+    const fetchBookings = useCallback(async ({ showLoader = false } = {}) => {
         try {
             if (showLoader) setLoading(true);
             const token = await getToken();
@@ -80,14 +82,21 @@ const MyBookings = () => {
         } finally {
             if (showLoader) setLoading(false);
         }
-    };
+    }, [getToken, translate]);
 
     useEffect(() => {
-        fetchBookings({ showLoader: true });
-    }, []);
+        let cancelled = false;
+        Promise.resolve().then(() => {
+            if (!cancelled) fetchBookings({ showLoader: true });
+        });
+        return () => { cancelled = true; };
+    }, [fetchBookings]);
 
     // On mount, check for Stripe redirect — confirm checkout session if success param is present
     useEffect(() => {
+        if (didRunCheckoutRef.current) return;
+        didRunCheckoutRef.current = true;
+
         const params = new URLSearchParams(window.location.search);
         const payment = params.get('payment');
         const sessionId = params.get('session_id');
@@ -130,7 +139,7 @@ const MyBookings = () => {
         };
 
         confirmCheckout();
-    }, []);
+    }, [fetchBookings, getToken, translate]);
 
     // handlePayNow — Initiates Stripe checkout session for an unpaid booking
     const handlePayNow = async (bookingId) => {

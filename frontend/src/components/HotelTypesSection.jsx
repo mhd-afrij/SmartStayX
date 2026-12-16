@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Title from "./Title";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/Card";
 import { CardSkeleton } from "./ui/Skeletons";
 

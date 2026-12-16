@@ -1,7 +1,7 @@
 // HotelManagement — Owner panel for creating and updating hotel property details
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { assets, cities } from "../../assets/assets";
-import { useAppContext } from "../../context/AppContext";
+import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 import { Building2, Plus, Save, ChevronDown } from "lucide-react";
@@ -34,7 +34,7 @@ const HotelManagement = () => {
   const [loading, setLoading] = useState(true);
 
   // loadHotels — Fetches the owner's hotels and selects the first one for editing
-  const loadHotels = async () => {
+  const loadHotels = useCallback(async () => {
     try {
       // Fetch owner hotels and preload the first record into the form.
       setLoading(true);
@@ -65,11 +65,16 @@ const HotelManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [axios, getToken]);
 
   useEffect(() => {
-    if (user) loadHotels();
-  }, [user]);
+    if (!user) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) loadHotels();
+    });
+    return () => { cancelled = true; };
+  }, [user, loadHotels]);
 
   // handleSelectHotel — Populates the form with selected hotel data
   const handleSelectHotel = (event) => {

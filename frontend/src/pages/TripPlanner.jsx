@@ -4,7 +4,7 @@ import {
   Compass, Sparkles, MapPin, Hotel, DollarSign, ChevronRight, ArrowLeft,
   Utensils, Camera, Heart, Plane, Save, Trash2, FolderOpen, AlertCircle,
 } from 'lucide-react';
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../context/useAppContext';
 import { Calendar, DateField, DatePicker, Label } from '@heroui/react';
 import { getLocalTimeZone, parseDate, today } from '@internationalized/date';
 import HotelPicker from '../components/tripPlanner/HotelPicker';
@@ -118,20 +118,24 @@ const TripPlanner = () => {
   };
 
   useEffect(() => {
-    loadSavedTrips();
-    const activeId = localStorage.getItem(ACTIVE_TRIP_KEY);
-    if (!user || !activeId) return;
+    let cancelled = false;
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      loadSavedTrips();
+      const activeId = localStorage.getItem(ACTIVE_TRIP_KEY);
+      if (!user || !activeId) return;
       try {
         const { data } = await axios.get(API_ENDPOINTS.itinerary.base, {
           params: { tripId: activeId },
           headers: await authHeaders(),
         });
-        if (data.success && data.itinerary) applyTrip(data.itinerary);
+        if (!cancelled && data.success && data.itinerary) applyTrip(data.itinerary);
       } catch {
         localStorage.removeItem(ACTIVE_TRIP_KEY);
       }
     })();
+    return () => { cancelled = true; };
     // Restore runs once on sign-in; including these helpers would refetch on every state update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);

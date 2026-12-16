@@ -1,7 +1,7 @@
 // useOperationsApi.js — thin authenticated client for the owner operations endpoints.
 // Keeps the axios/getToken/hotel-scoping boilerplate in one place for all five pages.
 import { useCallback } from 'react'
-import { useAppContext } from '../../context/AppContext'
+import { useAppContext } from '../../context/useAppContext'
 
 const useOperationsApi = () => {
   const { axios, getToken, selectedHotelId } = useAppContext()

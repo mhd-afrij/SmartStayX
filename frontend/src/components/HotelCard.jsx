@@ -16,7 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { assets } from "../assets/assets";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 import AmenityChips from "./AmenityChips";
 import { Skeleton } from "./ui/Skeleton";
 

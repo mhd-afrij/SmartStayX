@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 import toast from "react-hot-toast";
 import { ReviewSkeleton } from "./ui/Skeletons";
 
@@ -72,7 +72,12 @@ export default function ReviewSection({ roomId }) {
   }, [roomId, axios]);
 
   useEffect(() => {
-    if (roomId) fetchReviews();
+    if (!roomId) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchReviews();
+    });
+    return () => { cancelled = true; };
   }, [roomId, fetchReviews]);
 
   // Submit a new review for the room

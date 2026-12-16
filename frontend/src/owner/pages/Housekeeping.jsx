@@ -82,7 +82,13 @@ const Housekeeping = () => {
     }
   }, [request]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
 
   const save = async (roomId, body) => {
     setSavingId(roomId);

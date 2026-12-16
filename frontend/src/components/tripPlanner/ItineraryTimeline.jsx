@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { AnimatePresence, motion as Motion } from 'framer-motion'
-import { useAppContext } from '../../context/AppContext'
+import { useAppContext } from '../../context/useAppContext'
 
 const SLOT_LABELS = {
   morning: 'Morning',
