@@ -3,6 +3,7 @@ import Notification from "../models/Notification.js";
 import User from "../models/User.js";
 import Hotel from "../models/Hotel.js";
 import Room from "../models/Room.js";
+import { clerkClient } from "@clerk/express";
 import bookingConfig from "../config/bookingConfig.js";
 import { sendEmail } from "../services/emailService.js";
 import { enqueueEmailJob } from "../services/notificationQueueService.js";
@@ -60,7 +61,7 @@ const buildBookingDetails = async (booking) => {
   ];
 };
 
-const resolveGuestRecipient = async (booking) => {
+const resolveGuestRecipient = async (booking, deps = {}) => {
   let userDoc = null;
   if (booking?.user) {
     try {
@@ -76,11 +77,29 @@ const resolveGuestRecipient = async (booking) => {
     return { skip: true, reason: "User opted out of email notifications" };
   }
 
-  const email = isRealEmail(booking?.guestEmail)
+  let email = isRealEmail(booking?.guestEmail)
     ? booking.guestEmail.trim()
     : isRealEmail(userDoc?.email)
       ? userDoc.email.trim()
       : "";
+
+  // Fallback to Clerk user profile when MongoDB only holds a placeholder.local email
+  if (!email && booking?.user && (deps.fetchClerkUser || process.env.CLERK_SECRET_KEY)) {
+    try {
+      const fetchUser = deps.fetchClerkUser || ((id) => clerkClient.users.getUser(id));
+      const clerkUser = await fetchUser(String(booking.user));
+      const clerkEmail =
+        clerkUser?.primaryEmailAddress?.emailAddress ||
+        clerkUser?.emailAddresses?.[0]?.emailAddress ||
+        "";
+      if (isRealEmail(clerkEmail)) {
+        email = clerkEmail.trim();
+        User.updateOne({ _id: booking.user }, { $set: { email } }).catch(() => {});
+      }
+    } catch {
+      // Non-fatal: skip email if Clerk lookup fails
+    }
+  }
 
   if (!email) {
     return { skip: true, reason: "No valid guest email available" };
@@ -100,7 +119,7 @@ export const dispatchGuestEmail = async (
       return { sent: false, skipped: true, reason: "Duplicate email event suppressed" };
     }
 
-    const recipient = await resolveGuestRecipient(booking);
+    const recipient = await resolveGuestRecipient(booking, deps);
     if (recipient.skip) {
       return { sent: false, skipped: true, reason: recipient.reason };
     }

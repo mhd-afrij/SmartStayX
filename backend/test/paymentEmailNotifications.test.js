@@ -190,3 +190,52 @@ test('startEmailWorker returns null safely when REDIS_URL is not configured', ()
     if (prevRedis !== undefined) process.env.REDIS_URL = prevRedis;
   }
 });
+
+test('notifyPaymentReceived falls back to Clerk user email when User has placeholder.local', async () => {
+  _resetEmailDedupCacheForTest();
+  const origCreate = Notification.create;
+  const origUpdateOne = User.updateOne;
+  Notification.create = async (payload) => payload;
+  User.updateOne = () => ({ catch: () => {} });
+
+  const restoreUser = mockFindById(User, {
+    _id: 'user_clerk_1',
+    email: 'user_clerk_1@placeholder.local',
+    notificationPreferences: { email: true },
+  });
+  const restoreHotel = mockFindById(Hotel, { name: 'Ocean View Resort' });
+  const restoreRoom = mockFindById(Room, { roomType: 'Suite' });
+
+  const sentPayloads = [];
+  try {
+    const res = await notifyPaymentReceived(
+      {
+        _id: 'bk_clerk_fallback',
+        hotel: 'hotel_1',
+        room: 'room_1',
+        user: 'user_clerk_1',
+        totalPrice: 300,
+      },
+      {
+        fetchClerkUser: async () => ({
+          primaryEmailAddress: { emailAddress: 'real.guest@gmail.com' },
+        }),
+        enqueueEmailJob: async () => ({ queued: false }),
+        sendEmail: async (payload) => {
+          sentPayloads.push(payload);
+          return { sent: true };
+        },
+      }
+    );
+
+    assert.equal(res.sent, true);
+    assert.equal(sentPayloads.length, 1);
+    assert.equal(sentPayloads[0].to, 'real.guest@gmail.com');
+  } finally {
+    Notification.create = origCreate;
+    User.updateOne = origUpdateOne;
+    restoreUser();
+    restoreHotel();
+    restoreRoom();
+  }
+});
