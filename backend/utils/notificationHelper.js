@@ -50,15 +50,37 @@ const buildBookingDetails = async (booking) => {
   const totalAmount = booking?.totalPrice !== undefined && booking?.totalPrice !== null
     ? `${currency} ${Number(booking.totalPrice).toFixed(2)}`
     : "";
+  const checkIn = formatDateLabel(booking?.checkInDate);
+  const checkOut = formatDateLabel(booking?.checkOutDate);
+  const referenceCode = booking?.bookingRef || booking?.idempotencyKey || (booking?._id ? String(booking._id) : "");
 
-  return [
-    { label: "Booking Reference", value: booking?.bookingRef || (booking?._id ? String(booking._id) : "") },
-    { label: "Hotel", value: hotelName },
-    { label: "Room", value: roomType },
-    { label: "Check-in", value: formatDateLabel(booking?.checkInDate) },
-    { label: "Check-out", value: formatDateLabel(booking?.checkOutDate) },
-    { label: "Total", value: totalAmount },
-  ];
+  const startMs = booking?.checkInDate ? new Date(booking.checkInDate).getTime() : NaN;
+  const endMs = booking?.checkOutDate ? new Date(booking.checkOutDate).getTime() : NaN;
+  const nights = !Number.isNaN(startMs) && !Number.isNaN(endMs)
+    ? Math.max(1, Math.ceil((endMs - startMs) / (1000 * 60 * 60 * 24)))
+    : (booking?.nights || 1);
+  const guests = Number(booking?.guests || 1);
+
+  return {
+    details: [
+      { label: "Booking Reference", value: referenceCode },
+      { label: "Hotel", value: hotelName },
+      { label: "Room", value: roomType },
+      { label: "Check-in", value: checkIn },
+      { label: "Check-out", value: checkOut },
+      { label: "Total", value: totalAmount },
+    ],
+    passMeta: {
+      hotelName: hotelName || "SmartStayX Resort",
+      roomType: roomType || "Deluxe Room",
+      guestsAndNights: `${guests} ${guests === 1 ? "Guest" : "Guests"} · ${nights} ${nights === 1 ? "Night" : "Nights"}`,
+      checkIn,
+      checkOut,
+      totalAmount: booking?.totalPrice !== undefined && booking?.totalPrice !== null ? `$${Number(booking.totalPrice).toFixed(0)}` : totalAmount,
+      referenceCode,
+      qrPayload: booking?._id ? `SMARTSTAYX:BOOKING:${booking._id}` : referenceCode,
+    },
+  };
 };
 
 const resolveGuestRecipient = async (booking, deps = {}) => {
@@ -124,8 +146,11 @@ export const dispatchGuestEmail = async (
       return { sent: false, skipped: true, reason: recipient.reason };
     }
 
-    const details = await buildBookingDetails(booking);
+    const { details, passMeta } = await buildBookingDetails(booking);
     const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+    const isPaid = Boolean(booking?.isPaid) || String(booking?.paymentState || "").toLowerCase() === "succeeded";
+    const statusRaw = String(booking?.status || (isPaid ? "confirmed" : "pending"));
+    const statusBadge = statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1).replace("_", " ");
     const payload = {
       to: recipient.email,
       subject,
@@ -133,6 +158,13 @@ export const dispatchGuestEmail = async (
       greeting: `Hello ${recipient.guestName},`,
       body,
       details,
+      reservationPass: {
+        ...passMeta,
+        primaryGuest: recipient.guestName,
+        paymentBadge: isPaid ? "PAID" : "PENDING",
+        statusBadge,
+        paymentStatus: isPaid ? "PAID" : "Payment Pending",
+      },
       ctaText,
       ctaUrl: `${frontendUrl}/my-bookings`,
     };

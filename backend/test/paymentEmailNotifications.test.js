@@ -181,6 +181,33 @@ test('renderEmailTemplate escapes HTML characters and renders booking details sa
   assert.ok(html.includes('https://smartstayx.com/my-bookings'));
 });
 
+test('renderEmailTemplate renders Reservation Pass card with PAID badge and QR cid', () => {
+  const html = renderEmailTemplate({
+    title: 'Payment Confirmed',
+    body: 'Your stay is locked.',
+    reservationPass: {
+      hotelName: 'Hotel Indigo Bali Seminyak Beach',
+      roomType: 'Ocean View Suite',
+      paymentBadge: 'PAID',
+      statusBadge: 'Confirmed',
+      primaryGuest: 'afrij alpha',
+      guestsAndNights: '2 Guests · 2 Nights',
+      checkIn: '2026-12-16',
+      checkOut: '2026-12-18',
+      paymentStatus: 'PAID',
+      totalAmount: '$740',
+      referenceCode: '6b226cfd1b46b0c457821bd1',
+      qrCid: 'reservation-qr',
+    },
+  });
+
+  assert.ok(html.includes('Hotel Indigo Bali Seminyak Beach'));
+  assert.ok(html.includes('PAID'));
+  assert.ok(html.includes('Confirmed'));
+  assert.ok(html.includes('cid:reservation-qr'));
+  assert.ok(html.includes('Show QR at Front Desk'));
+});
+
 test('startEmailWorker returns null safely when REDIS_URL is not configured', () => {
   const prevRedis = process.env.REDIS_URL;
   delete process.env.REDIS_URL;
