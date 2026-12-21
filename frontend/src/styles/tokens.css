@@ -136,6 +136,39 @@ html.light {
   --color-error: var(--danger);
   --color-info: var(--info);
   --color-border-subtle: var(--border);
+
+  /* shadcn/ui semantic tokens (Linen Ledger Light) */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--action);
+  --primary-foreground: var(--action-text);
+  --secondary: var(--bg-subtle);
+  --secondary-foreground: var(--text);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--text-muted);
+  --accent-foreground: var(--on-accent);
+  --destructive: var(--danger);
+  --destructive-foreground: #FFFDF8;
+  --input: var(--border-strong);
+  --ring: var(--accent);
+  --radius: 0.5rem;
+  --sidebar: var(--surface-panel);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--action);
+  --sidebar-primary-foreground: var(--action-text);
+  --sidebar-accent: var(--gold-soft);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
+  --chart-1: #7D5F2B;
+  --chart-2: #1F4A3B;
+  --chart-3: #2E5C7A;
+  --chart-4: #8A5A16;
+  --chart-5: #A33E30;
 }
 
 .glass-panel {
@@ -206,6 +239,38 @@ html.dark,
   --color-error: var(--danger);
   --color-info: var(--info);
   --color-border-subtle: var(--border);
+
+  /* shadcn/ui semantic tokens (Linen Ledger Dark) */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--action);
+  --primary-foreground: var(--action-text);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-muted);
+  --accent-foreground: var(--on-accent);
+  --destructive: var(--danger);
+  --destructive-foreground: #121713;
+  --input: var(--border-strong);
+  --ring: var(--accent);
+  --sidebar: var(--surface-panel);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--on-accent);
+  --sidebar-accent: var(--gold-soft);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--accent);
+  --chart-1: #D6B36A;
+  --chart-2: #7FC29C;
+  --chart-3: #8FB6D4;
+  --chart-4: #E0B25E;
+  --chart-5: #E58B7C;
 }
 
 .glass-panel {

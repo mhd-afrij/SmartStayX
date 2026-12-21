@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
 import { Search, LogIn, LogOut, UserPlus, BedDouble, RefreshCw, QrCode, CheckCircle2, X } from "lucide-react";
 import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
 import { Button, Input, Select, Modal, StatusBadge, KpiCard, EmptyState } from "../../components/ui";
+import { TableSkeleton } from "../../components/ui/Skeletons";
+import DataTable from "../../components/ui/DataTable";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/Tabs";
 import DateRangePicker from "../../components/ui/DateRangePicker";
 import useOperationsApi from "../services/useOperationsApi";
 import { toDateInput, tomorrowInput, formatMoney } from "../utils/operations";
@@ -19,6 +22,7 @@ const FrontDesk = () => {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [guests, setGuests] = useState([]);
+  const [hasSearchedGuests, setHasSearchedGuests] = useState(false);
   const [qrInput, setQrInput] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
   const [verifiedBooking, setVerifiedBooking] = useState(null);
@@ -66,10 +70,15 @@ const FrontDesk = () => {
 
   const search = async (event) => {
     event.preventDefault();
-    if (!query.trim()) return;
+    if (!query.trim()) {
+      setHasSearchedGuests(false);
+      setGuests([]);
+      return;
+    }
     try {
       const { guests: found } = await request("get", E.guestSearch, { params: { q: query.trim() } });
       setGuests(found || []);
+      setHasSearchedGuests(true);
     } catch (error) {
       toast.error(error.message);
     }
@@ -137,7 +146,7 @@ const FrontDesk = () => {
     };
   }, [scannerOpen, lookupReservation]);
 
-  const runAction = async (key, method, path, body, successMessage) => {
+  const runAction = useCallback(async (key, method, path, body, successMessage) => {
     setBusy(key);
     try {
       await request(method, path, { body });
@@ -153,7 +162,7 @@ const FrontDesk = () => {
     } finally {
       setBusy("");
     }
-  };
+  }, [request, load, verifiedBooking, lookupReservation]);
 
   const markPaid = async (bookingId) => {
     setBusy(`pay-${bookingId}`);
@@ -197,39 +206,146 @@ const FrontDesk = () => {
     if (ok) setAssigning(null);
   };
 
-  const renderBooking = (booking, actions) => (
-    <div key={booking._id} className="flex flex-col gap-3 rounded-xl border border-line bg-panel/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-semibold text-ivory">{booking.guestDisplayName || "Guest"}</p>
-          <StatusBadge status={booking.status} />
-          {booking.source === "walk_in" && <StatusBadge status="assigned" label="Walk-in" />}
-        </div>
-        <p className="text-sm text-ivory/60">
-          {booking.room?.roomNumber || "Room unassigned"} · {booking.room?.roomType || "—"} · {new Date(booking.checkInDate).toLocaleDateString()} → {new Date(booking.checkOutDate).toLocaleDateString()}
-        </p>
-        <p className="text-sm text-ivory/70">{formatMoney(booking.totalPrice, currency)} · {booking.guestEmail || "No email"}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {actions}
-        <Select
-          aria-label="Booking status"
-          value={booking.status}
-          options={STATUSES.map((status) => ({ value: status, label: status.replace("_", " ") }))}
-          onChange={(event) => runAction(`status-${booking._id}`, "patch", E.bookingStatus(booking._id), { status: event.target.value }, "Status updated")}
-          className="min-w-[9rem] py-1.5 text-sm"
-        />
-      </div>
-    </div>
+  const buildMovementColumns = useCallback(
+    (primaryAction) => [
+      {
+        accessorKey: "guestDisplayName",
+        header: "Guest",
+        cell: ({ row }) => {
+          const b = row.original;
+          return (
+            <div className="min-w-[140px]">
+              <p className="font-medium text-foreground">{b.guestDisplayName || "Guest"}</p>
+              <p className="text-[11px] text-muted-foreground">{b.guestEmail || "No email"}</p>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "room",
+        header: "Room & Dates",
+        cell: ({ row }) => {
+          const b = row.original;
+          return (
+            <div className="min-w-[160px]">
+              <p className="text-foreground">
+                {b.room?.roomNumber || "Unassigned"} · {b.room?.roomType || "Room"}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {new Date(b.checkInDate).toLocaleDateString()} → {new Date(b.checkOutDate).toLocaleDateString()}
+              </p>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => {
+          const b = row.original;
+          return (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge status={b.status} />
+              {b.source === "walk_in" && <StatusBadge status="assigned" label="Walk-in" />}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "totalPrice",
+        header: "Total",
+        cell: ({ row }) => {
+          const b = row.original;
+          return (
+            <div>
+              <p className="font-mono font-medium text-foreground">{formatMoney(b.totalPrice, currency)}</p>
+              <p className={`text-[11px] font-medium ${b.isPaid ? "text-[var(--success)]" : "text-[var(--warning)]"}`}>
+                {b.isPaid ? "Paid" : "Unpaid"}
+              </p>
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "Actions",
+        enableSorting: false,
+        cell: ({ row }) => {
+          const b = row.original;
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              {primaryAction(b)}
+              <Select
+                aria-label="Booking status"
+                value={b.status}
+                options={STATUSES.map((status) => ({ value: status, label: status.replace("_", " ") }))}
+                onChange={(event) => runAction(`status-${b._id}`, "patch", E.bookingStatus(b._id), { status: event.target.value }, "Status updated")}
+                className="min-w-[8.5rem] py-1 text-xs"
+              />
+            </div>
+          );
+        },
+      },
+    ],
+    [currency, runAction]
+  );
+
+  const arrivalCols = useMemo(
+    () =>
+      buildMovementColumns((b) => (
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={LogIn}
+          loading={busy === `checkin-${b._id}`}
+          onClick={() => runAction(`checkin-${b._id}`, "post", E.checkIn, { bookingId: b._id }, "Guest checked in")}
+        >
+          Check in
+        </Button>
+      )),
+    [buildMovementColumns, busy, runAction]
+  );
+
+  const departureCols = useMemo(
+    () =>
+      buildMovementColumns((b) => (
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={LogOut}
+          loading={busy === `checkout-${b._id}`}
+          onClick={() => runAction(`checkout-${b._id}`, "post", E.checkOut, { bookingId: b._id }, "Guest checked out")}
+        >
+          Check out
+        </Button>
+      )),
+    [buildMovementColumns, busy, runAction]
+  );
+
+  const inHouseCols = useMemo(
+    () =>
+      buildMovementColumns((b) => (
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={BedDouble}
+          onClick={() => {
+            setAssigning(b);
+            setAssignRoomId(String(b.room?._id || ""));
+          }}
+        >
+          Assign room
+        </Button>
+      )),
+    [buildMovementColumns]
   );
 
   return (
-    <div className="luxury-section space-y-6 text-ivory">
+    <div className="space-y-6 text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="luxury-kicker">Operations</p>
-          <h1 className="luxury-title">Front Desk</h1>
-          <p className="luxury-copy">Today's arrivals, departures and guests currently in the house.</p>
+          <h1 className="font-playfair text-2xl font-semibold text-foreground sm:text-3xl">Front Desk</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Today&apos;s arrivals, departures and guests currently in the house.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" icon={QrCode} onClick={() => setScannerOpen(true)}>Scan QR</Button>
@@ -244,7 +360,7 @@ const FrontDesk = () => {
         <KpiCard title="In house" value={board.stats.inHouse || 0} icon={BedDouble} />
       </div>
 
-      <section className="space-y-4 rounded-2xl border border-line bg-panel/50 p-5">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div className="grid gap-4 lg:grid-cols-2">
           <form onSubmit={search} className="flex flex-col gap-3 sm:flex-row">
             <Input
@@ -275,29 +391,29 @@ const FrontDesk = () => {
         </div>
 
         {verifiedBooking && (
-          <div className="rounded-xl border border-gold/40 bg-panel p-4 space-y-3">
+          <div className="space-y-3 rounded-xl border border-[var(--accent)]/40 bg-background/60 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-gold" />
-                  <p className="font-semibold text-ivory">{verifiedBooking.guestDisplayName || "Guest"}</p>
+                  <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+                  <p className="font-semibold text-foreground">{verifiedBooking.guestDisplayName || "Guest"}</p>
                   <StatusBadge status={verifiedBooking.status} />
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${verifiedBooking.isPaid ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-300"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${verifiedBooking.isPaid ? "bg-[var(--success-bg)] text-[var(--success)]" : "bg-[var(--warning-bg)] text-[var(--warning)]"}`}>
                     {verifiedBooking.isPaid ? "Paid" : `Unpaid · ${verifiedBooking.paymentMethod || "Pay At Hotel"}`}
                   </span>
                 </div>
-                <p className="text-xs text-ivory/70">
+                <p className="text-xs text-muted-foreground">
                   {verifiedBooking.hotel?.name || "Property"} · {verifiedBooking.room?.roomNumber || "Room unassigned"} ({verifiedBooking.room?.roomType || "Room"}) · {new Date(verifiedBooking.checkInDate).toLocaleDateString()} → {new Date(verifiedBooking.checkOutDate).toLocaleDateString()}
                 </p>
-                <p className="text-xs text-ivory/60">
-                  {verifiedBooking.guestEmail || "No email"} · {formatMoney(verifiedBooking.totalPrice, currency)} · Ref: <span className="font-mono text-gold">{verifiedBooking.idempotencyKey || verifiedBooking._id}</span>
+                <p className="text-xs text-muted-foreground">
+                  {verifiedBooking.guestEmail || "No email"} · {formatMoney(verifiedBooking.totalPrice, currency)} · Ref: <span className="font-mono text-[var(--accent)]">{verifiedBooking.idempotencyKey || verifiedBooking._id}</span>
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Close verified reservation"
                 onClick={() => setVerifiedBooking(null)}
-                className="rounded-md p-1 text-ivory/60 hover:bg-sunken hover:text-ivory"
+                className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -347,48 +463,82 @@ const FrontDesk = () => {
           </div>
         )}
 
-        {guests.length > 0 && (
-          <ul className="mt-4 divide-y divide-line">
+        {guests.length > 0 ? (
+          <ul className="mt-4 divide-y divide-border">
             {guests.map((guest) => (
               <li key={guest._id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                <span className="font-medium text-ivory">{guest.guestDisplayName || "Guest"} <span className="font-normal text-ivory/70">{guest.guestEmail}</span></span>
+                <span className="font-medium text-foreground">{guest.guestDisplayName || "Guest"} <span className="font-normal text-muted-foreground">{guest.guestEmail}</span></span>
                 <span className="flex items-center gap-2">
                   <StatusBadge status={guest.status} />
-                  <span className="text-ivory/60">{guest.room?.roomNumber || "—"}</span>
+                  <span className="text-muted-foreground">{guest.room?.roomNumber || "—"}</span>
                   <Button size="sm" variant="ghost" onClick={() => lookupReservation(guest._id)}>Verify</Button>
                 </span>
               </li>
             ))}
           </ul>
-        )}
+        ) : hasSearchedGuests ? (
+          <EmptyState
+            title="No matching guests"
+            description="Try searching with a different guest name, email, or booking reference."
+          />
+        ) : null}
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        {[
-          { title: "Arrivals today", items: board.arrivals, action: (b) => (
-            <Button size="sm" variant="secondary" icon={LogIn} loading={busy === `checkin-${b._id}`}
-              onClick={() => runAction(`checkin-${b._id}`, "post", E.checkIn, { bookingId: b._id }, "Guest checked in")}>
-              Check in
-            </Button>
-          ) },
-          { title: "Departures today", items: board.departures, action: (b) => (
-            <Button size="sm" variant="secondary" icon={LogOut} loading={busy === `checkout-${b._id}`}
-              onClick={() => runAction(`checkout-${b._id}`, "post", E.checkOut, { bookingId: b._id }, "Guest checked out")}>
-              Check out
-            </Button>
-          ) },
-          { title: "In house", items: board.inHouse, action: (b) => (
-            <Button size="sm" variant="secondary" icon={BedDouble} onClick={() => { setAssigning(b); setAssignRoomId(String(b.room?._id || "")); }}>Assign room</Button>
-          ) },
-        ].map((column) => (
-          <section key={column.title} className="space-y-3">
-            <h2 className="text-lg font-semibold text-ivory">{column.title} <span className="text-ivory/70">({column.items.length})</span></h2>
-            {column.items.length === 0
-              ? <EmptyState title="Nothing here" description={`No ${column.title.toLowerCase()} right now.`} />
-              : column.items.map((booking) => renderBooking(booking, [column.action(booking)]))}
-          </section>
-        ))}
-      </div>
+      <Tabs defaultValue="arrivals">
+        <TabsList>
+          <TabsTrigger value="arrivals">Arrivals today ({board.arrivals.length})</TabsTrigger>
+          <TabsTrigger value="departures">Departures today ({board.departures.length})</TabsTrigger>
+          <TabsTrigger value="inhouse">In house ({board.inHouse.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="arrivals">
+          <div className="rounded-xl border border-border bg-card p-4">
+            {loading ? (
+              <TableSkeleton rows={4} />
+            ) : (
+              <DataTable
+                columns={arrivalCols}
+                data={board.arrivals}
+                searchPlaceholder="Filter arrivals..."
+                emptyTitle="No arrivals today"
+                emptyDescription="No pending or confirmed arrivals scheduled for today."
+              />
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="departures">
+          <div className="rounded-xl border border-border bg-card p-4">
+            {loading ? (
+              <TableSkeleton rows={4} />
+            ) : (
+              <DataTable
+                columns={departureCols}
+                data={board.departures}
+                searchPlaceholder="Filter departures..."
+                emptyTitle="No departures today"
+                emptyDescription="No scheduled check-outs for today."
+              />
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="inhouse">
+          <div className="rounded-xl border border-border bg-card p-4">
+            {loading ? (
+              <TableSkeleton rows={4} />
+            ) : (
+              <DataTable
+                columns={inHouseCols}
+                data={board.inHouse}
+                searchPlaceholder="Filter in-house guests..."
+                emptyTitle="No guests in house"
+                emptyDescription="Checked-in guests will appear here."
+              />
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <Modal isOpen={walkInOpen} onClose={() => setWalkInOpen(false)} title="Walk-in check-in" subtitle="Creates a checked-in booking with live availability validation.">
         <form onSubmit={submitWalkIn} className="space-y-4">
