@@ -26,6 +26,8 @@ class ChatRequest(BaseModel):
     history: list[ChatTurn] = Field(default_factory=list, max_length=6)
     # Forwarded Clerk token, used only for the protected itinerary endpoint.
     auth_token: str | None = Field(default=None, max_length=4096, repr=False)
+    # Optional response style (e.g., "caveman" for terse answers).
+    style: str | None = Field(default=None, max_length=32)
 
     @field_validator("message")
     @classmethod

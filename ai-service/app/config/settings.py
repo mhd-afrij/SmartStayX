@@ -22,6 +22,13 @@ class Settings(BaseSettings):
 
     max_tool_calls: int = Field(default=4, ge=1, le=8)
 
+    # Optional MongoDB memory & RAG persistence (graceful in-memory fallback when empty)
+    mongodb_uri: str = ""
+    chatbot_db_name: str = "SmartStayX_Chatbot"
+    rag_top_k: int = Field(default=3, ge=1, le=10)
+    session_ttl_hours: int = Field(default=24, ge=1, le=720)
+    mcp_http_auth_token: str = ""
+
     @property
     def backend_base_url(self) -> str:
         return self.backend_api_url.rstrip("/")
