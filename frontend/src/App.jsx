@@ -138,6 +138,7 @@ const App = () => {
             <Route path='pricing' element={<Pricing />} />
             <Route path='reports' element={<Reports />} />
             <Route path='analytics' element={<Analytics />} />
+            <Route path='admin-catalog' element={<AdminCatalog />} />
           </Route>
           <Route path="/hotel-types" element={<Suspense fallback={null}><HotelTypes /></Suspense>} />
           <Route path="/admin/catalog" element={<Suspense fallback={null}><AdminCatalog /></Suspense>} />

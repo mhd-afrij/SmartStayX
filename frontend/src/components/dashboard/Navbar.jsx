@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
   LogOut,
   Hotel,
   ChevronDown,
-  CalendarDays,
+  Search,
   CheckCheck,
   Loader2,
   Globe,
@@ -19,6 +19,17 @@ import {
 import { useUser, useClerk } from "@clerk/clerk-react";
 import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
+import ThemeToggle from "./ThemeToggle";
+import CommandMenu from "../ui/CommandMenu";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../ui/Breadcrumb";
+import { getBreadcrumbTitle, getCommandItems } from "./navConfig";
 
 // Notification dot colour by type; semantic tokens only.
 const TYPE_COLORS = {
@@ -50,10 +61,12 @@ const SELECT_CLASS =
 const Navbar = ({ onOpenNav }) => {
   const { user } = useUser();
   const { signOut } = useClerk();
+  const location = useLocation();
   const {
     axios,
     getToken,
     refreshRole,
+    userRole,
     selectedHotelId,
     setSelectedHotelId,
     dashboardData,
@@ -66,11 +79,14 @@ const Navbar = ({ onOpenNav }) => {
   } = useAppContext();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showCommand, setShowCommand] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [refreshingRole, setRefreshingRole] = useState(false);
   const menusRef = useRef(null);
+  const pageTitle = getBreadcrumbTitle(location.pathname);
+  const commandItems = getCommandItems(userRole || user?.publicMetadata?.role || "owner");
 
   // Fetch latest notifications from the API
   const fetchNotifications = useCallback(async () => {
@@ -190,17 +206,21 @@ const Navbar = ({ onOpenNav }) => {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <div className="hidden items-center gap-1.5 text-[13px] text-muted sm:flex">
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-            <span className="num">
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </span>
-          </div>
+          <Breadcrumb className="hidden sm:flex">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink to="/Owner">Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+              {pageTitle !== "Dashboard" && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{pageTitle}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              )}
+            </BreadcrumbList>
+          </Breadcrumb>
 
           {dashboardData?.allHotels?.length > 0 && (
             <div className="ml-1 hidden items-center gap-1.5 border-l border-line pl-3 md:flex">
@@ -224,6 +244,19 @@ const Navbar = ({ onOpenNav }) => {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCommand(true)}
+            aria-label="Quick navigation search"
+            className="hidden h-8 items-center gap-2 rounded-md border border-line bg-panel px-2.5 text-xs text-muted transition-colors hover:bg-sunken hover:text-adaptive md:inline-flex"
+          >
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Search</span>
+            <kbd className="rounded border border-line bg-sunken px-1 text-[10px] font-mono">⌘K</kbd>
+          </button>
+
+          <ThemeToggle />
+
           <div className="hidden items-center gap-1.5 border-r border-line pr-3 lg:flex">
             <DollarSign className="h-4 w-4 text-muted" aria-hidden="true" />
             <select
@@ -430,6 +463,7 @@ const Navbar = ({ onOpenNav }) => {
           </div>
         </div>
       </div>
+      <CommandMenu open={showCommand} onOpenChange={setShowCommand} items={commandItems} />
     </header>
   );
 };
