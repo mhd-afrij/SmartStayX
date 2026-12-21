@@ -1,5 +1,6 @@
 // notificationQueueService.js — BullMQ queues for email, reminders, announcements, and retries.
-import { Queue } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
+import { sendEmail } from './emailService.js';
 
 export const QUEUE_NAMES = {
   EMAIL: 'email-delivery',
@@ -9,6 +10,7 @@ export const QUEUE_NAMES = {
 };
 
 const queues = {};
+let emailWorker = null;
 
 const getRedisConnection = () => {
   const url = process.env.REDIS_URL;
@@ -49,6 +51,26 @@ export const enqueueReminderJob = async (payload, delayMs, dedupId) => {
   return { queued: true, jobId: job.id };
 };
 
+export const startEmailWorker = (sendFn = sendEmail) => {
+  if (emailWorker) return emailWorker;
+  const connection = getRedisConnection();
+  if (!connection) return null;
+
+  emailWorker = new Worker(
+    QUEUE_NAMES.EMAIL,
+    async (job) => sendFn(job.data),
+    { connection }
+  );
+  emailWorker.on('error', (err) => {
+    console.error('Email worker error:', err.message);
+  });
+  return emailWorker;
+};
+
 export const closeAllQueues = async () => {
+  if (emailWorker) {
+    await emailWorker.close().catch(() => {});
+    emailWorker = null;
+  }
   await Promise.all(Object.values(queues).map((q) => q.close().catch(() => {})));
 };
