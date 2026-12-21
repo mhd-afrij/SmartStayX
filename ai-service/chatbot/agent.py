@@ -20,6 +20,7 @@ from chat_store import (
 from hotel_data import HOTEL
 from mcp_client import MCPClientError, SmartStayXMCPClient
 from rag_pipeline import format_rag_context, retrieve_knowledge
+from smartstayx_mcp.server import registry as mcp_registry
 from tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 from voice_multilingual import detect_language, language_instruction
 
@@ -37,13 +38,8 @@ LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "30"))
 _CACHED_TOOLS = None
 _CACHED_MCP_READY = False
 
-_AUTH_INJECTED_TOOLS = {
-    "get_booking_status",
-    "create_booking",
-    "get_guest_booking_history",
-    "create_service_request",
-}
-NON_IDEMPOTENT_TOOLS = {"create_booking", "create_service_request"}
+_AUTH_INJECTED_TOOLS = mcp_registry.auth_injected_tool_names()
+NON_IDEMPOTENT_TOOLS = mcp_registry.non_idempotent_tool_names()
 
 
 class LLMRateLimitError(RuntimeError):
@@ -135,33 +131,26 @@ def _get_recommendations_schema():
 
 
 async def _discover_tools_via_mcp():
-    async with SmartStayXMCPClient(timeout=10.0) as client:
+    transport = os.getenv("MCP_TRANSPORT", "stdio").strip().lower()
+    async with SmartStayXMCPClient(timeout=10.0, transport=transport) as client:
         mcp_tools = await client.discover_tools()
         return [_mcp_schema_to_llm_tool(t) for t in mcp_tools] + [_get_recommendations_schema()]
 
 
-async def _call_mcp_tool_async(name, args):
-    async with SmartStayXMCPClient(timeout=15.0) as client:
-        return await client.call_tool(name, args)
+async def _call_mcp_tool_async(name, args, auth_token=None):
+    transport = os.getenv("MCP_TRANSPORT", "stdio").strip().lower()
+    async with SmartStayXMCPClient(timeout=15.0, transport=transport) as client:
+        return await client.call_tool(name, args, auth_token=auth_token)
 
 
 def get_available_tools():
-    """Discover tools from MCP Server (cached) or fast in-process MCP schemas."""
+    """Discover tools from MCP Registry (in-process) or live MCP Server transport."""
     global _CACHED_TOOLS, _CACHED_MCP_READY
     if _CACHED_TOOLS is not None:
         return _CACHED_TOOLS, _CACHED_MCP_READY
     if os.getenv("MCP_IN_PROCESS", "true").lower() == "true":
         try:
-            import mcp_server
-            raw_tools = mcp_server.mcp._tool_manager.list_tools()
-            tools = [
-                _mcp_schema_to_llm_tool({
-                    "name": t.name,
-                    "description": t.description or "",
-                    "inputSchema": t.parameters or {"type": "object", "properties": {}},
-                })
-                for t in raw_tools
-            ] + [_get_recommendations_schema()]
+            tools = mcp_registry.get_llm_tools() + [_get_recommendations_schema()]
             _CACHED_TOOLS, _CACHED_MCP_READY = tools, True
             return _CACHED_TOOLS, _CACHED_MCP_READY
         except Exception as exc:
@@ -228,10 +217,9 @@ def _run_tool(name, args, *, use_mcp=True, auth_token=None):
     if use_mcp:
         if os.getenv("MCP_IN_PROCESS", "true").lower() == "true":
             try:
-                import mcp_server
-                fn = getattr(mcp_server, name, None)
-                if callable(fn):
-                    return json.dumps(fn(**safe_args))
+                spec = mcp_registry.tools.get(name)
+                if spec is not None:
+                    return json.dumps(spec.fn(**safe_args))
             except Exception as exc:
                 logger.warning("In-process MCP tool '%s' failed (%s)", name, type(exc).__name__)
                 if name in NON_IDEMPOTENT_TOOLS:
@@ -243,7 +231,7 @@ def _run_tool(name, args, *, use_mcp=True, auth_token=None):
                         },
                     })
         try:
-            res = asyncio.run(_call_mcp_tool_async(name, safe_args))
+            res = asyncio.run(_call_mcp_tool_async(name, safe_args, auth_token=auth_token))
             return json.dumps(res)
         except MCPClientError as exc:
             logger.warning("MCP tool '%s' failed (%s)", name, type(exc).__name__)
