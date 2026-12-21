@@ -168,7 +168,8 @@ def prepare_booking_confirmation(
     if api_err:
         return api_err
 
-    total_price = float(price_data.get("totalPrice") or 0)
+    pricing = price_data.get("pricing") if isinstance(price_data.get("pricing"), dict) else price_data
+    total_price = float(pricing.get("totalPrice") or price_data.get("totalPrice") or 0)
     token, ttl = confirmation_manager.issue(
         user_id=ctx.user_id,
         room_id=rid,
@@ -195,7 +196,7 @@ def prepare_booking_confirmation(
         "guests": guest_count,
         "payment_method": pm,
         "total_price": total_price,
-        "currency": price_data.get("currency", HOTEL["currency"]),
+        "currency": pricing.get("currency") or price_data.get("currency", HOTEL["currency"]),
     })
 
 
@@ -260,7 +261,8 @@ def create_booking(
         if api_err:
             return api_err
 
-        total_price = float(price_data.get("totalPrice") or 0)
+        pricing = price_data.get("pricing") if isinstance(price_data.get("pricing"), dict) else price_data
+        total_price = float(pricing.get("totalPrice") or price_data.get("totalPrice") or 0)
         try:
             confirmation_manager.verify_and_consume(
                 confirmation_token,
@@ -310,7 +312,7 @@ def create_booking(
         result = {
             "booking_id": str(booking.get("_id") or booking.get("id") or ""),
             "status": booking.get("status", "pending"),
-            "recalculated_total_price": price_data.get("totalPrice"),
+            "recalculated_total_price": total_price,
             "idempotency_key": idem_key,
             "message": data.get("message", "Booking created"),
         }
