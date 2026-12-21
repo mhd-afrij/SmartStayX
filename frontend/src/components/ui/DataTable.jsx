@@ -99,7 +99,7 @@ const DataTable = ({
             <button
               type="button"
               onClick={() => setShowColumnMenu((prev) => !prev)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--surface-sunken)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Columns3 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               Columns
@@ -115,7 +115,7 @@ const DataTable = ({
                   .map((col) => (
                     <label
                       key={col.id}
-                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs text-popover-foreground hover:bg-muted/50"
+                      className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs text-popover-foreground hover:bg-[var(--surface-sunken)]"
                     >
                       <input
                         type="checkbox"
@@ -171,7 +171,7 @@ const DataTable = ({
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-44 text-center">
                   <div className="mx-auto flex max-w-xs flex-col items-center justify-center py-4">
-                    <span className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-muted/50 text-muted-foreground">
+                    <span className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-[var(--surface-sunken)] text-muted-foreground">
                       <Inbox className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <p className="text-sm font-medium text-foreground">{emptyTitle}</p>
@@ -194,7 +194,7 @@ const DataTable = ({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
             aria-label="Previous page"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-[var(--surface-sunken)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -203,7 +203,7 @@ const DataTable = ({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
             aria-label="Next page"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-[var(--surface-sunken)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

@@ -125,9 +125,9 @@ const BookingsTable = ({
             }}
             disabled={updatingStatusId === booking._id}
             aria-label={`Change status for ${guestName(booking)}`}
-            className="h-8 rounded-md border border-line bg-panel px-2 text-[11px] font-medium text-adaptive outline-none focus:border-[var(--action)] disabled:opacity-50"
+            className="h-8 min-w-[7.5rem] rounded-md border border-line bg-panel px-2.5 text-[11px] font-medium text-adaptive outline-none focus:border-[var(--action)] disabled:opacity-50"
           >
-            <option value="">Update…</option>
+            <option value="">Update status</option>
             {nextStatuses.map((status) => (
               <option key={status} value={status}>
                 {TRANSITION_LABELS[status] || status}
