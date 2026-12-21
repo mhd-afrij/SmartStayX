@@ -42,7 +42,13 @@ const FrontDesk = () => {
     setLoading(true);
     try {
       const { frontDesk } = await request("get", E.frontDesk);
-      setBoard(frontDesk || { arrivals: [], departures: [], inHouse: [], rooms: [], stats: {} });
+      setBoard({
+        arrivals: Array.isArray(frontDesk?.arrivals) ? frontDesk.arrivals : [],
+        departures: Array.isArray(frontDesk?.departures) ? frontDesk.departures : [],
+        inHouse: Array.isArray(frontDesk?.inHouse) ? frontDesk.inHouse : [],
+        rooms: Array.isArray(frontDesk?.rooms) ? frontDesk.rooms : [],
+        stats: frontDesk?.stats && typeof frontDesk.stats === "object" ? frontDesk.stats : {},
+      });
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -62,7 +68,12 @@ const FrontDesk = () => {
     ? selectedHotelId
     : (dashboardData?.hotel?._id || dashboardData?.allHotels?.[0]?._id || "");
 
-  const activeRooms = (board.rooms || []).filter((room) => room.isAvailable && room.housekeepingStatus !== "maintenance");
+  const activeRooms = (board.rooms || []).filter(
+    (room) =>
+      room.isAvailable &&
+      room.housekeepingStatus !== "maintenance" &&
+      (!hotelId || !room.hotel || String(room.hotel) === String(hotelId))
+  );
   const roomOptions = activeRooms.map((room) => ({
     value: room._id,
     label: `${room.roomNumber || "Room"} · ${room.roomType}`,
@@ -355,9 +366,9 @@ const FrontDesk = () => {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <KpiCard title="Arrivals today" value={board.stats.arrivals || 0} icon={LogIn} />
-        <KpiCard title="Departures today" value={board.stats.departures || 0} icon={LogOut} />
-        <KpiCard title="In house" value={board.stats.inHouse || 0} icon={BedDouble} />
+        <KpiCard title="Arrivals today" value={board.stats?.arrivals || 0} icon={LogIn} />
+        <KpiCard title="Departures today" value={board.stats?.departures || 0} icon={LogOut} />
+        <KpiCard title="In house" value={board.stats?.inHouse || 0} icon={BedDouble} />
       </div>
 
       <section className="space-y-4 rounded-xl border border-border bg-card p-5">
@@ -383,9 +394,8 @@ const FrontDesk = () => {
               onChange={(event) => setQrInput(event.target.value)}
               className="flex-1"
             />
-            <div className="flex items-end gap-2">
+            <div className="flex items-end">
               <Button type="submit" variant="secondary" icon={QrCode} loading={lookingUp}>Find</Button>
-              <Button type="button" variant="secondary" onClick={() => setScannerOpen(true)}>Camera</Button>
             </div>
           </form>
         </div>
@@ -413,7 +423,7 @@ const FrontDesk = () => {
                 type="button"
                 aria-label="Close verified reservation"
                 onClick={() => setVerifiedBooking(null)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                className="rounded-md p-1 text-muted-foreground hover:bg-[var(--surface-sunken)] hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>

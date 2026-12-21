@@ -64,7 +64,7 @@ const CommandMenu = ({ open, onOpenChange, items = [] }) => {
             type="button"
             onClick={() => onOpenChange?.(false)}
             aria-label="Close command menu"
-            className="rounded p-1 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            className="rounded p-1 text-muted-foreground hover:bg-[var(--surface-sunken)] hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -78,7 +78,7 @@ const CommandMenu = ({ open, onOpenChange, items = [] }) => {
                   key={item.path}
                   type="button"
                   onClick={() => handleSelect(item.path)}
-                  className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm text-popover-foreground transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                  className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm text-popover-foreground transition-colors hover:bg-[var(--surface-sunken)] focus-visible:bg-[var(--surface-sunken)] focus-visible:outline-none"
                 >
                   <span className="flex items-center gap-2.5">
                     {Icon ? <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> : null}

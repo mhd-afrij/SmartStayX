@@ -55,7 +55,7 @@ const AdminCatalog = () => {
         accessorKey: "scope",
         header: "Scope",
         cell: ({ row }) => (
-          <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="rounded bg-[var(--surface-sunken)] px-2 py-0.5 text-[11px] font-medium text-foreground">
             {row.original.scope || "HOTEL"}
           </span>
         ),
