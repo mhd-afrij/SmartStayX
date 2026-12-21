@@ -12,6 +12,7 @@ import { openApiSpec } from './config/swagger.js'
 import connectDB from './config/db.js'
 import connectCloudinary from './config/cloudinary.js'
 import { initRedis } from './utils/redisClient.js'
+import { startEmailWorker } from './services/notificationQueueService.js'
 import errorHandler from './middleware/errorHandler.js'
 import clerkWebhooks from './controllers/clerkWebhooks.js'
 import { stripeWebhook } from './controllers/bookingController.js'
@@ -199,6 +200,7 @@ const startServer = async () => {
     const cleanupInterval = Number(process.env.BOOKING_HOLD_CLEANUP_INTERVAL_MINUTES) || 1
     startBookingCleaner({ intervalMinutes: cleanupInterval })
     await initRedis()
+    startEmailWorker()
     roomService.warmCache()
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`)

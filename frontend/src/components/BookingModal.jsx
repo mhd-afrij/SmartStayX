@@ -1,5 +1,7 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { loadStripe } from '@stripe/stripe-js';
+import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Calendar,
@@ -23,6 +25,9 @@ import DateRangePicker from './ui/DateRangePicker';
 // BookingModal — 3-Step Integrated Booking Workflow
 // SmartStayX — Editorial Luxury Hospitality
 // ============================================================
+
+const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 const COUNTRY_CODES = [
   { code: '+1', label: 'US / CA (+1)' },
@@ -48,6 +53,10 @@ const BookingModal = ({
   initialHotel,
   initialConfirmedBooking = null,
   initialStep = 1,
+  initialCheckInDate = '',
+  initialCheckOutDate = '',
+  initialGuests = null,
+  initialOfferId = null,
 }) => {
   const { formatPrice, axios, getToken, user, navigate, offers } = useAppContext();
 
@@ -77,6 +86,11 @@ const BookingModal = ({
   const [countryCode, setCountryCode] = useState('+1');
   const [paymentChoice, setPaymentChoice] = useState('stripe');
   const [isSubmittingStep2, setIsSubmittingStep2] = useState(false);
+  const [pendingBooking, setPendingBooking] = useState(null);
+  const [embeddedClientSecret, setEmbeddedClientSecret] = useState('');
+  const [embeddedSessionId, setEmbeddedSessionId] = useState('');
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
 
   // Step 3: Confirmation
   const [bookingResult, setBookingResult] = useState(null);
@@ -140,10 +154,18 @@ const BookingModal = ({
       }
 
       setBookingResult(null);
+      setPendingBooking(null);
+      setEmbeddedClientSecret('');
+      setEmbeddedSessionId('');
+      setIsConfirmingPayment(false);
+      setPaymentError('');
       setStep(initialStep || 1);
       setAvailabilityStatus(null);
       setPriceCalculation(null);
-      setSelectedOfferId(roomOffers[0]?._id || null);
+      setSelectedOfferId(initialOfferId ?? roomOffers[0]?._id ?? null);
+      if (initialGuests) {
+        setGuests(Number(initialGuests));
+      }
       setGuestDetails({
         name: user?.fullName || user?.firstName || 'Guest',
         email: user?.primaryEmailAddress?.emailAddress || '',
@@ -151,18 +173,23 @@ const BookingModal = ({
         specialRequests: '',
       });
 
-      // Default dates: tomorrow to 3 days after
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const dayAfter = new Date();
-      dayAfter.setDate(dayAfter.getDate() + 4);
+      if (initialCheckInDate && initialCheckOutDate) {
+        setCheckInDate(initialCheckInDate);
+        setCheckOutDate(initialCheckOutDate);
+      } else {
+        // Default dates: tomorrow to 3 days after
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const dayAfter = new Date();
+        dayAfter.setDate(dayAfter.getDate() + 4);
 
-      setCheckInDate(tomorrow.toISOString().split('T')[0]);
-      setCheckOutDate(dayAfter.toISOString().split('T')[0]);
+        setCheckInDate(tomorrow.toISOString().split('T')[0]);
+        setCheckOutDate(dayAfter.toISOString().split('T')[0]);
+      }
     });
 
     return () => { cancelled = true; };
-  }, [isOpen, initialRoom, user, roomOffers, initialConfirmedBooking, initialStep]);
+  }, [isOpen, initialRoom, user, roomOffers, initialConfirmedBooking, initialStep, initialCheckInDate, initialCheckOutDate, initialGuests, initialOfferId]);
 
   // Calculate price when dates/offer change
   useEffect(() => {
@@ -251,54 +278,106 @@ const BookingModal = ({
     }
   };
 
+  const handleEmbeddedComplete = useCallback(async () => {
+    if (!embeddedSessionId) return;
+    setIsConfirmingPayment(true);
+    setPaymentError('');
+    try {
+      const token = await getToken();
+      const { data } = await axios.post(
+        '/api/bookings/confirm-checkout-session',
+        { sessionId: embeddedSessionId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (data?.success && data?.paid && data?.booking) {
+        setBookingResult(data.booking);
+        setPendingBooking(null);
+        setEmbeddedClientSecret('');
+        setEmbeddedSessionId('');
+        setStep(3);
+        toast.success('Payment confirmed! Your reservation is locked.');
+      } else {
+        setPaymentError(data?.message || 'Payment verification is pending. Please check My Bookings.');
+      }
+    } catch (error) {
+      setPaymentError(error?.response?.data?.message || 'Unable to verify payment right now. Check My Bookings.');
+    } finally {
+      setIsConfirmingPayment(false);
+    }
+  }, [embeddedSessionId, getToken, axios]);
+
+  const embeddedOptions = useMemo(
+    () => (embeddedClientSecret ? { clientSecret: embeddedClientSecret, onComplete: handleEmbeddedComplete } : null),
+    [embeddedClientSecret, handleEmbeddedComplete]
+  );
+
   const handleFinalizeBooking = async () => {
+    if (isSubmittingStep2 || isConfirmingPayment) return;
     if (!guestDetails.name?.trim() || !guestDetails.email?.trim()) {
       toast.error('Please enter your name and email address.');
       return;
     }
     setIsSubmittingStep2(true);
+    setPaymentError('');
     try {
       const token = await getToken();
-      const { data } = await axios.post(
-        '/api/bookings/book',
-        {
-          room: initialRoom?._id,
-          checkInDate,
-          checkOutDate,
-          guests,
-          guestDetails: {
-            ...guestDetails,
-            phone: guestDetails.phone?.trim().startsWith('+')
-              ? guestDetails.phone.trim()
-              : `${countryCode} ${guestDetails.phone?.trim() || ''}`.trim(),
+      let createdBooking = pendingBooking;
+
+      if (!createdBooking?._id) {
+        const { data } = await axios.post(
+          '/api/bookings/book',
+          {
+            room: initialRoom?._id,
+            checkInDate,
+            checkOutDate,
+            guests,
+            guestDetails: {
+              ...guestDetails,
+              phone: guestDetails.phone?.trim().startsWith('+')
+                ? guestDetails.phone.trim()
+                : `${countryCode} ${guestDetails.phone?.trim() || ''}`.trim(),
+            },
+            paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
+            offerId: selectedOfferId || undefined,
           },
-          paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
-          offerId: selectedOfferId || undefined,
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (data?.success) {
-        const createdBooking = data.booking || data;
-        if (paymentChoice === 'stripe') {
-          const checkoutRes = await axios.post(
-            '/api/bookings/create-checkout-session',
-            { bookingId: createdBooking._id },
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-          if (checkoutRes.data?.success && checkoutRes.data?.url) {
-            window.location.assign(checkoutRes.data.url);
-            return;
-          }
-          toast.error(checkoutRes.data?.message || 'Unable to start Stripe checkout. Complete payment from My Bookings.');
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!data?.success) {
+          toast.error(data?.message || 'Failed to complete booking.');
           return;
         }
-        setBookingResult(createdBooking);
-        setStep(3);
-      } else {
-        toast.error(data?.message || 'Failed to complete booking.');
+        createdBooking = data.booking || data;
       }
+
+      if (paymentChoice === 'stripe') {
+        setPendingBooking(createdBooking);
+        const useEmbedded = Boolean(stripePromise);
+        const checkoutRes = await axios.post(
+          '/api/bookings/create-checkout-session',
+          { bookingId: createdBooking._id, uiMode: useEmbedded ? 'embedded' : 'hosted' },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (useEmbedded && checkoutRes.data?.success && checkoutRes.data?.clientSecret) {
+          setEmbeddedSessionId(checkoutRes.data.sessionId || '');
+          setEmbeddedClientSecret(checkoutRes.data.clientSecret);
+          return;
+        }
+        if (checkoutRes.data?.success && checkoutRes.data?.url) {
+          window.location.assign(checkoutRes.data.url);
+          return;
+        }
+        const errMsg = checkoutRes.data?.message || 'Unable to start Stripe checkout. Complete payment from My Bookings.';
+        setPaymentError(errMsg);
+        toast.error(errMsg);
+        return;
+      }
+
+      setBookingResult(createdBooking);
+      setStep(3);
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'Failed to complete booking.');
+      const errMsg = error?.response?.data?.message || 'Failed to complete booking.';
+      setPaymentError(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsSubmittingStep2(false);
     }
@@ -565,6 +644,55 @@ const BookingModal = ({
 
     if (!isOpen) return null;
 
+    if (embeddedOptions && stripePromise) {
+      return (
+        <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-playfair text-xl font-semibold text-black dark:text-white">
+                Complete Secure Payment
+              </h3>
+              <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+                {hotelName} · {initialRoom?.roomType || 'Deluxe Sanctuary'} · {formatPrice(chargedTotal)}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              disabled={isConfirmingPayment}
+              onClick={() => {
+                setEmbeddedClientSecret('');
+                setEmbeddedSessionId('');
+                setPaymentError('');
+              }}
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" /> Change Method
+            </Button>
+          </div>
+
+          {paymentError && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+              {paymentError}
+            </div>
+          )}
+
+          {isConfirmingPayment ? (
+            <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-ivory/60 dark:bg-espresso/70 p-10 text-center space-y-2">
+              <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-gold border-t-transparent" />
+              <p className="text-sm font-medium text-black dark:text-white">
+                Verifying your payment and issuing reservation pass...
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-black/10 dark:border-white/10 bg-white p-2">
+              <EmbeddedCheckoutProvider stripe={stripePromise} options={embeddedOptions}>
+                <EmbeddedCheckout />
+              </EmbeddedCheckoutProvider>
+            </div>
+          )}
+        </motion.div>
+      );
+    }
+
     return (
       <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-5">
         <div>
@@ -575,6 +703,12 @@ const BookingModal = ({
             Your reservation confirmation will be sent to this contact.
           </p>
         </div>
+
+        {paymentError && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
+            {paymentError}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-5 items-start">
           {/* LEFT COLUMN: Guest Information & Payment Choice */}

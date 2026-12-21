@@ -39,6 +39,12 @@ const bookingIdBody = z.object({
   bookingId: objectId,
 });
 
+// Validates checkout session creation (supports hosted and embedded uiMode)
+const checkoutSessionBody = z.object({
+  bookingId: objectId,
+  uiMode: z.enum(['hosted', 'embedded']).optional(),
+});
+
 // Validates an owner's refund decision
 const refundActionBody = z.object({
   bookingId: objectId,
@@ -73,4 +79,4 @@ const calculatePriceBody = z.object({
   offerId: z.string().optional(),
 });
 
-export default { checkAvailabilityBody, createBookingBody, bookingIdBody, refundActionBody, modifyBookingBody, paymentMethodBody, sessionIdBody, calculatePriceBody };
+export default { checkAvailabilityBody, createBookingBody, bookingIdBody, checkoutSessionBody, refundActionBody, modifyBookingBody, paymentMethodBody, sessionIdBody, calculatePriceBody };

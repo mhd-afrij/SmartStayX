@@ -398,7 +398,7 @@ export const createCheckoutSession = async (req, res, next) => {
     if (!stripe) return res.json({ success: false, message: BOOKING_ERRORS.STRIPE_NOT_CONFIGURED });
 
     const user = req.user._id;
-    const { bookingId } = req.body;
+    const { bookingId, uiMode } = req.body;
     if (typeof bookingId !== 'string') return res.json({ success: false, message: BOOKING_ERRORS.BOOKING_ID_REQUIRED });
 
     const booking = await Booking.findOne({ _id: bookingId, user }).populate("room hotel");
@@ -409,15 +409,16 @@ export const createCheckoutSession = async (req, res, next) => {
       return res.json({ success: false, message: BOOKING_ERRORS.HOLD_EXPIRED });
     }
 
-    const frontendBaseUrl = process.env.FRONTEND_URL || req.headers.origin;
+    const frontendBaseUrl = (process.env.FRONTEND_URL || req.headers.origin || '').replace(/\/+$/, '');
     if (!frontendBaseUrl) return res.status(500).json({ success: false, message: BOOKING_ERRORS.FRONTEND_URL_NOT_CONFIGURED });
 
     // Amounts come only from the persisted server-side total; the client sends just bookingId.
     const currency = normalizeCurrency();
     const unitAmount = assertChargeableAmount(booking.totalPrice, currency);
     const userId = user.toString();
+    const isEmbedded = uiMode === 'embedded';
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams = {
       mode: "payment",
       line_items: [
         {
@@ -432,13 +433,26 @@ export const createCheckoutSession = async (req, res, next) => {
           },
         },
       ],
-      success_url: `${frontendBaseUrl}/my-bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${frontendBaseUrl}/my-bookings?payment=cancelled`,
+      ...(isEmbedded
+        ? {
+            ui_mode: "embedded_page",
+            return_url: `${frontendBaseUrl}/my-bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+          }
+        : {
+            success_url: `${frontendBaseUrl}/my-bookings?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${frontendBaseUrl}/my-bookings?payment=cancelled`,
+          }),
       // PaymentIntent metadata lets non-session events (payment_failed, refunds) find the booking.
       payment_intent_data: { metadata: { bookingId, userId } },
       metadata: { bookingId, userId, idempotencyKey: booking.idempotencyKey || "" },
       // Retrying this request returns the same session instead of creating a second payable one.
-    }, { idempotencyKey: `checkout_${booking.idempotencyKey || bookingId}` });
+    };
+
+    const idempotencyKey = isEmbedded
+      ? `checkout_embedded_page_${booking.idempotencyKey || bookingId}`
+      : `checkout_${booking.idempotencyKey || bookingId}`;
+
+    const session = await stripe.checkout.sessions.create(sessionParams, { idempotencyKey });
 
     await bookingService.recordFinancialAudit({
       eventKey: `checkout_created:${session.id}`,
@@ -449,8 +463,16 @@ export const createCheckoutSession = async (req, res, next) => {
       currency,
       stripeEventId: session.id,
       actor: userId,
-      reason: '',
+      reason: isEmbedded ? 'embedded' : '',
     });
+    if (isEmbedded) {
+      return res.json({
+        success: true,
+        sessionId: session.id,
+        clientSecret: session.client_secret,
+        uiMode: 'embedded',
+      });
+    }
     return res.json({ success: true, sessionId: session.id, url: session.url });
   } catch (error) {
     next(error);
@@ -645,6 +667,7 @@ export const updateOwnerBookingPayment = async (req, res) => {
       return res.json({ success: false, message: "Stripe payments can only be updated by Stripe" });
     }
 
+    const wasPaid = Boolean(booking.isPaid);
     booking.isPaid = isPaid;
     if (![BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED].includes(booking.status)) {
       booking.status = isPaid ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.PENDING;
@@ -660,6 +683,10 @@ export const updateOwnerBookingPayment = async (req, res) => {
       actor: ownerId.toString(),
       reason: 'pay_at_hotel',
     });
+
+    if (!wasPaid && isPaid) {
+      notifyPaymentReceived(booking);
+    }
 
     return res.json({ success: true, message: BOOKING_SUCCESS.PAYMENT_UPDATED, booking });
   } catch (error) {
