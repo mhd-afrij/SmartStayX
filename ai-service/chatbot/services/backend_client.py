@@ -1,9 +1,37 @@
-"""Shared Express backend HTTP client for SmartStayX MCP tools."""
+"""Shared Express backend HTTP client with connection pooling and safe GET retries."""
 import logging
 import os
+import time
+
 import requests
+from requests.adapters import HTTPAdapter
 
 logger = logging.getLogger("smartstayx.backend_client")
+
+_ORIG_REQUESTS_REQUEST = requests.request
+_SESSION = None
+
+
+def _get_session():
+    global _SESSION
+    if _SESSION is None:
+        session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32)
+        session.mount("http://", adapter)
+        session.mount("https://", adapter)
+        _SESSION = session
+    return _SESSION
+
+
+def close_http_session():
+    """Close pooled HTTP connections during graceful shutdown."""
+    global _SESSION
+    if _SESSION is not None:
+        try:
+            _SESSION.close()
+        except Exception:
+            pass
+        _SESSION = None
 
 
 def get_api_base_url():
@@ -35,10 +63,12 @@ def api_request(
     headers=None,
     timeout=None,
 ):
-    """Call Express backend API with timeout, sanitized headers, and uniform error mapping.
+    """Call Express backend API with pooling, safe GET retries, and uniform error mapping.
 
+    Never retries non-idempotent methods (POST/PUT/PATCH/DELETE).
     Handles both HTTP 4xx/5xx errors and Express HTTP 200 `{success: false, message}` responses.
     """
+    upper_method = method.upper()
     url = f"{get_api_base_url()}{path}"
     req_headers = {"Accept": "application/json"}
     if headers:
@@ -47,21 +77,36 @@ def api_request(
         req_headers["Authorization"] = f"Bearer {auth_token}"
 
     effective_timeout = float(timeout if timeout is not None else get_api_timeout())
-    try:
-        resp = requests.request(
-            method=method.upper(),
-            url=url,
-            params=params,
-            json=json_body,
-            headers=req_headers,
-            timeout=effective_timeout,
-        )
-    except requests.Timeout:
-        logger.warning("Express API timeout on %s %s", method, path)
-        return None, err("API_TIMEOUT", "Backend service timed out. Please try again.")
-    except requests.RequestException as exc:
-        logger.warning("Express API connection error on %s %s: %s", method, path, type(exc).__name__)
-        return None, err("API_UNAVAILABLE", "Backend service is currently unavailable.")
+    max_attempts = 2 if upper_method == "GET" else 1
+    requester = _get_session().request if requests.request is _ORIG_REQUESTS_REQUEST else requests.request
+
+    resp = None
+    for attempt in range(max_attempts):
+        try:
+            resp = requester(
+                method=upper_method,
+                url=url,
+                params=params,
+                json=json_body,
+                headers=req_headers,
+                timeout=effective_timeout,
+            )
+            if upper_method == "GET" and resp.status_code in (502, 503, 504) and attempt + 1 < max_attempts:
+                time.sleep(0.15)
+                continue
+            break
+        except requests.Timeout:
+            if upper_method == "GET" and attempt + 1 < max_attempts:
+                time.sleep(0.15)
+                continue
+            logger.warning("Express API timeout on %s %s", upper_method, path)
+            return None, err("API_TIMEOUT", "Backend service timed out. Please try again.")
+        except requests.RequestException as exc:
+            if upper_method == "GET" and attempt + 1 < max_attempts:
+                time.sleep(0.15)
+                continue
+            logger.warning("Express API connection error on %s %s: %s", upper_method, path, type(exc).__name__)
+            return None, err("API_UNAVAILABLE", "Backend service is currently unavailable.")
 
     try:
         data = resp.json()
@@ -72,6 +117,8 @@ def api_request(
         return None, err("UNAUTHORIZED", data.get("message") or "Authentication or authorization failed.")
     if resp.status_code == 404:
         return None, err("NOT_FOUND", data.get("message") or "Requested resource was not found.")
+    if resp.status_code == 409:
+        return None, err("CONFLICT", data.get("message") or "Resource conflict; please retry.")
     if resp.status_code == 429:
         return None, err("RATE_LIMITED", data.get("message") or "Too many requests. Please wait.")
     if resp.status_code >= 400:

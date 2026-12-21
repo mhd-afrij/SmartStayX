@@ -14,20 +14,37 @@ class IdempotencyStore:
     def __init__(self, ttl_hours=DEFAULT_TTL_HOURS):
         self.ttl_hours = int(ttl_hours)
         self._lock = threading.Lock()
+        self._key_locks = {}
         self._memory = {}
+        self._index_ensured = False
+
+    def key_lock(self, *, user_id, action, key):
+        composite = self._compose_key(user_id, action, key)
+        with self._lock:
+            lk = self._key_locks.get(composite)
+            if lk is None:
+                lk = threading.Lock()
+                self._key_locks[composite] = lk
+            return lk
 
     @staticmethod
     def _compose_key(user_id, action, key):
         return f"{user_id}:{action}:{key}"
 
-    @staticmethod
-    def _get_collection():
+    def _get_collection(self):
         try:
             import db
             if getattr(db, "_client", None) is not None:
                 database = db.get_db()
                 if database is not None:
-                    return database["mcp_idempotency"]
+                    col = database["mcp_idempotency"]
+                    if not self._index_ensured:
+                        try:
+                            col.create_index("expires_at", expireAfterSeconds=0)
+                            self._index_ensured = True
+                        except Exception:
+                            pass
+                    return col
         except Exception:
             pass
         return None
