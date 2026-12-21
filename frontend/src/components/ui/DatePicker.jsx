@@ -23,14 +23,19 @@ const DatePicker = ({ value, onChange, minValue, label, ...props }) => {
         ) : null}
         <DateField.Group
           fullWidth
-          className="border-none bg-transparent px-0 shadow-none"
+          className="border-none bg-transparent px-0 text-[var(--text)] shadow-none"
         >
-          <DateField.Input>
-            {(segment) => <DateField.Segment segment={segment} />}
+          <DateField.Input className="text-sm text-[var(--text)]">
+            {(segment) => (
+              <DateField.Segment
+                segment={segment}
+                className="rounded px-0.5 text-[var(--text)] data-[placeholder]:text-[var(--text-muted)] focus:bg-[var(--accent-soft)] focus:text-[var(--text)] focus:outline-none"
+              />
+            )}
           </DateField.Input>
           <DateField.Suffix>
-            <HeroDatePicker.Trigger>
-              <HeroDatePicker.TriggerIndicator />
+            <HeroDatePicker.Trigger className="rounded-md p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--text)]">
+              <HeroDatePicker.TriggerIndicator className="text-[var(--text-muted)]" />
             </HeroDatePicker.Trigger>
           </DateField.Suffix>
         </DateField.Group>

@@ -60,18 +60,28 @@ const DateRangePicker = ({
             fullWidth
             className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 text-sm text-[var(--text)] shadow-none focus-within:border-[var(--accent)]"
           >
-            <DateField.Input slot="start" className="min-w-0">
-              {(segment) => <DateField.Segment segment={segment} />}
+            <DateField.Input slot="start" className="min-w-0 text-sm text-[var(--text)]">
+              {(segment) => (
+                <DateField.Segment
+                  segment={segment}
+                  className="rounded px-0.5 text-[var(--text)] data-[placeholder]:text-[var(--text-muted)] focus:bg-[var(--accent-soft)] focus:text-[var(--text)] focus:outline-none"
+                />
+              )}
             </DateField.Input>
             <HeroDateRangePicker.RangeSeparator className="px-1 text-[var(--text-muted)]">
               →
             </HeroDateRangePicker.RangeSeparator>
-            <DateField.Input slot="end" className="min-w-0">
-              {(segment) => <DateField.Segment segment={segment} />}
+            <DateField.Input slot="end" className="min-w-0 text-sm text-[var(--text)]">
+              {(segment) => (
+                <DateField.Segment
+                  segment={segment}
+                  className="rounded px-0.5 text-[var(--text)] data-[placeholder]:text-[var(--text-muted)] focus:bg-[var(--accent-soft)] focus:text-[var(--text)] focus:outline-none"
+                />
+              )}
             </DateField.Input>
             <DateField.Suffix className="ml-auto flex shrink-0 items-center pl-2">
               <HeroDateRangePicker.Trigger className="rounded-md p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--text)]">
-                <HeroDateRangePicker.TriggerIndicator />
+                <HeroDateRangePicker.TriggerIndicator className="text-[var(--text-muted)]" />
               </HeroDateRangePicker.Trigger>
             </DateField.Suffix>
           </DateField.Group>

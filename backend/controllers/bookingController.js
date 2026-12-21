@@ -404,7 +404,9 @@ export const createCheckoutSession = async (req, res, next) => {
     const booking = await Booking.findOne({ _id: bookingId, user }).populate("room hotel");
     if (!booking) return res.json({ success: false, message: BOOKING_ERRORS.NOT_FOUND });
     if (booking.isPaid) return res.json({ success: false, message: BOOKING_ERRORS.ALREADY_PAID });
-    if (booking.status !== BOOKING_STATUS.PENDING) return res.json({ success: false, message: BOOKING_ERRORS.NOT_PENDING });
+    const isPayableStatus =
+      booking.status === BOOKING_STATUS.PENDING || booking.status === BOOKING_STATUS.CONFIRMED;
+    if (!isPayableStatus) return res.json({ success: false, message: BOOKING_ERRORS.NOT_PENDING });
     if (booking.holdExpiresAt && new Date(booking.holdExpiresAt) <= new Date()) {
       return res.json({ success: false, message: BOOKING_ERRORS.HOLD_EXPIRED });
     }
