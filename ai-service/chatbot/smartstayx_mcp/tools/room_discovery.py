@@ -126,13 +126,15 @@ def calculate_price(
     data, api_err = api_request("POST", "/api/bookings/calculate-price", json_body=body)
     if api_err:
         return api_err
+    pricing = data.get("pricing") if isinstance(data.get("pricing"), dict) else data
+    total_price = pricing.get("totalPrice") if pricing.get("totalPrice") is not None else data.get("totalPrice")
     return ok({
         "room_id": rid,
         "nights": nights,
         "guests": guest_count,
-        "total_price": data.get("totalPrice"),
-        "currency": data.get("currency", HOTEL["currency"]),
-        "breakdown": data.get("breakdown") or data,
+        "total_price": total_price,
+        "currency": pricing.get("currency") or data.get("currency", HOTEL["currency"]),
+        "breakdown": pricing.get("breakdown") or pricing,
     })
 
 
