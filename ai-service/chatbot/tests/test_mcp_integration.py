@@ -32,6 +32,10 @@ def _mock_resp(status_code=200, json_data=None):
 class MCPToolsUnitTests(unittest.TestCase):
     def setUp(self):
         mcp_server._IDEMPOTENCY_CACHE.clear()
+        mcp_server.confirmation_manager.clear()
+        from smartstayx_mcp.security import clear_auth_cache, rate_limiter
+        clear_auth_cache()
+        rate_limiter.clear()
 
     def test_search_hotels_valid_and_api_timeout(self):
         with patch("mcp_server.requests.request", return_value=_mock_resp(200, {
@@ -101,11 +105,13 @@ class MCPToolsUnitTests(unittest.TestCase):
     def test_get_booking_status_and_history_auth(self):
         unauth = mcp_server.get_booking_status(VALID_OID_2, "")
         self.assertFalse(unauth["ok"])
-        self.assertEqual(unauth["error"]["code"], "AUTH_OR_VALIDATION_ERROR")
+        self.assertEqual(unauth["error"]["code"], "UNAUTHORIZED")
 
-        with patch("mcp_server.requests.request", return_value=_mock_resp(200, {
-            "bookings": [{"_id": VALID_OID_2, "status": "confirmed", "isPaid": False, "totalPrice": 560}]
-        })):
+        with patch("mcp_server.requests.request", side_effect=[
+            _mock_resp(200, {"user": {"id": "user_1", "role": "GUEST"}}),
+            _mock_resp(200, {"bookings": [{"_id": VALID_OID_2, "status": "confirmed", "isPaid": False, "totalPrice": 560}]}),
+            _mock_resp(200, {"bookings": [{"_id": VALID_OID_2, "status": "confirmed", "isPaid": False, "totalPrice": 560}]}),
+        ]):
             status_res = mcp_server.get_booking_status(VALID_OID_2, VALID_TOKEN)
             hist_res = mcp_server.get_guest_booking_history(VALID_TOKEN)
         self.assertTrue(status_res["ok"])
@@ -128,27 +134,36 @@ class MCPToolsUnitTests(unittest.TestCase):
         self.assertFalse(no_auth["ok"])
         self.assertEqual(no_auth["error"]["code"], "UNAUTHORIZED")
 
-        # 3. Valid confirmed booking rechecks availability, recalculates price, and enforces idempotency
+        # 3. Prepare server-side confirmation_token, then create booking with idempotency
         side_effects = [
+            _mock_resp(200, {"user": {"id": "user_1", "role": "GUEST"}}),
+            _mock_resp(200, {"isAvailable": True}),
+            _mock_resp(200, {"totalPrice": 560}),
             _mock_resp(200, {"isAvailable": True}),
             _mock_resp(200, {"totalPrice": 560}),
             _mock_resp(201, {"booking": {"_id": VALID_OID_2, "status": "confirmed"}, "message": "Booked"}),
         ]
         with patch("mcp_server.requests.request", side_effect=side_effects) as mock_req:
+            prep = mcp_server.prepare_booking_confirmation(
+                VALID_OID_1, FUTURE_IN, FUTURE_OUT, 2, VALID_TOKEN
+            )
+            self.assertTrue(prep["ok"])
+            cnf_token = prep["data"]["confirmation_token"]
+
             first = mcp_server.create_booking(
                 VALID_OID_1, FUTURE_IN, FUTURE_OUT, 2, VALID_TOKEN,
-                confirmed=True, idempotency_key="idem-key-1"
+                confirmed=True, confirmation_token=cnf_token, idempotency_key="idem-key-1"
             )
             # Second call with same idempotency_key must NOT hit backend again
             second = mcp_server.create_booking(
                 VALID_OID_1, FUTURE_IN, FUTURE_OUT, 2, VALID_TOKEN,
-                confirmed=True, idempotency_key="idem-key-1"
+                confirmed=True, confirmation_token=cnf_token, idempotency_key="idem-key-1"
             )
         self.assertTrue(first["ok"])
         self.assertEqual(first["data"]["booking_id"], VALID_OID_2)
         self.assertEqual(first["data"]["recalculated_total_price"], 560)
         self.assertEqual(first, second)
-        self.assertEqual(mock_req.call_count, 3)
+        self.assertEqual(mock_req.call_count, 6)
 
     def test_create_service_request_validation_and_success(self):
         bad_cat = mcp_server.create_service_request(VALID_OID_2, "invalid_cat", "Need towels", VALID_TOKEN)
@@ -158,9 +173,11 @@ class MCPToolsUnitTests(unittest.TestCase):
         missing_details = mcp_server.create_service_request(VALID_OID_2, "housekeeping", "  ", VALID_TOKEN)
         self.assertFalse(missing_details["ok"])
 
-        with patch("mcp_server.requests.request", return_value=_mock_resp(201, {
-            "status": "open", "message": "Service requested"
-        })):
+        with patch("mcp_server.requests.request", side_effect=[
+            _mock_resp(200, {"user": {"id": "user_1", "role": "GUEST"}}),
+            _mock_resp(200, {"bookings": [{"_id": VALID_OID_2, "room": VALID_OID_1, "hotel": VALID_OID_1}]}),
+            _mock_resp(201, {"requestId": VALID_OID_2, "status": "open", "message": "Service requested"}),
+        ]):
             res = mcp_server.create_service_request(VALID_OID_2, "housekeeping", "Extra pillows", VALID_TOKEN)
         self.assertTrue(res["ok"])
         self.assertEqual(res["data"]["status"], "open")
@@ -173,23 +190,30 @@ class MCPClientStdioTests(unittest.TestCase):
                 tools = await client.discover_tools()
                 names = {t["name"] for t in tools}
                 expected = {
-                    "search_hotels", "get_hotel_details", "check_availability",
-                    "calculate_price", "get_hotel_facilities", "get_hotel_policies",
-                    "get_hotel_types", "get_booking_status", "create_booking",
-                    "get_guest_booking_history", "create_service_request",
-                    "plan_trip", "search_hotels_by_location",
+                    "search_hotels", "search_hotels_by_location", "get_hotel_details",
+                    "get_hotel_types", "get_hotel_facilities",
+                    "search_rooms", "get_room_details", "check_availability",
+                    "calculate_price", "compare_rooms",
+                    "get_booking_status", "get_booking_details", "get_guest_booking_history",
+                    "prepare_booking_confirmation", "create_booking", "cancel_booking", "modify_booking",
+                    "get_hotel_services", "create_service_request", "get_service_request_status",
+                    "cancel_service_request", "get_hotel_policies",
+                    "plan_trip", "search_nearby_places", "get_local_recommendations", "get_travel_information",
+                    "get_guest_profile", "get_guest_preferences", "update_guest_preferences",
+                    "create_support_request", "get_support_request_status",
                 }
                 self.assertEqual(names, expected)
 
                 schema = await client.get_tool_schema("create_booking")
                 self.assertIn("properties", schema["inputSchema"])
                 self.assertIn("confirmed", schema["inputSchema"]["properties"])
+                self.assertIn("confirmation_token", schema["inputSchema"]["properties"])
 
                 resources = await client.list_resources()
-                self.assertTrue(any("facilities" in r["uri"] for r in resources))
+                self.assertEqual(len(resources), 5)
 
                 prompts = await client.list_prompts()
-                self.assertTrue(any(p["name"] == "concierge_booking_prompt" for p in prompts))
+                self.assertEqual(len(prompts), 6)
 
                 fac_res = await client.call_tool("get_hotel_facilities", {})
                 self.assertTrue(fac_res["ok"])
