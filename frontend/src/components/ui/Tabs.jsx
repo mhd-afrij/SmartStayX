@@ -22,7 +22,7 @@ export const TabsList = ({ className, children }) => (
   <div
     role="tablist"
     className={cn(
-      'inline-flex h-9 items-center gap-1 rounded-lg border border-border bg-muted/50 p-1 text-muted-foreground',
+      'inline-flex h-9 items-center gap-1 rounded-lg border border-border bg-[var(--surface-sunken)] p-1 text-muted-foreground',
       className
     )}
   >

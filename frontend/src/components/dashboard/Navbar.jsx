@@ -267,7 +267,7 @@ const Navbar = ({ onOpenNav }) => {
             >
               {currencyOptions.map((c) => (
                 <option key={c.code} value={c.code}>
-                  {c.symbol} — {c.label}
+                  {c.symbol} · {c.code}
                 </option>
               ))}
             </select>

@@ -24,23 +24,6 @@ const DEFAULT_QUICK_PROMPTS = [
   'Plan a custom itinerary',
 ];
 
-const HOTEL_CHATBOT_URL =
-  import.meta.env.MODE === 'test'
-    ? ''
-    : (import.meta.env.VITE_HOTEL_CHATBOT_URL || '').replace(/\/$/, '');
-
-const getChatbotSessionId = () => {
-  try {
-    const existing = localStorage.getItem('hotel_sid');
-    if (existing) return existing;
-    const created = `s${Math.random().toString(36).slice(2)}${Date.now()}`;
-    localStorage.setItem('hotel_sid', created);
-    return created;
-  } catch {
-    return `s${Math.random().toString(36).slice(2)}${Date.now()}`;
-  }
-};
-
 const renderInline = (line) => {
   const parts = String(line).split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) =>
@@ -382,35 +365,6 @@ const ChatBot = () => {
     setIsLoading(true);
     setOffline(false);
     try {
-      if (HOTEL_CHATBOT_URL) {
-        const token = user ? await getToken() : null;
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const sendToChatbot = async (sid) => {
-          const r = await fetch(`${HOTEL_CHATBOT_URL}/chat`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              session_id: sid,
-              message: query,
-              language: voiceLang.startsWith('ta') ? 'ta' : 'en',
-            }),
-          });
-          return { res: r, data: await r.json().catch(() => ({})) };
-        };
-
-        let { res, data } = await sendToChatbot(getChatbotSessionId());
-        if (res.status === 403 || res.status === 410) {
-          const freshSid = `s${Math.random().toString(36).slice(2)}${Date.now()}`;
-          try { localStorage.setItem('hotel_sid', freshSid); } catch { /* ignore */ }
-          ({ res, data } = await sendToChatbot(freshSid));
-        }
-        if (!res.ok || !data?.reply) throw new Error(data?.reply || 'No concierge reply');
-
-        await streamBotReply(now + 1, data.reply, { source: 'ai', stays: [] });
-        return;
-      }
-
       const token = user ? await getToken() : null;
       // Only the question and locale leave the browser — no names, emails or booking identifiers.
       const { data } = await axios.post(

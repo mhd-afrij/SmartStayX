@@ -179,7 +179,7 @@ const Sidebar = ({ mobileOpen, onMobileClose }) => {
       <motion.aside
         animate={{ width: collapsed ? 76 : 264 }}
         transition={{ duration: 0.2, ease: [0.22, 0.61, 0.36, 1] }}
-        className="hidden shrink-0 overflow-hidden border-r border-line lg:block"
+        className="hidden h-full shrink-0 overflow-hidden border-r border-line bg-[var(--surface-panel)] lg:flex lg:flex-col"
       >
         <SidebarContent collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
       </motion.aside>

@@ -49,7 +49,11 @@ def test_tool_definitions_are_explicit_and_read_only():
         "check_room_availability",
         "calculate_booking_price",
         "get_hotel_policies",
+        "search_hotel_knowledge",
         "generate_trip_plan",
+        "get_guest_bookings",
+        "get_booking_status",
+        "request_hotel_service",
     }
     for tool in names.values():
         assert (tool.description or "").strip()
