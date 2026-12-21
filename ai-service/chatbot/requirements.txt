@@ -1,7 +1,0 @@
-flask
-requests
-python-dotenv
-gunicorn
-pymongo
-dnspython
-mcp

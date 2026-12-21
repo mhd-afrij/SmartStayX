@@ -115,6 +115,27 @@ class BackendClient:
         # The itinerary route is Clerk-protected; the caller's own token is forwarded.
         return await self._request("POST", "itinerary/generate", json=body, token=token)
 
+    async def get_guest_bookings(self, *, token: str) -> dict[str, Any]:
+        return await self._request("GET", "bookings/user", token=token)
+
+    async def get_booking_status(self, *, booking_id: str, token: str) -> dict[str, Any]:
+        return await self._request("GET", f"bookings/{booking_id}", token=token)
+
+    async def create_service_request(
+        self,
+        *,
+        booking_id: str,
+        service_type: str,
+        notes: str = "",
+        token: str,
+    ) -> dict[str, Any]:
+        return await self._request(
+            "POST",
+            "services",
+            json={"bookingId": booking_id, "serviceType": service_type, "notes": notes},
+            token=token,
+        )
+
 
 def get_backend_client() -> BackendClient:
     return BackendClient()

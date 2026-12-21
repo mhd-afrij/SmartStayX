@@ -7,6 +7,8 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 httpx==0.29.0
 python-dotenv==1.2.4
+pymongo>=4.6.0
+mcp>=1.0.0
 
 # Tests
 pytest==9.2.0
