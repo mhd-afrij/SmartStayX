@@ -25,7 +25,7 @@ bookingRouter.post("/calculate-price", validateRequest({ body: bookingValidators
 // POST /book — Create a new booking (auth required)
 bookingRouter.post("/book", protect, validateRequest({ body: bookingValidators.createBookingBody }), createBooking);
 // POST /create-checkout-session — Create a Stripe checkout session for payment (auth required)
-bookingRouter.post("/create-checkout-session", financialLimiter, protect, validateRequest({ body: bookingValidators.bookingIdBody }), createCheckoutSession);
+bookingRouter.post("/create-checkout-session", financialLimiter, protect, validateRequest({ body: bookingValidators.checkoutSessionBody }), createCheckoutSession);
 // POST /confirm-checkout-session — Reconcile a completed Stripe checkout session (auth required)
 bookingRouter.post("/confirm-checkout-session", financialLimiter, protect, validateRequest({ body: bookingValidators.sessionIdBody }), confirmCheckoutSession);
 // POST /cancel — Cancel an existing booking (auth required)
