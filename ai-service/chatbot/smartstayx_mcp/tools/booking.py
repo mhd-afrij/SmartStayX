@@ -236,92 +236,93 @@ def create_booking(
         return err("VALIDATION_ERROR", str(exc))
 
     idem_key = sanitize_short_text(idempotency_key, max_len=64) or str(uuid.uuid4())
-    cached = idempotency_store.get(user_id=ctx.user_id, action="create_booking", key=idem_key)
-    if cached is not None:
-        return ok(cached)
+    with idempotency_store.key_lock(user_id=ctx.user_id, action="create_booking", key=idem_key):
+        cached = idempotency_store.get(user_id=ctx.user_id, action="create_booking", key=idem_key)
+        if cached is not None:
+            return ok(cached)
 
-    # Recheck availability & price before validating confirmation token
-    avail_data, api_err = api_request(
-        "POST",
-        "/api/bookings/check-availability",
-        json_body={"room": rid, "checkInDate": ci, "checkOutDate": co},
-    )
-    if api_err:
-        return api_err
-    if not avail_data.get("isAvailable"):
-        return err("UNAVAILABLE", "Selected room is not available for those dates.")
-
-    price_data, api_err = api_request(
-        "POST",
-        "/api/bookings/calculate-price",
-        json_body={"roomId": rid, "checkInDate": ci, "checkOutDate": co, "guests": guest_count},
-    )
-    if api_err:
-        return api_err
-
-    total_price = float(price_data.get("totalPrice") or 0)
-    try:
-        confirmation_manager.verify_and_consume(
-            confirmation_token,
-            user_id=ctx.user_id,
-            room_id=rid,
-            check_in_date=ci,
-            check_out_date=co,
-            guests=guest_count,
-            total_price=total_price,
-            payment_method=pm,
+        # Recheck availability & price before validating confirmation token
+        avail_data, api_err = api_request(
+            "POST",
+            "/api/bookings/check-availability",
+            json_body={"room": rid, "checkInDate": ci, "checkOutDate": co},
         )
-    except PermissionError as exc:
-        log_mcp_audit("create_booking", user_id=ctx.user_id, role=ctx.role, status="rejected_confirmation")
-        return err("CONFIRMATION_REQUIRED", str(exc))
-    except ValueError as exc:
-        return err("CONFIRMATION_MISMATCH", str(exc))
+        if api_err:
+            return api_err
+        if not avail_data.get("isAvailable"):
+            return err("UNAVAILABLE", "Selected room is not available for those dates.")
 
-    payload = {
-        "room": rid,
-        "checkInDate": ci,
-        "checkOutDate": co,
-        "guests": guest_count,
-        "paymentMethod": pm,
-    }
-    clean_name = sanitize_short_text(guest_display_name, max_len=100)
-    clean_phone = sanitize_short_text(guest_phone, max_len=30)
-    clean_req = sanitize_short_text(special_requests, max_len=500)
-    if clean_name:
-        payload["guestDisplayName"] = clean_name
-    if clean_phone:
-        payload["guestPhone"] = clean_phone
-    if clean_req:
-        payload["specialRequests"] = clean_req
+        price_data, api_err = api_request(
+            "POST",
+            "/api/bookings/calculate-price",
+            json_body={"roomId": rid, "checkInDate": ci, "checkOutDate": co, "guests": guest_count},
+        )
+        if api_err:
+            return api_err
 
-    data, api_err = api_request(
-        "POST",
-        "/api/bookings/book",
-        json_body=payload,
-        auth_token=auth_token,
-        headers={"Idempotency-Key": idem_key},
-    )
-    if api_err:
-        log_mcp_audit("create_booking", user_id=ctx.user_id, role=ctx.role, status="backend_error")
-        return api_err
+        total_price = float(price_data.get("totalPrice") or 0)
+        try:
+            confirmation_manager.verify_and_consume(
+                confirmation_token,
+                user_id=ctx.user_id,
+                room_id=rid,
+                check_in_date=ci,
+                check_out_date=co,
+                guests=guest_count,
+                total_price=total_price,
+                payment_method=pm,
+            )
+        except PermissionError as exc:
+            log_mcp_audit("create_booking", user_id=ctx.user_id, role=ctx.role, status="rejected_confirmation")
+            return err("CONFIRMATION_REQUIRED", str(exc))
+        except ValueError as exc:
+            return err("CONFIRMATION_MISMATCH", str(exc))
 
-    booking = data.get("booking") or {}
-    result = {
-        "booking_id": str(booking.get("_id") or booking.get("id") or ""),
-        "status": booking.get("status", "pending"),
-        "recalculated_total_price": price_data.get("totalPrice"),
-        "idempotency_key": idem_key,
-        "message": data.get("message", "Booking created"),
-    }
-    idempotency_store.set(user_id=ctx.user_id, action="create_booking", key=idem_key, result=result)
-    log_mcp_audit(
-        "create_booking",
-        user_id=ctx.user_id,
-        role=ctx.role,
-        status="ok",
-        details={"booking_id": result["booking_id"], "room_id": rid},
-    )
-    return ok(result)
+        payload = {
+            "room": rid,
+            "checkInDate": ci,
+            "checkOutDate": co,
+            "guests": guest_count,
+            "paymentMethod": pm,
+        }
+        clean_name = sanitize_short_text(guest_display_name, max_len=100)
+        clean_phone = sanitize_short_text(guest_phone, max_len=30)
+        clean_req = sanitize_short_text(special_requests, max_len=500)
+        if clean_name:
+            payload["guestDisplayName"] = clean_name
+        if clean_phone:
+            payload["guestPhone"] = clean_phone
+        if clean_req:
+            payload["specialRequests"] = clean_req
+
+        data, api_err = api_request(
+            "POST",
+            "/api/bookings/book",
+            json_body=payload,
+            auth_token=auth_token,
+            headers={"Idempotency-Key": idem_key},
+        )
+        if api_err:
+            log_mcp_audit("create_booking", user_id=ctx.user_id, role=ctx.role, status="backend_error")
+            return api_err
+
+        booking = data.get("booking") or {}
+        result = {
+            "booking_id": str(booking.get("_id") or booking.get("id") or ""),
+            "status": booking.get("status", "pending"),
+            "recalculated_total_price": price_data.get("totalPrice"),
+            "idempotency_key": idem_key,
+            "message": data.get("message", "Booking created"),
+        }
+        idempotency_store.set(user_id=ctx.user_id, action="create_booking", key=idem_key, result=result)
+        log_mcp_audit(
+            "create_booking",
+            user_id=ctx.user_id,
+            role=ctx.role,
+            status="ok",
+            details={"booking_id": result["booking_id"], "room_id": rid},
+        )
+        return ok(result)
 
 
 def cancel_booking(booking_id: str, auth_token: str, confirmed: bool = False) -> dict:

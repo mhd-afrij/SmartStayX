@@ -78,10 +78,22 @@ class SmartStayXMCPClient:
             if self.transport in ("streamable-http", "streamable_http", "http"):
                 if streamable_http_client is None:
                     raise MCPServerUnavailableError("Streamable HTTP client transport is unavailable.")
-                read_stream, write_stream, _ = await asyncio.wait_for(
-                    self._exit_stack.enter_async_context(streamable_http_client(self.http_url)),
+                http_client = None
+                if self.http_headers:
+                    try:
+                        import httpx2 as _httpx
+                    except ImportError:
+                        import httpx as _httpx
+                    http_client = await self._exit_stack.enter_async_context(
+                        _httpx.AsyncClient(headers=self.http_headers)
+                    )
+                streams = await asyncio.wait_for(
+                    self._exit_stack.enter_async_context(
+                        streamable_http_client(self.http_url, http_client=http_client)
+                    ),
                     timeout=self.timeout,
                 )
+                read_stream, write_stream = streams[0], streams[1]
             else:
                 if stdio_client is None or StdioServerParameters is None:
                     raise MCPServerUnavailableError("STDIO MCP transport is unavailable.")
@@ -175,7 +187,7 @@ class SmartStayXMCPClient:
         session = self._require_session()
         return await asyncio.wait_for(session.get_prompt(name, arguments or {}), timeout=self.timeout)
 
-    async def call_tool(self, name, arguments=None, timeout=None, *, auth_token=None):
+    async def call_tool(self, name, arguments=None, timeout=None, *, auth_token=None, retry_on_disconnect=False):
         session = self._require_session()
         args = dict(arguments or {})
         schema = self._tools_cache.get(name)
@@ -186,9 +198,6 @@ class SmartStayXMCPClient:
             props = (schema.get("inputSchema") or {}).get("properties") or {}
             if auth_token and "auth_token" in props and "auth_token" not in args:
                 args["auth_token"] = auth_token
-        elif auth_token and "auth_token" not in args:
-            # Pass auth_token if tool wasn't pre-discovered
-            pass
 
         effective_timeout = float(timeout if timeout is not None else self.timeout)
         try:
@@ -201,9 +210,16 @@ class SmartStayXMCPClient:
         except asyncio.CancelledError as exc:
             raise MCPToolTimeoutError(f"Tool '{name}' was cancelled.") from exc
         except Exception as exc:
-            raise MCPServerUnavailableError(
-                f"MCP server disconnected while calling '{name}': {type(exc).__name__}"
-            ) from exc
+            if retry_on_disconnect:
+                logger.warning("MCP disconnect on idempotent tool '%s'; reconnecting once", name)
+                await self.close()
+                await self.connect()
+                session = self._require_session()
+                result = await asyncio.wait_for(session.call_tool(name, args), timeout=effective_timeout)
+            else:
+                raise MCPServerUnavailableError(
+                    f"MCP server disconnected while calling '{name}': {type(exc).__name__}"
+                ) from exc
 
         if getattr(result, "isError", False):
             text_err = self._extract_text(result) or "Tool execution failed."

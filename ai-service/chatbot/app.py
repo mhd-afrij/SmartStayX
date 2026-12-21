@@ -1,4 +1,5 @@
 """The web server. Run:  python app.py"""
+import atexit
 import logging
 import os
 import time
@@ -13,13 +14,19 @@ from flask import Flask, jsonify, request, send_from_directory  # noqa: E402
 import agent  # noqa: E402
 from auth import AuthenticationError, is_production, resolve_request_identity  # noqa: E402
 from chat_store import SessionExpiredError, get_history, sanitize_text  # noqa: E402
-from db import DatabaseError, init_db  # noqa: E402
+from db import DatabaseError, init_db, is_connected  # noqa: E402
+from services.backend_client import api_request, close_http_session  # noqa: E402
+from smartstayx_mcp.security import rate_limiter  # noqa: E402
+from smartstayx_mcp.security.rate_limit import ping_redis  # noqa: E402
+from smartstayx_mcp.server import registry as mcp_registry, validate_environment  # noqa: E402
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("smartstayx.app")
 
+validate_environment()
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 init_db()
+atexit.register(close_http_session)
 
 _DEFAULT_ORIGINS = "http://localhost:5173" if is_production() else "*"
 ALLOWED_ORIGINS = [
@@ -51,7 +58,15 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"ok": True}
+    _, backend_err = api_request("GET", "/health", timeout=2.0)
+    return {
+        "ok": True,
+        "service": "smartstayx-chatbot",
+        "mongodb": is_connected(),
+        "redis": ping_redis(),
+        "express_backend": backend_err is None,
+        "mcp_tools": len(mcp_registry.tools),
+    }
 
 
 @app.get("/chat/history")
