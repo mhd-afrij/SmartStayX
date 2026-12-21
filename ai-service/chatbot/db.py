@@ -181,3 +181,14 @@ def init_db():
     except PyMongoError as exc:
         logger.error("MongoDB initialization failed: %s", type(exc).__name__)
         raise DatabaseError("Unable to initialize MongoDB chatbot database") from exc
+
+
+def is_connected():
+    """Return True if the shared MongoClient is initialized and responds to ping."""
+    if _client is None:
+        return False
+    try:
+        _client.admin.command("ping")
+        return True
+    except PyMongoError:
+        return False
