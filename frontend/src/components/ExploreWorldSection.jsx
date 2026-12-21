@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { useAppContext } from "../context/useAppContext";
 import { NEARBY_STATES, useNearbyHotels } from "../hooks/useNearbyHotels";
+import MapModeToggle from "./MapModeToggle";
 
+const NormalMap = lazy(() => import("./NormalMap"));
 const EarthGlobe = lazy(() => import("./EarthGlobe"));
 
 const formatStat = (value) => String(value).padStart(2, "0");
@@ -27,6 +29,7 @@ const ExploreWorldSection = () => {
   const [selectedHotel, setSelectedHotel] = useState(null);
   const [flyToTarget, setFlyToTarget] = useState(null);
   const [manualQuery, setManualQuery] = useState("");
+  const [mapMode, setMapMode] = useState("normal");
 
   const {
     status: nearbyStatus,
@@ -443,34 +446,57 @@ const ExploreWorldSection = () => {
           </div>
         </motion.div>
 
-        {/* Right: Lazy-loaded 3D Earth */}
+        {/* Right: Lazy-loaded Normal 2D Map / 3D Earth */}
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.55 }}
-          className="lg:col-span-7"
+          className="space-y-3 lg:col-span-7"
         >
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D6B36A]">
+              {mapMode === "normal" ? "2D Map View" : "3D Earth View"}
+            </span>
+            <MapModeToggle mapMode={mapMode} onChange={setMapMode} />
+          </div>
+
           {shouldLoadGlobe ? (
             <Suspense
               fallback={
                 <div className="flex h-[460px] items-center justify-center rounded-2xl border border-white/10 bg-[#101827]/70 sm:h-[540px] lg:h-[600px]">
-                  <p className="text-sm text-white/70">Loading interactive 3D Earth...</p>
+                  <p className="text-sm text-white/70">
+                    {mapMode === "normal"
+                      ? "Loading interactive 2D Map..."
+                      : "Loading interactive 3D Earth..."}
+                  </p>
                 </div>
               }
             >
-              <EarthGlobe
-                locations={globeLocations}
-                selectedHotelId={selectedHotel?.hotelId}
-                onSelectHotel={setSelectedHotel}
-                flyToTarget={flyToTarget}
-                userLocation={userLocation}
-              />
+              {mapMode === "normal" ? (
+                <NormalMap
+                  locations={globeLocations}
+                  selectedHotelId={selectedHotel?.hotelId}
+                  onSelectHotel={setSelectedHotel}
+                  flyToTarget={flyToTarget}
+                  userLocation={userLocation}
+                />
+              ) : (
+                <EarthGlobe
+                  locations={globeLocations}
+                  selectedHotelId={selectedHotel?.hotelId}
+                  onSelectHotel={setSelectedHotel}
+                  flyToTarget={flyToTarget}
+                  userLocation={userLocation}
+                />
+              )}
             </Suspense>
           ) : (
             <div className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#101827]/70 sm:h-[540px] lg:h-[600px]">
               <Globe className="h-10 w-10 animate-pulse text-[#42D9F5]" />
-              <p className="text-sm text-white/70">Preparing 3D Earth...</p>
+              <p className="text-sm text-white/70">
+                {mapMode === "normal" ? "Preparing 2D Map..." : "Preparing 3D Earth..."}
+              </p>
             </div>
           )}
         </motion.div>

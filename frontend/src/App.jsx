@@ -66,7 +66,7 @@ const App = () => {
   }, []);
 
   return (
-    <div className={isOwnerPath ? 'relative' : 'relative legacy-dark dark min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-x-hidden'}>
+    <div className={isOwnerPath ? 'relative h-dvh overflow-hidden' : 'relative legacy-dark dark min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-x-hidden'}>
       <Toaster />
 
       {/* Scroll progress indicator — public pages only (owner console scrolls its own main) */}
@@ -89,7 +89,7 @@ const App = () => {
       )} {/* Show HotelReg if `showHotelReg` is true */}
       
        {/* Route content */}
-      <main id='main-content' className='flex-1 min-h-[70vh] w-full'>
+      <main id='main-content' className={isOwnerPath ? 'h-full w-full' : 'flex-1 min-h-[70vh] w-full'}>
         <ErrorBoundary>
         <Suspense fallback={<RouteLoader />}>
         <Routes>

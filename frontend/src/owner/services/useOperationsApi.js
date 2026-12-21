@@ -12,11 +12,16 @@ const useOperationsApi = () => {
       params: { hotelId: selectedHotelId || 'all', ...params },
     }
     if (responseType) config.responseType = responseType
-    const { data } = method === 'get' || method === 'delete'
-      ? await axios[method](path, body !== undefined ? { ...config, data: body } : config)
-      : await axios[method](path, body, config)
-    if (data?.success === false) throw new Error(data.message || 'Request failed')
-    return data
+    try {
+      const { data } = method === 'get' || method === 'delete'
+        ? await axios[method](path, body !== undefined ? { ...config, data: body } : config)
+        : await axios[method](path, body, config)
+      if (data?.success === false) throw new Error(data.message || 'Request failed')
+      return data
+    } catch (error) {
+      const message = error?.response?.data?.message || error?.message || 'Request failed'
+      throw new Error(message, { cause: error })
+    }
   }, [axios, getToken, selectedHotelId])
 }
 

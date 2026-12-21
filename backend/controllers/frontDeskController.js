@@ -34,7 +34,7 @@ export const getFrontDesk = async (req, res) => {
         .populate('room', 'roomType roomNumber').sort({ checkOutDate: 1 }).lean(),
       Booking.find({ ...base, status: BOOKING_STATUS.CHECKED_IN, checkInDate: { $lte: end }, checkOutDate: { $gt: start } })
         .populate('room', 'roomType roomNumber').sort({ checkInDate: 1 }).lean(),
-      Room.find({ hotel: { $in: hotelIds } }).select('roomNumber roomType isAvailable housekeepingStatus').lean(),
+      Room.find({ hotel: { $in: hotelIds } }).select('hotel roomNumber roomType isAvailable housekeepingStatus').lean(),
     ])
 
     return res.json({

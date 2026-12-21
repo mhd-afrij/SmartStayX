@@ -2,7 +2,9 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Globe, MapPin, Search, Building2, Compass } from "lucide-react";
 import { useAppContext } from "../context/useAppContext";
+import MapModeToggle from "../components/MapModeToggle";
 
+const NormalMap = lazy(() => import("../components/NormalMap"));
 const EarthGlobe = lazy(() => import("../components/EarthGlobe"));
 
 const LocationOverview = () => {
@@ -15,6 +17,7 @@ const LocationOverview = () => {
   const [selectedDestination, setSelectedDestination] = useState("");
   const [selectedHotel, setSelectedHotel] = useState(null);
   const [flyToTarget, setFlyToTarget] = useState(null);
+  const [mapMode, setMapMode] = useState("normal");
 
   useEffect(() => {
     document.title = "Location Overview — SmartStayX";
@@ -122,7 +125,7 @@ const LocationOverview = () => {
         >
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#D6B36A]">
-              Interactive 3D Earth
+              {mapMode === "normal" ? "Interactive 2D Map" : "Interactive 3D Earth"}
             </p>
             <h1 className="mt-1 font-playfair text-3xl font-normal text-[var(--text)] sm:text-4xl">
               Location Overview
@@ -132,17 +135,21 @@ const LocationOverview = () => {
             </p>
           </div>
 
-          {/* Search */}
-          <div className="relative w-full md:w-80">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search hotel, city, country..."
-              aria-label="Search hotel, city, country or destination"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--text)] placeholder-[var(--text-muted)] outline-none transition focus:border-[#D6B36A]"
-            />
+          {/* Map Mode Toggle & Search */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <MapModeToggle mapMode={mapMode} onChange={setMapMode} />
+
+            <div className="relative w-full md:w-80">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search hotel, city, country..."
+                aria-label="Search hotel, city, country or destination"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--text)] placeholder-[var(--text-muted)] outline-none transition focus:border-[#D6B36A]"
+              />
+            </div>
           </div>
         </motion.div>
 
@@ -188,22 +195,39 @@ const LocationOverview = () => {
           <div className="lg:col-span-8">
             {loading ? (
               <div className="flex h-[460px] items-center justify-center rounded-2xl border border-white/10 bg-[#101827]/80 sm:h-[540px] lg:h-[600px]">
-                <p className="text-sm text-[#94A3B8]">Loading 3D Earth & hotel locations...</p>
+                <p className="text-sm text-[#94A3B8]">
+                  {mapMode === "normal"
+                    ? "Loading 2D map & hotel locations..."
+                    : "Loading 3D Earth & hotel locations..."}
+                </p>
               </div>
             ) : (
               <Suspense
                 fallback={
                   <div className="flex h-[460px] items-center justify-center rounded-2xl border border-white/10 bg-[#101827]/80 sm:h-[540px] lg:h-[600px]">
-                    <p className="text-sm text-[#94A3B8]">Initializing Cesium 3D Earth...</p>
+                    <p className="text-sm text-[#94A3B8]">
+                      {mapMode === "normal"
+                        ? "Initializing 2D Map..."
+                        : "Initializing Cesium 3D Earth..."}
+                    </p>
                   </div>
                 }
               >
-                <EarthGlobe
-                  locations={filteredLocations}
-                  selectedHotelId={selectedHotel?.hotelId}
-                  onSelectHotel={handleSelectHotel}
-                  flyToTarget={flyToTarget}
-                />
+                {mapMode === "normal" ? (
+                  <NormalMap
+                    locations={filteredLocations}
+                    selectedHotelId={selectedHotel?.hotelId}
+                    onSelectHotel={handleSelectHotel}
+                    flyToTarget={flyToTarget}
+                  />
+                ) : (
+                  <EarthGlobe
+                    locations={filteredLocations}
+                    selectedHotelId={selectedHotel?.hotelId}
+                    onSelectHotel={handleSelectHotel}
+                    flyToTarget={flyToTarget}
+                  />
+                )}
               </Suspense>
             )}
           </div>
@@ -287,7 +311,7 @@ const LocationOverview = () => {
                 </div>
               ) : (
                 <p className="mt-3 text-sm text-[var(--text-muted)]">
-                  Click a marker on the 3D globe to inspect hotel details.
+                  Click a marker on the map to inspect hotel details.
                 </p>
               )}
             </div>

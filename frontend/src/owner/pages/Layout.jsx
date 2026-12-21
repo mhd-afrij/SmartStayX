@@ -51,9 +51,9 @@ const Layout = () => {
   if (!user || !isOwner) return null;
 
   return (
-    <div className="owner-shell flex h-dvh overflow-hidden bg-ink text-adaptive">
+    <div className="owner-shell fixed inset-0 flex overflow-hidden bg-ink text-adaptive">
       <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <Navbar onOpenNav={() => setMobileNavOpen(true)} />
         <main id="owner-main" className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">

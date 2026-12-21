@@ -65,10 +65,10 @@ export const sendChatMessage = async (req, res) => {
     let reply = buildRuleReply({ intent, context, locale: language, stays });
     let source = 'rule';
 
-    // Natural-language and non-English questions go through the Python AI service first,
+    // Natural-language questions go through the centralized Python FastAPI AI service first,
     // then the legacy server-side OpenAI proxy. The rule reply is already valid, so an
     // unavailable AI never leaves the guest without an answer.
-    const needsLlm = intent === 'general' || language !== 'en' || (intent === 'hotel_search' && stays.length === 0);
+    const needsLlm = intent !== 'hotel_search' || language !== 'en' || stays.length === 0;
     if (needsLlm) {
       const authHeader = String(req.headers.authorization || '');
       const geminiReply = await askGeminiService({
