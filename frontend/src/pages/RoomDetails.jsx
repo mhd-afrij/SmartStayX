@@ -1,7 +1,7 @@
 // RoomDetails — Detailed room view with gallery, facilities, reviews, and booking flow
 import { useEffect, useState, useRef, useMemo } from "react";
 import { assets, facilityIcons, roomCommonData } from "../assets/assets";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useAppContext } from "../context/useAppContext";
 import toast from "react-hot-toast";
 import StarRating from "../components/StarRating";
@@ -58,14 +58,16 @@ const Skeleton = () => (
 // RoomDetails — Full room view with image gallery, amenities, pricing, availability check, and booking flow
 const RoomDetails = () => {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { axios, getToken, user, navigate, formatPrice, offers } = useAppContext();
   const [room, setRoom] = useState(null);
   const [mainImage, setMainImage] = useState(null);
   const [loading, setLoading] = useState(true);
+  const initialGuests = Number(searchParams.get("guests"));
   const [formValues, setFormValues] = useState({
-    checkInDate: "",
-    checkOutDate: "",
-    guests: 1,
+    checkInDate: searchParams.get("checkIn") || "",
+    checkOutDate: searchParams.get("checkOut") || "",
+    guests: Number.isFinite(initialGuests) && initialGuests >= 1 ? initialGuests : 1,
   });
   const [availabilityChecked, setAvailabilityChecked] = useState(false);
   const [isAvailable, setIsAvailable] = useState(false);

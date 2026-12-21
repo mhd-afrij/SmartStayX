@@ -139,6 +139,16 @@ const AllRooms = () => {
   const searchDestination = searchParams.get("destination");
   const searchCheckIn = searchParams.get("checkIn");
   const searchCheckOut = searchParams.get("checkOut");
+  const searchGuests = searchParams.get("guests");
+
+  const roomLinkQuery = useMemo(() => {
+    const qp = new URLSearchParams();
+    if (searchCheckIn) qp.set("checkIn", searchCheckIn);
+    if (searchCheckOut) qp.set("checkOut", searchCheckOut);
+    if (searchGuests) qp.set("guests", searchGuests);
+    const qs = qp.toString();
+    return qs ? `?${qs}` : "";
+  }, [searchCheckIn, searchCheckOut, searchGuests]);
 
   const allFiltered = useMemo(() => {
     const matchRoomType = (room) => {
@@ -411,7 +421,7 @@ const AllRooms = () => {
                       className="luxury-card overflow-hidden transition flex flex-col group"
                     >
                       <Link
-                        to={`/rooms/${room._id}`}
+                        to={`/rooms/${room._id}${roomLinkQuery}`}
                         className="relative h-44 overflow-hidden block"
                         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                       >
@@ -440,7 +450,7 @@ const AllRooms = () => {
                       <div className="flex flex-1 flex-col p-5">
                         <div className="flex-1">
                           <Link
-                            to={`/rooms/${room._id}`}
+                            to={`/rooms/${room._id}${roomLinkQuery}`}
                             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                             className="font-playfair text-lg text-white hover:text-gold transition-colors"
                           >
@@ -476,7 +486,7 @@ const AllRooms = () => {
                             <span className="text-sm text-white/40 ml-1">/ night</span>
                           </div>
                           <Link
-                            to={`/rooms/${room._id}`}
+                            to={`/rooms/${room._id}${roomLinkQuery}`}
                             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                             className="gold-button px-5 py-2.5 text-xs uppercase tracking-[0.18em]"
                           >
