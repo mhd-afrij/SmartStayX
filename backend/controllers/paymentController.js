@@ -5,6 +5,7 @@ import Booking from '../models/Booking.js';
 import WebhookLog from '../models/WebhookLog.js';
 import { ROLES, normalizeRole } from '../constants/roles.js';
 import { recordAuditLog } from '../services/auditService.js';
+import { canAccessHotel, tenantFilter } from '../utils/tenantAccess.js';
 import { createCheckoutSession as legacyCreateCheckout, stripeWebhook as legacyStripeWebhook } from './bookingController.js';
 
 const getStripe = () => {
@@ -22,19 +23,27 @@ export const createPaymentIntent = async (req, res) => {
     const { bookingId } = req.body;
     const idempotencyKey = req.headers['idempotency-key'] || req.body.idempotencyKey;
 
-    if (idempotencyKey) {
-      const existing = await Payment.findOne({ idempotencyKey }).lean();
-      if (existing) {
-        return res.json({ success: true, payment: existing, idempotent: true });
-      }
+    if (typeof bookingId !== 'string') {
+      return res.status(400).json({ success: false, message: 'bookingId is required' });
     }
-
     const booking = await Booking.findById(bookingId);
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found' });
     }
-    if (String(booking.user) !== String(req.user._id) && normalizeRole(req.user.role) === ROLES.GUEST) {
+    const isOwnBooking = String(booking.user) === String(req.user._id);
+    if (!isOwnBooking && !(await canAccessHotel(req.user, booking.hotel))) {
       return res.status(403).json({ success: false, message: 'Forbidden: not your booking' });
+    }
+    if (booking.isPaid) {
+      return res.status(409).json({ success: false, message: 'Booking is already paid' });
+    }
+
+    if (idempotencyKey) {
+      // Scoped to this booking so a key can never surface another tenant's payment.
+      const existing = await Payment.findOne({ idempotencyKey: String(idempotencyKey), booking: booking._id }).lean();
+      if (existing) {
+        return res.json({ success: true, payment: existing, idempotent: true });
+      }
     }
 
     const stripe = getStripe();
@@ -79,13 +88,8 @@ export const createPaymentIntent = async (req, res) => {
 
 export const listPayments = async (req, res) => {
   try {
-    const role = normalizeRole(req.user.role);
-    const filter = {};
-    if (role === ROLES.GUEST) {
-      filter.user = req.user._id;
-    } else if (role !== ROLES.SUPER_ADMIN && req.user.assignedHotelId) {
-      filter.hotel = req.user.assignedHotelId;
-    }
+    // Tenant-scoped: guests see their own, staff/owners only their hotels, never an unscoped query.
+    const filter = await tenantFilter(req.user);
     const payments = await Payment.find(filter).sort({ createdAt: -1 }).limit(100).lean();
     return res.json({ success: true, payments });
   } catch (error) {
@@ -98,8 +102,8 @@ export const getPaymentById = async (req, res) => {
     const payment = await Payment.findById(req.params.id).lean();
     if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
 
-    const role = normalizeRole(req.user.role);
-    if (role === ROLES.GUEST && String(payment.user) !== String(req.user._id)) {
+    const isOwn = String(payment.user) === String(req.user._id);
+    if (!isOwn && !(await canAccessHotel(req.user, payment.hotel))) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     return res.json({ success: true, payment });
@@ -113,8 +117,8 @@ export const getPaymentsByBooking = async (req, res) => {
     const booking = await Booking.findById(req.params.bookingId).lean();
     if (!booking) return res.status(404).json({ success: false, message: 'Booking not found' });
 
-    const role = normalizeRole(req.user.role);
-    if (role === ROLES.GUEST && String(booking.user) !== String(req.user._id)) {
+    const isOwn = String(booking.user) === String(req.user._id);
+    if (!isOwn && !(await canAccessHotel(req.user, booking.hotel))) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     const payments = await Payment.find({ booking: booking._id }).sort({ createdAt: -1 }).lean();
@@ -133,6 +137,10 @@ export const refundPayment = async (req, res) => {
     const payment = await Payment.findById(req.params.id);
     if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
 
+    if (!(await canAccessHotel(req.user, payment.hotel))) {
+      return res.status(403).json({ success: false, message: 'Forbidden: payment belongs to another hotel' });
+    }
+
     if (payment.status === 'REFUNDED' || payment.refundStatus === 'SUCCEEDED') {
       return res.status(409).json({ success: false, message: 'Payment has already been refunded' });
     }
@@ -150,14 +158,28 @@ export const refundPayment = async (req, res) => {
       return res.status(503).json({ success: false, message: 'Stripe refund cannot be processed without payment intent' });
     }
 
+    // Atomic claim: two concurrent refund calls cannot both pass the check above.
+    const claimed = await Payment.findOneAndUpdate(
+      { _id: payment._id, refundStatus: { $ne: 'PROCESSING' } },
+      { $set: { refundStatus: 'PROCESSING' } },
+      { new: true }
+    );
+    if (!claimed) {
+      return res.status(409).json({ success: false, message: 'A refund is already being processed for this payment' });
+    }
     payment.refundStatus = 'PROCESSING';
-    await payment.save();
 
-    const refund = await stripe.refunds.create({
-      payment_intent: payment.stripePaymentIntentId,
-      amount: Math.round(requestedAmount * 100),
-      reason: 'requested_by_customer',
-    });
+    let refund;
+    try {
+      refund = await stripe.refunds.create({
+        payment_intent: payment.stripePaymentIntentId,
+        amount: Math.round(requestedAmount * 100),
+        reason: 'requested_by_customer',
+      });
+    } catch (stripeError) {
+      await Payment.updateOne({ _id: payment._id }, { $set: { refundStatus: payment.refundStatus === 'PROCESSING' ? 'FAILED' : payment.refundStatus } });
+      throw stripeError;
+    }
 
     payment.refundAmount = Number((payment.refundAmount + requestedAmount).toFixed(2));
     payment.stripeRefundId = refund.id;

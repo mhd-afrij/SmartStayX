@@ -41,8 +41,12 @@ def require_service_key(x_ai_service_key: str | None = Header(default=None)) -> 
     """Constant-time check of the shared secret. Disabled only when no secret is set."""
     import secrets
 
-    expected = get_settings().ai_service_secret
+    settings = get_settings()
+    expected = settings.ai_service_secret
     if not expected:
+        # Fail closed outside local development; an empty secret must never open the service.
+        if settings.app_env.strip().lower() in {"production", "prod", "staging"}:
+            raise HTTPException(status_code=503, detail="AI service is not configured")
         return
     if not x_ai_service_key or not secrets.compare_digest(x_ai_service_key, expected):
         raise HTTPException(status_code=401, detail="Invalid AI service key")
@@ -84,4 +88,9 @@ async def chat(request: ChatRequest) -> ChatResponse:
         conversation_id=request.conversation_id,
         language=request.locale,
     )
+
+
+from app.travel.router import router as travel_router  # noqa: E402
+
+app.include_router(travel_router)
 

@@ -6,12 +6,25 @@ Stripe, and never creates bookings.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import httpx
 
 from app.config.settings import Settings, get_settings
 from app.utils.errors import BackendUnavailable, map_backend_error
+
+
+# Model-supplied ids are interpolated into URL paths, so only plain identifiers are allowed
+# (blocks "../", "?", "#" and "/" path or query injection into other Express routes).
+_SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _safe_id(value: str) -> str:
+    cleaned = (value or "").strip()
+    if not _SAFE_ID.fullmatch(cleaned):
+        raise BackendUnavailable("That identifier is not valid.")
+    return cleaned
 
 
 class BackendClient:
@@ -66,7 +79,7 @@ class BackendClient:
         return await self._request("GET", "hotels/search", params={"query": query, "city": city})
 
     async def get_hotel(self, hotel_id: str) -> dict[str, Any]:
-        return await self._request("GET", f"hotels/{hotel_id}")
+        return await self._request("GET", f"hotels/{_safe_id(hotel_id)}")
 
     async def list_rooms(
         self,
@@ -119,7 +132,7 @@ class BackendClient:
         return await self._request("GET", "bookings/user", token=token)
 
     async def get_booking_status(self, *, booking_id: str, token: str) -> dict[str, Any]:
-        return await self._request("GET", f"bookings/{booking_id}", token=token)
+        return await self._request("GET", f"bookings/{_safe_id(booking_id)}", token=token)
 
     async def create_service_request(
         self,
@@ -132,7 +145,7 @@ class BackendClient:
         return await self._request(
             "POST",
             "services",
-            json={"bookingId": booking_id, "serviceType": service_type, "notes": notes},
+            json={"bookingId": _safe_id(booking_id), "serviceType": service_type, "notes": notes},
             token=token,
         )
 
