@@ -15,7 +15,7 @@ export default function TripPlannerPromo() {
               Share your destination, travel dates, and interests. Our AI Trip Planner builds a day-by-day schedule paired with curated SmartStayX accommodations.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/trip-planner" className="gold-button inline-flex items-center gap-2">
+              <Link to="/plan" className="gold-button inline-flex items-center gap-2">
                 Plan My Trip <ArrowRight className="h-4 w-4" />
               </Link>
               <Link

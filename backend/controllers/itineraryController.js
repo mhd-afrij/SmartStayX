@@ -32,7 +32,7 @@ export const generateItinerary = async (req, res) => {
 
     if (!destination) return res.json({ success: false, message: 'destination is required' });
 
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const baseUrl = publicBaseUrl(req);
     const [attractionsPayload, restaurantsPayload] = await Promise.all([
       fetchPlaces({ type: 'tourist_attraction', radius: 5000, queryValue: `tourist attractions in ${destination}`, baseUrl }),
       fetchPlaces({ type: 'restaurant', radius: 3000, queryValue: `restaurants in ${destination}`, baseUrl }),

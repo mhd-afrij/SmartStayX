@@ -513,3 +513,84 @@ button:disabled,
     scroll-behavior: auto !important;
   }
 }
+
+/* Trip Planner Full-Screen Map with Floating Side Panels */
+.trip-planner-map-layout {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 72px);
+  min-height: 650px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.trip-planner-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.trip-planner-map > iframe,
+.trip-planner-map > div:first-child {
+  width: 100%;
+  height: 100%;
+}
+
+.trip-floating-glass {
+  background: rgba(16, 26, 21, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(214, 179, 106, 0.22);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.65);
+}
+
+.trip-config-panel {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  z-index: 20;
+  overflow-y: auto;
+}
+
+.trip-itinerary-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  z-index: 20;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .trip-config-panel {
+    width: 300px;
+  }
+  .trip-itinerary-panel {
+    width: 330px;
+  }
+}
+
+@media (max-width: 767px) {
+  .trip-planner-map-layout {
+    height: calc(100vh - 72px);
+    min-height: 580px;
+  }
+  .trip-config-panel,
+  .trip-itinerary-panel {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 64px;
+    width: auto;
+    max-width: none;
+    max-height: 68vh;
+    z-index: 30;
+  }
+}

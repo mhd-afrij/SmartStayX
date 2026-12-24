@@ -374,18 +374,22 @@ const ChatBot = () => {
       );
       if (!data?.success || !data?.reply) throw new Error('No concierge reply');
 
+      if (!data?.success || !data?.reply) {
+        throw new Error(data?.message || 'Unable to reach the AI concierge right now.');
+      }
+
       await streamBotReply(now + 1, data.reply, {
         source: data.source || 'ai',
         stays: data.data?.stays || [],
       });
       if (Array.isArray(data.quickActions) && data.quickActions.length) setQuickPrompts(data.quickActions.slice(0, 4));
-    } catch {
+    } catch (err) {
       setOffline(true);
       setMessages((prev) => [
         ...prev,
         {
           id: now + 1,
-          text: 'Unable to reach the AI concierge right now. Please try again.',
+          text: err?.response?.data?.message || err?.dataMessage || 'Unable to reach the AI concierge right now. Please try again.',
           sender: 'bot',
           source: 'error',
           timestamp: new Date(),

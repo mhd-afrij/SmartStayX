@@ -36,6 +36,8 @@ import reviewRouter from './routes/reviewRoutes.js'
 import notificationRouter from './routes/notificationRoutes.js'
 import placesRouter from './routes/placesRoutes.js'
 import itineraryRouter from './routes/itineraryRoutes.js'
+import travelRouter from './routes/travelRoutes.js'
+import plannerRouter from './routes/plannerRoutes.js'
 import transportRouter from './routes/transportRoutes.js'
 import destinationRouter from './routes/destinationRoutes.js'
 import operationsRouter from './routes/operationsRoutes.js'
@@ -98,9 +100,11 @@ app.use(rateLimit({
 
 app.use(express.json())
 
-// Swagger / OpenAPI documentation
-app.get('/api/openapi.json', (req, res) => res.json(openApiSpec))
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec))
+// Swagger / OpenAPI documentation — hidden in production unless explicitly enabled.
+if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_API_DOCS === 'true') {
+  app.get('/api/openapi.json', (req, res) => res.json(openApiSpec))
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec))
+}
 
 // ---------------------------------------------------------------------------
 // NoSQL injection sanitisation (skipped for webhook routes)
@@ -172,6 +176,8 @@ app.use('/api/places', placesRouter)
 app.use('/api/routes', transportRouter)
 app.use('/api/destinations', destinationRouter)
 app.use('/api/itinerary', itineraryRouter)
+app.use('/api/travel', travelRouter)
+app.use('/api/planner', plannerRouter)
 app.use('/api/operations', operationsRouter)
 app.post('/api/maintenance/report', protect, requireHotelOwner, reportMaintenance)
 app.use('/api/hotel-types', hotelTypeRouter)

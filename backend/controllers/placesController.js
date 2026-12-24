@@ -142,7 +142,7 @@ export const getAttractions = async (req, res) => {
       queryValue,
       lat: location.lat,
       lng: location.lng,
-      baseUrl: `${req.protocol}://${req.get('host')}`,
+      baseUrl: publicBaseUrl(req),
     });
 
     res.json({
@@ -172,7 +172,7 @@ export const getRestaurants = async (req, res) => {
       queryValue,
       lat: location.lat,
       lng: location.lng,
-      baseUrl: `${req.protocol}://${req.get('host')}`,
+      baseUrl: publicBaseUrl(req),
     });
 
     res.json({
@@ -246,25 +246,31 @@ export const upsertItineraryItem = async (req, res) => {
     if (!tripId || !title || !type) {
       return res.json({ success: false, message: "tripId, title and type are required" });
     }
+    // Reject operator objects / oversized payloads; only plain strings are stored.
+    const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+    if ([tripId, title, type].some((v) => typeof v !== "string")) {
+      return res.json({ success: false, message: "tripId, title and type must be strings" });
+    }
+    const safePhotoUrl = /^(https:\/\/|\/api\/places\/photo\?|http:\/\/localhost)/i.test(String(photoUrl)) ? str(photoUrl, 600) : "";
 
     const itinerary = await TripItinerary.findOneAndUpdate(
-      { user: req.user._id, tripId: String(tripId) },
+      { user: req.user._id, tripId: str(tripId, 120) },
       {
         $setOnInsert: {
           user: req.user._id,
-          tripId,
-          title: `Trip ${tripId}`,
+          tripId: str(tripId, 120),
+          title: `Trip ${str(tripId, 120)}`,
         },
         $push: {
           items: {
-            type,
-            title,
-            address,
-            day: Number(day) || 1,
-            notes,
-            placeId,
-            rating: Number(rating) || 0,
-            photoUrl,
+            type: str(type, 40),
+            title: str(title, 200),
+            address: str(address, 300),
+            day: Math.min(30, Math.max(1, Number(day) || 1)),
+            notes: str(notes, 1000),
+            placeId: str(placeId, 200),
+            rating: Math.min(5, Math.max(0, Number(rating) || 0)),
+            photoUrl: safePhotoUrl,
             lat: Number.isFinite(Number(lat)) ? Number(lat) : undefined,
             lng: Number.isFinite(Number(lng)) ? Number(lng) : undefined,
           },

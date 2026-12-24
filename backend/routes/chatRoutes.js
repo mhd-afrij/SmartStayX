@@ -15,8 +15,11 @@ const chatLimiter = rateLimit({
 
 const chatRouter = express.Router();
 
-// POST /message — Send a chat message (auth required)
-chatRouter.post("/message", chatLimiter, protect, sendChatMessage);
+const optionalProtect = (req, res, next) =>
+  req.headers.authorization ? protect(req, res, next) : next();
+
+// POST /message — Send a chat message (supports both signed-in guests and anonymous visitors)
+chatRouter.post("/message", chatLimiter, optionalProtect, sendChatMessage);
 // GET /history — Get chat message history (auth required)
 chatRouter.get("/history", protect, getChatHistory);
 
