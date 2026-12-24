@@ -7,11 +7,36 @@ import HotelService from "../models/HotelService.js";
 import Hotel from "../models/Hotel.js";
 import Room from "../models/Room.js";
 
+import { CANONICAL_ROLES, normalizeRole } from "../constants/roles.js";
+
 const slugify = (s) =>
   String(s || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+const pickAllowed = (body, fields) => {
+  const out = {};
+  if (!body || typeof body !== "object") return out;
+  for (const key of fields) {
+    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined) {
+      out[key] = body[key];
+    }
+  }
+  return out;
+};
+
+const assertCanManageHotel = async (req, hotelId) => {
+  const user = req.user;
+  if (!user || !hotelId) return false;
+  if (normalizeRole(user.role) === CANONICAL_ROLES.SUPER_ADMIN) return true;
+  if (user.assignedHotelId && String(user.assignedHotelId) === String(hotelId)) return true;
+  if (Array.isArray(user.assignedHotels) && user.assignedHotels.map(String).includes(String(hotelId))) {
+    return true;
+  }
+  const owned = await Hotel.findOne({ _id: hotelId, owner: user._id }).select("_id").lean();
+  return Boolean(owned);
+};
 
 // ─── HOTEL TYPES ──────────────────────────────────────────────────────────────
 export const listHotelTypes = async (req, res, next) => {
@@ -207,7 +232,19 @@ export const createFacility = async (req, res, next) => {
 
 export const updateFacility = async (req, res, next) => {
   try {
-    const facility = await Facility.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const patch = pickAllowed(req.body, [
+      "name",
+      "category",
+      "icon",
+      "description",
+      "isPaidDefault",
+      "isActive",
+    ]);
+    const facility = await Facility.findByIdAndUpdate(
+      req.params.id,
+      { $set: patch },
+      { new: true, runValidators: true }
+    );
     if (!facility) return res.status(404).json({ success: false, message: "Facility not found" });
     res.json({ success: true, facility });
   } catch (err) {
@@ -248,6 +285,9 @@ export const getHotelFacilities = async (req, res, next) => {
 export const setHotelFacilities = async (req, res, next) => {
   try {
     const { hotelId } = req.params;
+    if (!(await assertCanManageHotel(req, hotelId))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
     const { facilities = [] } = req.body;
     await HotelFacility.deleteMany({ hotel: hotelId });
     const docs = [];
@@ -285,6 +325,11 @@ export const getRoomFacilities = async (req, res, next) => {
 export const setRoomFacilities = async (req, res, next) => {
   try {
     const { roomId } = req.params;
+    const room = await Room.findById(roomId).select("hotel").lean();
+    if (!room) return res.status(404).json({ success: false, message: "Room not found" });
+    if (!(await assertCanManageHotel(req, room.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
     const { facilities = [] } = req.body;
     await RoomFacility.deleteMany({ room: roomId });
     const docs = facilities
@@ -314,6 +359,9 @@ export const getHotelServices = async (req, res, next) => {
 export const createHotelService = async (req, res, next) => {
   try {
     const { hotelId } = req.params;
+    if (!(await assertCanManageHotel(req, hotelId))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
     const { name, description = "", isFree = false, price = 0, operatingHours = "24 Hours", advanceBookingRequired = false } = req.body;
     if (!name) return res.status(400).json({ success: false, message: "name is required" });
     const service = await HotelService.create({
@@ -334,8 +382,26 @@ export const createHotelService = async (req, res, next) => {
 
 export const updateHotelService = async (req, res, next) => {
   try {
-    const service = await HotelService.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    if (!service) return res.status(404).json({ success: false, message: "Service not found" });
+    const existing = await HotelService.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: "Service not found" });
+    if (!(await assertCanManageHotel(req, existing.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    const patch = pickAllowed(req.body, [
+      "name",
+      "description",
+      "isFree",
+      "price",
+      "operatingHours",
+      "advanceBookingRequired",
+      "isActive",
+    ]);
+    if (patch.isFree === true) patch.price = 0;
+    const service = await HotelService.findByIdAndUpdate(
+      req.params.id,
+      { $set: patch },
+      { new: true, runValidators: true }
+    );
     res.json({ success: true, service });
   } catch (err) {
     next(err);
@@ -344,8 +410,12 @@ export const updateHotelService = async (req, res, next) => {
 
 export const deleteHotelService = async (req, res, next) => {
   try {
-    const deleted = await HotelService.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ success: false, message: "Service not found" });
+    const existing = await HotelService.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: "Service not found" });
+    if (!(await assertCanManageHotel(req, existing.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    await HotelService.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: "Service deleted" });
   } catch (err) {
     next(err);

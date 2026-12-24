@@ -411,7 +411,10 @@ export const createCheckoutSession = async (req, res, next) => {
       return res.json({ success: false, message: BOOKING_ERRORS.HOLD_EXPIRED });
     }
 
-    const frontendBaseUrl = (process.env.FRONTEND_URL || req.headers.origin || '').replace(/\/+$/, '');
+    // Only trust the request Origin when it is one of the configured frontends (no open redirect after payment).
+    const allowedFrontends = String(process.env.FRONTEND_URL || '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
+    const requestOrigin = String(req.headers.origin || '').replace(/\/+$/, '');
+    const frontendBaseUrl = allowedFrontends.includes(requestOrigin) ? requestOrigin : (allowedFrontends[0] || '');
     if (!frontendBaseUrl) return res.status(500).json({ success: false, message: BOOKING_ERRORS.FRONTEND_URL_NOT_CONFIGURED });
 
     // Amounts come only from the persisted server-side total; the client sends just bookingId.
