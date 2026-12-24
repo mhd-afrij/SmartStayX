@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { loadGoogleMapsScript } from "../utils/googleMapsLoader";
 
-const DEFAULT_CENTER = [20.0, 60.0];
+const DEFAULT_CENTER = { lat: 20.0, lng: 60.0 };
 const DEFAULT_ZOOM = 2;
 
 const heightToZoom = (height) => {
@@ -29,51 +28,90 @@ const NormalMap = ({
   flyToTarget = null,
   userLocation = null,
 }) => {
+  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
   const containerRef = useRef(null);
   const mapElRef = useRef(null);
   const mapInstanceRef = useRef(null);
-  const layerGroupRef = useRef(null);
+  const markersRef = useRef([]);
+  const polylineRef = useRef(null);
+  const infoWindowRef = useRef(null);
   const onSelectRef = useRef(onSelectHotel);
+
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mapsReady, setMapsReady] = useState(() =>
+    Boolean(typeof window !== "undefined" && window.google?.maps)
+  );
+  const [mapsError, setMapsError] = useState("");
 
   useEffect(() => {
     onSelectRef.current = onSelectHotel;
   }, [onSelectHotel]);
 
   useEffect(() => {
-    if (!mapElRef.current || mapInstanceRef.current) return;
+    if (!apiKey) return;
+    let active = true;
+    const prevAuthFailure = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      if (active) setMapsError("Google Maps authentication failed");
+    };
+    loadGoogleMapsScript(apiKey)
+      .then(() => {
+        if (active) setMapsReady(true);
+      })
+      .catch((err) => {
+        if (active) setMapsError(err?.message || "Google Maps failed to load");
+      });
+    return () => {
+      active = false;
+      window.gm_authFailure = prevAuthFailure;
+    };
+  }, [apiKey]);
 
-    const map = L.map(mapElRef.current, {
+  useEffect(() => {
+    if (!mapsReady || !mapElRef.current || mapInstanceRef.current || !window.google?.maps) {
+      return;
+    }
+
+    const map = new window.google.maps.Map(mapElRef.current, {
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       minZoom: 2,
       maxZoom: 18,
-      zoomControl: false,
-      worldCopyJump: true,
+      disableDefaultUI: true,
+      gestureHandling: "greedy",
     });
 
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19,
-    }).addTo(map);
-
-    const layerGroup = L.layerGroup().addTo(map);
+    infoWindowRef.current = new window.google.maps.InfoWindow();
     mapInstanceRef.current = map;
-    layerGroupRef.current = layerGroup;
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => {
+        window.google?.maps?.event?.trigger(map, "resize");
+      });
+      ro.observe(mapElRef.current);
+      return () => {
+        ro.disconnect();
+        mapInstanceRef.current = null;
+      };
+    }
 
     return () => {
-      map.remove();
       mapInstanceRef.current = null;
-      layerGroupRef.current = null;
     };
-  }, []);
+  }, [mapsReady]);
 
+  // Render all marked hotel locations & user location on Google Maps
   useEffect(() => {
-    const group = layerGroupRef.current;
-    if (!group) return;
+    const map = mapInstanceRef.current;
+    const gmaps = typeof window !== "undefined" ? window.google?.maps : null;
+    if (!map || !gmaps) return;
 
-    group.clearLayers();
+    markersRef.current.forEach((m) => m.setMap(null));
+    markersRef.current = [];
+    if (polylineRef.current) {
+      polylineRef.current.setMap(null);
+      polylineRef.current = null;
+    }
 
     locations.forEach((loc) => {
       if (!Number.isFinite(loc.latitude) || !Number.isFinite(loc.longitude)) {
@@ -84,36 +122,37 @@ const NormalMap = ({
       const distanceLabel = Number.isFinite(loc.distanceKm)
         ? ` • ${loc.distanceKm} km`
         : "";
-
-      const marker = L.circleMarker([loc.latitude, loc.longitude], {
-        radius: isSelected ? 10 : 7,
-        color: isSelected ? "#FAF9F6" : "#070B14",
-        weight: isSelected ? 2.5 : 2,
-        fillColor: isSelected ? "#D6B36A" : "#42D9F5",
-        fillOpacity: 0.95,
-      });
-
       const cityLine = [loc.city, loc.country].filter(Boolean).join(", ");
-      marker.bindTooltip(
-        `<div style="font-family: Inter, sans-serif; line-height: 1.35;">
-          <strong style="color: #D6B36A;">${escapeHtml(loc.name)}</strong><br/>
-          <span style="font-size: 11px; opacity: 0.85;">${escapeHtml(cityLine)}${escapeHtml(distanceLabel)}</span>
-        </div>`,
-        {
-          direction: "top",
-          offset: [0, -8],
-          opacity: 0.96,
-        }
-      );
 
-      marker.on("click", () => {
-        onSelectRef.current?.(loc);
+      const marker = new gmaps.Marker({
+        position: { lat: loc.latitude, lng: loc.longitude },
+        map,
+        title: loc.name,
+        icon: {
+          path: gmaps.SymbolPath.CIRCLE,
+          scale: isSelected ? 11 : 8,
+          fillColor: isSelected ? "#D6B36A" : "#42D9F5",
+          fillOpacity: 0.96,
+          strokeColor: isSelected ? "#FAF9F6" : "#070B14",
+          strokeWeight: isSelected ? 2.5 : 2,
+        },
+        zIndex: isSelected ? 999 : 10,
       });
 
-      marker.addTo(group);
-      if (isSelected) {
-        marker.bringToFront();
-      }
+      marker.addListener("click", () => {
+        onSelectRef.current?.(loc);
+        if (infoWindowRef.current) {
+          infoWindowRef.current.setContent(
+            `<div style="font-family: Inter, sans-serif; color: #172033; line-height: 1.4; padding: 2px 4px;">
+              <strong style="font-size: 13px;">${escapeHtml(loc.name)}</strong><br/>
+              <span style="font-size: 11px; color: #475569;">${escapeHtml(cityLine)}${escapeHtml(distanceLabel)}</span>
+            </div>`
+          );
+          infoWindowRef.current.open(map, marker);
+        }
+      });
+
+      markersRef.current.push(marker);
     });
 
     if (
@@ -127,37 +166,36 @@ const NormalMap = ({
       );
 
       if (selectedLoc) {
-        L.polyline(
-          [
-            [userLocation.latitude, userLocation.longitude],
-            [selectedLoc.latitude, selectedLoc.longitude],
+        polylineRef.current = new gmaps.Polyline({
+          path: [
+            { lat: userLocation.latitude, lng: userLocation.longitude },
+            { lat: selectedLoc.latitude, lng: selectedLoc.longitude },
           ],
-          {
-            color: "#10B981",
-            weight: 2,
-            opacity: 0.75,
-            dashArray: "6 6",
-          }
-        ).addTo(group);
+          geodesic: true,
+          strokeColor: "#10B981",
+          strokeOpacity: 0.8,
+          strokeWeight: 2.5,
+          map,
+        });
       }
 
-      const userMarker = L.circleMarker(
-        [userLocation.latitude, userLocation.longitude],
-        {
-          radius: 9,
-          color: "#FFFFFF",
-          weight: 2.5,
+      const userMarker = new gmaps.Marker({
+        position: { lat: userLocation.latitude, lng: userLocation.longitude },
+        map,
+        title: "Your Location",
+        icon: {
+          path: gmaps.SymbolPath.CIRCLE,
+          scale: 9,
           fillColor: "#10B981",
           fillOpacity: 1,
-        }
-      );
-      userMarker.bindTooltip("Your Location", {
-        direction: "top",
-        offset: [0, -8],
+          strokeColor: "#FFFFFF",
+          strokeWeight: 2.5,
+        },
+        zIndex: 500,
       });
-      userMarker.addTo(group);
+      markersRef.current.push(userMarker);
     }
-  }, [locations, selectedHotelId, userLocation]);
+  }, [mapsReady, locations, selectedHotelId, userLocation]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -170,27 +208,21 @@ const NormalMap = ({
       return;
     }
 
-    map.flyTo(
-      [flyToTarget.latitude, flyToTarget.longitude],
-      heightToZoom(flyToTarget.height),
-      { duration: 1.1 }
-    );
+    map.panTo({ lat: flyToTarget.latitude, lng: flyToTarget.longitude });
+    map.setZoom(heightToZoom(flyToTarget.height));
   }, [flyToTarget]);
 
   const handleZoom = (delta) => {
     const map = mapInstanceRef.current;
     if (!map) return;
-    if (delta > 0) {
-      map.zoomIn();
-    } else {
-      map.zoomOut();
-    }
+    map.setZoom((map.getZoom() || DEFAULT_ZOOM) + (delta > 0 ? 1 : -1));
   };
 
   const handleReset = () => {
     const map = mapInstanceRef.current;
     if (!map) return;
-    map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 1.0 });
+    map.setCenter(DEFAULT_CENTER);
+    map.setZoom(DEFAULT_ZOOM);
   };
 
   const handleFullscreen = async () => {
@@ -209,12 +241,20 @@ const NormalMap = ({
     const onFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
       setTimeout(() => {
-        mapInstanceRef.current?.invalidateSize();
+        if (mapInstanceRef.current) {
+          window.google?.maps?.event?.trigger(mapInstanceRef.current, "resize");
+        }
       }, 150);
     };
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
+
+  const selectedLoc =
+    locations.find((loc) => loc.hotelId === selectedHotelId) || locations[0];
+  const fallbackQuery = selectedLoc
+    ? `${selectedLoc.latitude},${selectedLoc.longitude}`
+    : `${DEFAULT_CENTER.lat},${DEFAULT_CENTER.lng}`;
 
   return (
     <div
@@ -222,10 +262,20 @@ const NormalMap = ({
       data-testid="normal-2d-map"
       className="relative h-[460px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#070B14] shadow-2xl sm:h-[540px] lg:h-[600px]"
     >
-      <div ref={mapElRef} className="h-full w-full z-0" />
+      {mapsReady && !mapsError ? (
+        <div ref={mapElRef} className="h-full w-full z-0" />
+      ) : (
+        <iframe
+          title="Google Maps locations view"
+          src={`https://maps.google.com/maps?q=${encodeURIComponent(fallbackQuery)}&z=5&output=embed`}
+          className="h-full w-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
+      )}
 
       {/* Camera & Fullscreen Controls */}
-      <div className="absolute right-4 top-4 z-[400] flex flex-col gap-2">
+      <div className="absolute right-4 top-4 z-20 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => handleZoom(1)}

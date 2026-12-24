@@ -196,7 +196,7 @@ npm run test:coverage  # With coverage report
 | `GET /api/places/attractions` | Get nearby attractions |
 | `GET /api/places/restaurants` | Get nearby restaurants |
 | `GET /api/places/route` | Get directions |
-| `GET /api/places/itinerary` | Get trip itinerary |
-| `POST /api/places/itinerary/item` | Add itinerary item |
+| `GET /api/itinerary` | Get trip itinerary |
+| `POST /api/itinerary` | Add itinerary item |
 | `GET /api/offers` | List active offers |
 | `GET /api/recommendations/user` | Get recommendations |

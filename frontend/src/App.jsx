@@ -108,6 +108,16 @@ const App = () => {
             </Suspense>
           } />
           <Route path="/about" element={<About />} />
+          <Route path="/plan" element={
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
+              <TripPlanner />
+            </Suspense>
+          } />
+          <Route path="/plan/:tripId" element={
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
+              <TripPlanner />
+            </Suspense>
+          } />
           <Route path="/trip-planner" element={
             <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
               <TripPlanner />

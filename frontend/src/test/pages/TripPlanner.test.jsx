@@ -1,74 +1,106 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import TripPlanner from '../../pages/TripPlanner';
 
-const { axiosMock } = vi.hoisted(() => ({ axiosMock: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
+const mockNavigate = vi.fn();
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPut = vi.fn();
+const mockGetToken = vi.fn(async () => 'test-token');
 
 vi.mock('../../context/useAppContext', () => ({
   useAppContext: () => ({
-    formatPrice: (value) => `$${value}`,
-    navigate: vi.fn(),
-    user: { id: 'guest-1' },
-    getToken: vi.fn().mockResolvedValue('mock-token'),
-    axios: axiosMock,
-    selectedLanguage: 'en',
+    axios: { get: mockGet, post: mockPost, put: mockPut },
+    getToken: mockGetToken,
+    user: { id: 'user-1', fullName: 'Test Guest' },
+    navigate: mockNavigate,
   }),
 }));
 
-vi.mock('../../components/tripPlanner/DestinationsGrid', () => ({ default: () => <div>Destinations</div> }));
-vi.mock('../../components/tripPlanner/HotelPicker', () => ({ default: () => <div>Hotels</div> }));
-vi.mock('../../components/tripPlanner/ItineraryTimeline', () => ({
-  default: ({ items }) => <div data-testid="timeline">{(items || []).map((item) => item.title).join(',')}</div>,
-}));
-
-const savedTrip = {
-  tripId: 'trip-1',
-  destination: 'Paris',
-  items: [
-    { _id: 'i1', day: 1, date: '2026-12-01', time: '09:00', title: 'Louvre', type: 'attraction' },
-  ],
-};
-
-describe('Trip planner backend wiring', () => {
+describe('TripPlanner Redesigned UI', () => {
   beforeEach(() => {
-    axiosMock.get.mockImplementation((url) => {
-      if (String(url).endsWith('/list')) return Promise.resolve({ data: { success: true, itineraries: [savedTrip] } });
-      if (String(url).includes('/places/')) return Promise.resolve({ data: { success: true, attractions: [], restaurants: [] } });
-      return Promise.resolve({ data: { success: true, itinerary: savedTrip } });
-    });
-    axiosMock.post.mockResolvedValue({ data: { success: true, itinerary: savedTrip } });
-  });
-  afterEach(() => {
-    cleanup();
     vi.clearAllMocks();
-    localStorage.clear();
+    mockGet.mockImplementation((url) => {
+      if (url === '/api/destinations') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            destinations: [
+              { _id: 'd1', name: 'Kyoto', country: 'Japan', description: 'Historic temples', featured: true },
+              { _id: 'd2', name: 'Kandy', country: 'Sri Lanka', description: 'Cultural capital', featured: false },
+            ],
+          },
+        });
+      }
+      if (url === '/api/planner/places/search') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            results: [
+              {
+                placeId: 'p1',
+                name: 'Kinkaku-ji',
+                address: 'Kyoto, Japan',
+                category: 'attraction',
+                lat: 35.0394,
+                lng: 135.7292,
+                rating: 4.8,
+              },
+            ],
+          },
+        });
+      }
+      return Promise.resolve({ data: { success: true, destinations: [] } });
+    });
   });
 
-  it('generates through the itinerary API and renders the returned items instead of local mock data', async () => {
-    const user = userEvent.setup();
-    render(<TripPlanner />);
+  const renderPlanner = () =>
+    render(
+      <MemoryRouter initialEntries={['/plan']}>
+        <Routes>
+          <Route path="/plan" element={<TripPlanner />} />
+        </Routes>
+      </MemoryRouter>
+    );
 
-    await user.click(screen.getByRole('button', { name: /2\. Stay/ }));
-    await user.click(screen.getByRole('button', { name: /Generate Complete Plan/ }));
+  it('renders full-screen map, floating panels, and recommended trips', async () => {
+    renderPlanner();
 
-    await waitFor(() => expect(axiosMock.post).toHaveBeenCalledWith(
-      '/api/itinerary/generate',
-      expect.objectContaining({ destination: 'Paris', days: expect.any(Number) }),
-      expect.any(Object)
-    ));
-    expect(await screen.findByTestId('timeline')).toHaveTextContent('Louvre');
+    expect(screen.getByText('Plan Your Trip')).toBeInTheDocument();
+    expect(screen.getByText(/Best Route/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your 3-Day Itinerary/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Kinkaku-ji')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Recommended Trips')).toBeInTheDocument();
+
+    // Collapse & reopen left floating panel
+    fireEvent.click(screen.getByLabelText('Collapse configuration panel'));
+    expect(screen.queryByText('Plan Your Trip')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Open trip configuration panel'));
+    expect(screen.getByText('Plan Your Trip')).toBeInTheDocument();
   });
 
-  it('surfaces unavailable destination data instead of faking success', async () => {
-    axiosMock.post.mockResolvedValue({ data: { success: false, message: 'Destination data is unavailable' } });
-    const user = userEvent.setup();
-    render(<TripPlanner />);
+  it('adds a popular place into Day 1 itinerary and updates stop count', async () => {
+    renderPlanner();
 
-    await user.click(screen.getByRole('button', { name: /2\. Stay/ }));
-    await user.click(screen.getByRole('button', { name: /Generate Complete Plan/ }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Add Kinkaku-ji')).toBeInTheDocument();
+    });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Destination data is unavailable');
-    expect(screen.queryByTestId('timeline')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Add Kinkaku-ji'));
+
+    expect(screen.getByText('1 planned stop')).toBeInTheDocument();
+    expect(screen.getByLabelText('Remove Kinkaku-ji')).toBeInTheDocument();
+  });
+
+  it('navigates to /rooms with destination and guests on Book Stay click', async () => {
+    renderPlanner();
+
+    fireEvent.click(screen.getByRole('button', { name: /Book Stay/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms?destination=Kyoto&guests=2');
   });
 });
