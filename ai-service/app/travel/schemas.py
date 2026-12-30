@@ -93,7 +93,7 @@ class TravelItineraryResponse(BaseModel):
 
 
 class TravelValidateRequest(BaseModel):
-    items: list[dict[str, Any]] = Field(default_factory=list)
+    items: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
 
 
 class ScheduleValidationResponse(BaseModel):
@@ -103,7 +103,7 @@ class ScheduleValidationResponse(BaseModel):
 
 
 class TravelOptimizeRequest(BaseModel):
-    items: list[dict[str, Any]] = Field(default_factory=list)
+    items: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
     hotel_lat: float | None = None
     hotel_lng: float | None = None
     transport_preference: str = Field(default="drive", max_length=32)
@@ -131,7 +131,7 @@ class TravelAssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     trip_id: str = Field(default="", max_length=120)
     destination: str = Field(default="", max_length=120)
-    items: list[dict[str, Any]] = Field(default_factory=list)
+    items: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
     interests: list[str] = Field(default_factory=list)
     budget_total: float = Field(default=0.0, ge=0.0)
     currency: str = Field(default="USD", max_length=8)

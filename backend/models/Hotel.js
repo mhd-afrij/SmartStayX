@@ -30,6 +30,8 @@ const hotelSchema = new mongoose.Schema(
     image: { type: String, default: "" }, // URL to hotel main image
     description: { type: String, default: "" }, // Text description of the hotel
     currency: { type: String, default: "USD" }, // Currency used for pricing
+    amenities: [{ type: String, trim: true }], // Property-level amenities & facilities
+    isActive: { type: Boolean, default: true }, // Owner operational active/inactive toggle
 
     // null = inherit bookingConfig; min/max bound new writes without rejecting legacy values.
     pricingRules: {

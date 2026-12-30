@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 // ConfirmModal — Reusable confirmation dialog for destructive actions (delete, etc.)
 const ConfirmModal = ({
@@ -13,6 +13,7 @@ const ConfirmModal = ({
   onCancel,
 }) => {
   const confirmRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (!open) return;
@@ -24,54 +25,58 @@ const ConfirmModal = ({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, onCancel]);
 
-  const confirmColor =
-    variant === "danger" ? "bg-alert" : "bg-warn";
+  const confirmStyle =
+    variant === "danger"
+      ? "bg-alert text-white hover:opacity-90"
+      : "bg-warn text-[#101713] hover:opacity-90";
 
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {open && (
         <motion.div
-          initial={false}
+          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-4 overscroll-contain"
           onClick={onCancel}
         >
           <motion.div
-            initial={false}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.15 }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md mx-4"
+            className="w-full max-w-md"
           >
-            <div className="rounded-2xl border border-adaptive/[0.06] bg-ink/95 backdrop-blur-xl p-6 shadow-2xl">
+            <div className="rounded-xl border border-line bg-panel p-6 shadow-[var(--shadow-lg)]">
               {title && (
                 <h3
                   id="confirm-modal-title"
-                  className="text-lg font-semibold text-adaptive mb-2"
+                  className="text-base font-semibold text-adaptive"
                 >
                   {title}
                 </h3>
               )}
               {message && (
-                <p className="text-sm text-adaptive/60 mb-6">{message}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{message}</p>
               )}
-              <div className="flex items-center justify-end gap-3">
+              <div className="mt-6 flex items-center justify-end gap-2.5">
                 <button
+                  type="button"
                   onClick={onCancel}
-                  className="px-4 py-2 text-sm font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/50 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all"
+                  className="press-scale rounded-lg border border-line bg-panel px-4 py-2 text-sm font-medium text-adaptive transition-colors hover:bg-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
                 >
                   {cancelLabel}
                 </button>
                 <button
+                  type="button"
                   ref={confirmRef}
                   onClick={onConfirm}
-                  className={`px-4 py-2 text-sm font-medium rounded-xl text-adaptive ${confirmColor} hover:opacity-90 transition-all`}
+                  className={`press-scale rounded-lg px-4 py-2 text-sm font-semibold transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] ${confirmStyle}`}
                 >
                   {confirmLabel}
                 </button>

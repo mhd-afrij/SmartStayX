@@ -1,4 +1,8 @@
 import logo from './logo.png'
+import logoDark from './logo-dark.png'
+import logoLight from './logo-light.png'
+import logoMarkDark from './logo-mark-dark.png'
+import logoMarkLight from './logo-mark-light.png'
 import searchIcon from './searchIcon.svg'
 import userIcon from './userIcon.svg'
 import calenderIcon from './calenderIcon.svg'
@@ -37,6 +41,10 @@ export const placeholderImage = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 
 export const assets = {
     logo,
+    logoDark,
+    logoLight,
+    logoMarkDark,
+    logoMarkLight,
     searchIcon,
     userIcon,
     calenderIcon,

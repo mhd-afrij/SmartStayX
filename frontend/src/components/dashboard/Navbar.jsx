@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Bell,
   LogOut,
@@ -10,7 +10,6 @@ import {
   CheckCheck,
   Loader2,
   Globe,
-  DollarSign,
   Menu,
   ExternalLink,
   UserRound,
@@ -55,7 +54,10 @@ const timeAgo = (dateStr) => {
 };
 
 const SELECT_CLASS =
-  "cursor-pointer appearance-none border-none bg-transparent pr-5 text-[13px] font-medium text-adaptive outline-none";
+  "cursor-pointer appearance-none border-none bg-transparent pr-5 text-[12px] font-medium text-adaptive outline-none [&>option]:bg-[var(--surface-panel)] [&>option]:text-[var(--text)]";
+
+const PILL_WRAP_CLASS =
+  "relative hidden h-8 items-center gap-1.5 rounded-lg border border-line bg-sunken/70 px-2.5 transition-colors hover:border-[var(--border-strong)] hover:bg-sunken";
 
 // DashboardNavbar — owner top bar: property, currency, language, alerts, account.
 const Navbar = ({ onOpenNav }) => {
@@ -85,6 +87,7 @@ const Navbar = ({ onOpenNav }) => {
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [refreshingRole, setRefreshingRole] = useState(false);
   const menusRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
   const pageTitle = getBreadcrumbTitle(location.pathname);
   const commandItems = getCommandItems(userRole || user?.publicMetadata?.role || "owner");
 
@@ -223,12 +226,12 @@ const Navbar = ({ onOpenNav }) => {
           </Breadcrumb>
 
           {dashboardData?.allHotels?.length > 0 && (
-            <div className="ml-1 hidden items-center gap-1.5 border-l border-line pl-3 md:flex">
-              <Hotel className="h-4 w-4 text-muted" aria-hidden="true" />
+            <div className={`${PILL_WRAP_CLASS} ml-1 md:flex`}>
+              <Hotel className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               <select
                 value={selectedHotelId}
                 onChange={(e) => setSelectedHotelId(e.target.value)}
-                className={`${SELECT_CLASS} max-w-[13rem]`}
+                className={`${SELECT_CLASS} max-w-[11rem] truncate`}
                 aria-label="Property"
               >
                 <option value="all">All properties</option>
@@ -238,27 +241,26 @@ const Navbar = ({ onOpenNav }) => {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="h-3 w-3 text-muted" aria-hidden="true" />
+              <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-muted" aria-hidden="true" />
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowCommand(true)}
             aria-label="Quick navigation search"
-            className="hidden h-8 items-center gap-2 rounded-md border border-line bg-panel px-2.5 text-xs text-muted transition-colors hover:bg-sunken hover:text-adaptive md:inline-flex"
+            className="hidden h-8 items-center gap-2 rounded-lg border border-line bg-sunken/70 px-2.5 text-xs text-muted transition-colors hover:border-[var(--border-strong)] hover:bg-sunken hover:text-adaptive md:inline-flex"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Search</span>
-            <kbd className="rounded border border-line bg-sunken px-1 text-[10px] font-mono">⌘K</kbd>
+            <kbd className="rounded border border-line bg-panel px-1 text-[10px] font-mono text-muted">⌘K</kbd>
           </button>
 
-          <ThemeToggle />
+          <ThemeToggle className="h-8 w-8 rounded-lg border border-line bg-sunken/70 hover:border-[var(--border-strong)]" />
 
-          <div className="hidden items-center gap-1.5 border-r border-line pr-3 lg:flex">
-            <DollarSign className="h-4 w-4 text-muted" aria-hidden="true" />
+          <div className={`${PILL_WRAP_CLASS} lg:flex`}>
             <select
               value={selectedCurrency}
               onChange={(e) => setSelectedCurrency(e.target.value)}
@@ -271,11 +273,11 @@ const Navbar = ({ onOpenNav }) => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="h-3 w-3 text-muted" aria-hidden="true" />
+            <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-muted" aria-hidden="true" />
           </div>
 
-          <div className="hidden items-center gap-1.5 border-r border-line pr-3 lg:flex">
-            <Globe className="h-4 w-4 text-muted" aria-hidden="true" />
+          <div className={`${PILL_WRAP_CLASS} lg:flex`}>
+            <Globe className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
             <select
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
@@ -288,10 +290,10 @@ const Navbar = ({ onOpenNav }) => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="h-3 w-3 text-muted" aria-hidden="true" />
+            <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-muted" aria-hidden="true" />
           </div>
 
-          <div className="flex items-center" ref={menusRef}>
+          <div className="flex items-center gap-1.5 border-l border-line pl-2" ref={menusRef}>
             <div className="relative">
               <button
                 type="button"
@@ -301,7 +303,7 @@ const Navbar = ({ onOpenNav }) => {
                 }}
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
                 aria-expanded={showNotifications}
-                className="relative flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-sunken hover:text-adaptive"
+                className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-sunken/70 text-muted transition-colors hover:border-[var(--border-strong)] hover:bg-sunken hover:text-adaptive"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
                 {unreadCount > 0 && (
@@ -311,12 +313,12 @@ const Navbar = ({ onOpenNav }) => {
                 )}
               </button>
 
-              <AnimatePresence>
+              <AnimatePresence initial={false}>
                 {showNotifications && (
                   <motion.div
-                    initial={false}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     transition={{ duration: 0.15 }}
                     className="absolute right-0 top-11 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow-lg)]"
                   >
@@ -326,14 +328,14 @@ const Navbar = ({ onOpenNav }) => {
                         <button
                           type="button"
                           onClick={handleMarkAllAsRead}
-                          className="flex items-center gap-1 text-xs font-medium text-gold hover:text-[var(--accent-hover)]"
+                          className="press-scale flex items-center gap-1 text-xs font-medium text-gold hover:text-[var(--accent-hover)]"
                         >
                           <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           Mark all read
                         </button>
                       )}
                     </div>
-                    <div className="max-h-80 overflow-y-auto">
+                    <div className="max-h-80 overflow-y-auto overscroll-contain">
                       {loadingNotifs && notifications.length === 0 ? (
                         <div className="flex items-center justify-center py-8">
                           <Loader2 className="h-5 w-5 animate-spin text-muted" aria-hidden="true" />
@@ -379,7 +381,7 @@ const Navbar = ({ onOpenNav }) => {
               </AnimatePresence>
             </div>
 
-            <div className="relative ml-1.5">
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -388,23 +390,23 @@ const Navbar = ({ onOpenNav }) => {
                 }}
                 aria-expanded={showProfile}
                 aria-haspopup="menu"
-                className="flex items-center gap-2 rounded-md py-1 pl-1 pr-2 transition-colors hover:bg-sunken"
+                className="flex h-8 items-center gap-2 rounded-lg border border-line bg-sunken/70 pl-1 pr-2 transition-colors hover:border-[var(--border-strong)] hover:bg-sunken"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--action)] text-[11px] font-semibold uppercase text-[var(--action-text)]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--action)] text-[11px] font-semibold uppercase text-[var(--action-text)]">
                   {(user?.username || user?.firstName || user?.fullName || "A").slice(0, 1)}
                 </span>
-                <span className="hidden max-w-[8rem] truncate text-[13px] font-medium text-adaptive sm:block">
+                <span className="hidden max-w-[8rem] truncate text-[12px] font-medium text-adaptive sm:block">
                   {user?.username || user?.fullName || "Admin"}
                 </span>
                 <ChevronDown className="hidden h-3 w-3 text-muted sm:block" aria-hidden="true" />
               </button>
 
-              <AnimatePresence>
+              <AnimatePresence initial={false}>
                 {showProfile && (
                   <motion.div
-                    initial={false}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     transition={{ duration: 0.15 }}
                     role="menu"
                     className="absolute right-0 top-11 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow-lg)]"

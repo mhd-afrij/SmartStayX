@@ -33,8 +33,8 @@ const toDateInput = (value) => {
 
 const EmptyState = ({ title, message }) => (
   <div className="luxury-card p-8 text-center">
-    <p className="font-playfair text-xl text-white">{title}</p>
-    <p className="mt-2 text-sm text-white/60">{message}</p>
+    <p className="font-playfair text-xl text-adaptive">{title}</p>
+    <p className="mt-2 text-sm text-muted">{message}</p>
   </div>
 )
 
@@ -286,7 +286,7 @@ const GuestHub = () => {
         booking={booking}
         pricing={pricing}
         invoiceNumber={`SSX-${booking._id?.toString().slice(-8).toUpperCase() || 'INVOICE'}`}
-        logoPng={assets.logo}
+        logoPng={assets.logoDark}
         roomCover={booking.room?.images?.[0] || placeholderImage}
         bookingStatus={booking.isPaid ? 'Paid' : booking.status}
         formatPrice={formatPrice}

@@ -156,4 +156,15 @@ export const extendLock = async (lockKey, lockValue, ttlMs) => {
   }
 }
 
+export const closeRedis = async () => {
+  if (!client) return
+  const active = client
+  client = null
+  try {
+    await active.quit()
+  } catch {
+    active.disconnect()
+  }
+}
+
 export default getRedis

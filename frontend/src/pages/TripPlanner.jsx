@@ -186,9 +186,9 @@ export default function TripPlanner() {
         {planner.error && (
           <div
             role="alert"
-            className="absolute top-24 left-1/2 -translate-x-1/2 z-35 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-[#1A1214]/95 px-4 py-2.5 text-xs font-medium text-rose-200 shadow-lg backdrop-blur-md"
+            className="absolute top-24 left-1/2 -translate-x-1/2 z-35 flex items-center gap-2 rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-bg)] px-4 py-2.5 text-xs font-medium text-[color:var(--danger)] shadow-lg backdrop-blur-md"
           >
-            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{planner.error}</span>
           </div>
         )}

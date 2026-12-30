@@ -14,11 +14,12 @@ test('discounted price multipliers pass schema validation', () => {
 
 test('booking modification, owner scoping and hold checks stay in place', () => {
   const controller = source('controllers/bookingController.js')
-  assert.ok(controller.includes('room: String(booking.room._id)'), 'checkAvailability needs a string room ID')
+  assert.ok(controller.includes('bookingService.modifyBooking('), 'modifyBooking must delegate to locked bookingService.modifyBooking')
   assert.ok(controller.includes('ownedHotelIds.some('), 'owner dashboard must verify hotel ownership')
   assert.ok(controller.includes('isHoldExpired(booking)'), 'session confirmation must re-check the hold')
 
   const service = source('services/bookingService.js')
+  assert.ok(service.includes('acquireLock(roomId)'), 'bookingService must acquire Redis lock before transaction')
   assert.ok(service.includes('isHoldExpired(booking)'), 'webhook confirmation must re-check the hold')
 })
 

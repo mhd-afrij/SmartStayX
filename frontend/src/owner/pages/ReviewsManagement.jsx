@@ -1,10 +1,10 @@
 // ReviewsManagement — Owner panel for moderating guest reviews and visibility
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { Star, Eye, EyeOff } from "lucide-react";
 import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
 import { ReviewSkeleton } from "../../components/ui/Skeletons";
+import PageHeader from "../../components/dashboard/shared/PageHeader";
 
 // ReviewsManagement — Owner panel for moderating guest reviews and toggling visibility
 const ReviewsManagement = () => {
@@ -70,31 +70,26 @@ const ReviewsManagement = () => {
     : reviews.filter((r) => r.hotel?._id === selectedHotelId || r.hotel === selectedHotelId);
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      className="space-y-6 pb-10"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-adaptive tracking-tight">Guest Reviews</h1>
-          <p className="text-sm text-adaptive/40 mt-1">
-            View and manage all guest reviews across your properties.
-          </p>
-        </div>
-        {hotels.length > 1 && (
-          <select
-            value={selectedHotelId}
-            onChange={(e) => setSelectedHotelId(e.target.value)}
-            className="px-3 py-2 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors"
-          >
-            <option value="all" className="bg-ink">All Properties</option>
-            {hotels.map((h) => (
-              <option key={h._id} value={h._id} className="bg-ink">{h.name}</option>
-            ))}
-          </select>
-        )}
-      </div>
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        title="Guest Reviews"
+        description="View and manage all guest reviews across your properties."
+        actions={
+          hotels.length > 1 && (
+            <select
+              aria-label="Filter reviews by property"
+              value={selectedHotelId}
+              onChange={(e) => setSelectedHotelId(e.target.value)}
+              className="rounded-lg border border-line bg-panel px-3 py-2 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)]"
+            >
+              <option value="all">All Properties</option>
+              {hotels.map((h) => (
+                <option key={h._id} value={h._id}>{h.name}</option>
+              ))}
+            </select>
+          )
+        }
+      />
 
       {loading ? (
         <div className="grid gap-4">
@@ -103,69 +98,70 @@ const ReviewsManagement = () => {
           <ReviewSkeleton />
         </div>
       ) : filteredReviews.length === 0 ? (
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
-          <Star className="w-10 h-10 mx-auto mb-3 text-adaptive/20" />
-          <p className="text-adaptive/50">No reviews yet</p>
-          <p className="text-xs text-adaptive/30 mt-1">Guest reviews will appear here once guests leave feedback.</p>
+        <div className="rounded-xl border border-line bg-panel p-12 text-center">
+          <Star className="mx-auto mb-3 h-9 w-9 text-muted" aria-hidden="true" />
+          <p className="text-sm font-medium text-adaptive">No reviews yet</p>
+          <p className="mt-1 text-xs text-muted">Guest reviews will appear here once guests leave feedback.</p>
         </div>
       ) : (
         <div className="grid gap-4">
           {filteredReviews.map((review) => (
-            <motion.div
+            <article
               key={review._id}
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5"
+              className="rounded-xl border border-line bg-panel p-5 transition-colors hover:border-[var(--border-strong)]"
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-adaptive/[0.06] flex items-center justify-center">
-                      <span className="text-xs font-medium text-adaptive/60">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-2 flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--accent)]/30 bg-[var(--accent-soft)]">
+                      <span className="text-xs font-semibold text-gold">
                         {(review.user?.name || review.user?.username || "G").charAt(0)}
                       </span>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-adaptive">{review.user?.name || review.user?.username || "Guest"}</p>
-                      <p className="text-[10px] text-adaptive/30">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-adaptive">{review.user?.name || review.user?.username || "Guest"}</p>
+                      <p className="truncate text-xs text-muted">
                         {review.hotel?.name || "Unknown Hotel"} — {review.room?.roomType || "Room"}
                       </p>
                     </div>
-                    <div className="flex items-center gap-0.5 ml-auto">
+                    <div className="ml-auto flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          className={`w-3.5 h-3.5 ${i < review.rating ? "text-ivory fill-[var(--palette-ivory)]" : "text-adaptive/20"}`}
+                          className={`h-3.5 w-3.5 ${i < review.rating ? "fill-current text-gold" : "text-line"}`}
+                          aria-hidden="true"
                         />
                       ))}
                     </div>
                   </div>
                   {review.comment && (
-                    <p className="text-sm text-adaptive/60 leading-relaxed">{review.comment}</p>
+                    <p className="text-sm leading-relaxed text-muted">{review.comment}</p>
                   )}
-                  <p className="text-[10px] text-adaptive/30 mt-2 font-space">
+                  <p className="mt-2 text-xs text-subtle tabular-nums">
                     {new Date(review.createdAt).toLocaleDateString("en-US", {
                       month: "short", day: "numeric", year: "numeric",
                     })}
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => toggleVisibility(review._id, review.isVisible)}
-                  className={`shrink-0 p-2 rounded-lg border transition-all ${
+                  aria-label={review.isVisible ? "Hide review" : "Show review"}
+                  className={`press-scale shrink-0 rounded-lg border p-2 transition-colors ${
                     review.isVisible
-                      ? "border-adaptive/[0.06] text-adaptive/30 hover:text-warn hover:border-warn/20"
-                      : "border-alert/20 text-alert/60 hover:text-alert"
+                      ? "border-line bg-sunken text-muted hover:border-[color:var(--warning)]/40 hover:text-[color:var(--warning)]"
+                      : "border-alert/30 bg-[var(--danger-bg)] text-alert"
                   }`}
                   title={review.isVisible ? "Hide review" : "Show review"}
                 >
-                  {review.isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  {review.isVisible ? <Eye className="h-4 w-4" aria-hidden="true" /> : <EyeOff className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
-            </motion.div>
+            </article>
           ))}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

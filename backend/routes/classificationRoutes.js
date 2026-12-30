@@ -14,16 +14,16 @@ import {
   deleteHotelService,
 } from "../controllers/classificationController.js";
 import { authenticateUser, requireActiveAccount, authorizeRoles } from "../middleware/authMiddleware.js";
-import { CANONICAL_ROLES } from "../constants/roles.js";
+import { ROLES } from "../constants/roles.js";
 
 const router = express.Router();
-const MANAGER_ROLES = [CANONICAL_ROLES.SUPER_ADMIN, CANONICAL_ROLES.HOTEL_OWNER, CANONICAL_ROLES.HOTEL_MANAGER];
+const MANAGER_ROLES = [ROLES.SUPER_ADMIN, ROLES.HOTEL_OWNER, ROLES.HOTEL_MANAGER];
 
 // Global facility catalog
 router.get("/facilities", listFacilities);
-router.post("/facilities", authenticateUser, requireActiveAccount, authorizeRoles(CANONICAL_ROLES.SUPER_ADMIN), createFacility);
-router.patch("/facilities/:id", authenticateUser, requireActiveAccount, authorizeRoles(CANONICAL_ROLES.SUPER_ADMIN), updateFacility);
-router.delete("/facilities/:id", authenticateUser, requireActiveAccount, authorizeRoles(CANONICAL_ROLES.SUPER_ADMIN), deleteFacility);
+router.post("/facilities", authenticateUser, requireActiveAccount, authorizeRoles(ROLES.SUPER_ADMIN), createFacility);
+router.patch("/facilities/:id", authenticateUser, requireActiveAccount, authorizeRoles(ROLES.SUPER_ADMIN), updateFacility);
+router.delete("/facilities/:id", authenticateUser, requireActiveAccount, authorizeRoles(ROLES.SUPER_ADMIN), deleteFacility);
 
 // Hotel & room facility assignments
 router.get("/hotels/:hotelId/facilities", getHotelFacilities);

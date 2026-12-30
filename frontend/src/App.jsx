@@ -25,6 +25,7 @@ const ReviewsManagement = lazy(() => import('./owner/pages/ReviewsManagement'));
 const TestimonialsManagement = lazy(() => import('./owner/pages/TestimonialsManagement'));
 const DestinationManagement = lazy(() => import('./owner/pages/DestinationManagement'));
 const FrontDesk = lazy(() => import('./owner/pages/FrontDesk'));
+const ReservationCalendar = lazy(() => import('./owner/pages/ReservationCalendar'));
 const Housekeeping = lazy(() => import('./owner/pages/Housekeeping'));
 const Pricing = lazy(() => import('./owner/pages/Pricing'));
 const Reports = lazy(() => import('./owner/pages/Reports'));
@@ -65,7 +66,7 @@ const App = () => {
   }, []);
 
   return (
-    <div className={isOwnerPath ? 'relative h-dvh overflow-hidden' : 'relative legacy-dark dark min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-x-hidden'}>
+    <div className={isOwnerPath ? 'owner-shell relative min-h-dvh bg-[var(--bg)] text-[var(--text)]' : 'relative min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-x-hidden'}>
       <Toaster />
 
       {/* Scroll progress indicator — public pages only (owner console scrolls its own main) */}
@@ -88,7 +89,7 @@ const App = () => {
       )} {/* Show HotelReg if `showHotelReg` is true */}
       
        {/* Route content */}
-      <main id='main-content' className={isOwnerPath ? 'h-full w-full' : 'flex-1 min-h-[70vh] w-full'}>
+      <main id='main-content' className={isOwnerPath ? 'min-h-dvh w-full' : 'flex-1 min-h-[70vh] w-full'}>
         <ErrorBoundary>
         <Suspense fallback={<RouteLoader />}>
         <Routes>
@@ -138,6 +139,7 @@ const App = () => {
             <Route path='testimonials' element={<TestimonialsManagement />} />
             <Route path='destinations' element={<DestinationManagement />} />
             <Route path='front-desk' element={<FrontDesk />} />
+            <Route path='calendar' element={<ReservationCalendar />} />
             <Route path='housekeeping' element={<Housekeeping />} />
             <Route path='pricing' element={<Pricing />} />
             <Route path='reports' element={<Reports />} />

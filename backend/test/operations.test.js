@@ -83,7 +83,7 @@ test('housekeeping and walk-in validators reject unknown states and bad ids', ()
 
 test('every operations route is owner-only', () => {
   const routes = source('routes/operationsRoutes.js')
-  assert.match(routes, /const owner = \[protect, requireHotelOwner\]/, 'owner guard bundle must be defined')
+  assert.match(routes, /const owner = \[protect, requireActiveAccount, requireHotelOwner\]/, 'owner guard bundle must be defined')
   const declarations = routes.split('\n').filter((line) => line.includes('operationsRouter.'))
   assert.ok(declarations.length >= 12, 'all cockpit endpoints must be registered')
   for (const line of declarations) {
@@ -110,4 +110,34 @@ test('reports and pricing stay inside the owner boundary', () => {
   }
   const pricing = source('controllers/pricingController.js')
   assert.ok(!pricing.includes('Hotel.findById('), 'a requested hotel must be matched with its owner, not fetched blindly')
+})
+
+test('pay-at-hotel check-in and payment settlement preserve checked-in status', () => {
+  assert.equal(operationsValidators.bookingActionBody.safeParse({ bookingId: 'a'.repeat(24) }).success, true)
+  assert.equal(operationsValidators.bookingActionBody.safeParse({ bookingId: 'a'.repeat(24), markPaid: true }).success, true)
+  assert.equal(operationsValidators.bookingActionBody.safeParse({ bookingId: 'a'.repeat(24), markPaid: 'yes' }).success, false)
+
+  const bookingCtrl = source('controllers/bookingController.js')
+  assert.ok(
+    bookingCtrl.includes('if ([BOOKING_STATUS.PENDING, BOOKING_STATUS.CONFIRMED].includes(booking.status))'),
+    'updateOwnerBookingPayment must preserve checked_in and checked_out statuses'
+  )
+
+  const frontDeskSvc = source('services/frontDeskService.js')
+  assert.ok(frontDeskSvc.includes('markPaid = false'), 'checkIn must support optional markPaid')
+  assert.ok(frontDeskSvc.includes("reason: 'pay_at_hotel_checkin'"), 'atomic pay-at-hotel check-in must record financial audit')
+  assert.ok(frontDeskSvc.includes('notifyPaymentReceived(booking)'), 'atomic pay-at-hotel check-in must notify guest')
+})
+
+test('hotel registration and update persist wizard metadata fields', () => {
+  const hotelModel = source('models/Hotel.js')
+  assert.ok(hotelModel.includes('amenities:'), 'Hotel schema must store amenities')
+  assert.ok(hotelModel.includes('isActive:'), 'Hotel schema must store isActive')
+
+  const hotelCtrl = source('controllers/hotelController.js')
+  assert.ok(hotelCtrl.includes('extractHotelMetadata'), 'hotelController must extract wizard metadata')
+  assert.ok(hotelCtrl.includes('meta.operationalSettings'), 'updateOwnerHotel must persist operationalSettings')
+
+  const hotelRoutes = source('routes/hotelRoutes.js')
+  assert.match(hotelRoutes, /hotelRouter\.post\("\/",.*upload\.single\("image"\).*registerHotel/, 'POST /api/hotels must accept optional cover image upload')
 })

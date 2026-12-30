@@ -80,7 +80,10 @@ async def run_agent(request: ChatRequest, *, agent: Any | None = None) -> str:
     messages: list[Any] = []
     history = request.history
     if not history and request.conversation_id:
-        stored = load_conversation_history(request.conversation_id)
+        stored = load_conversation_history(
+            request.conversation_id,
+            user_id=request.user_id,
+        )
         for turn in stored:
             messages.append(
                 HumanMessage(turn["content"]) if turn["role"] == "user" else AIMessage(turn["content"])
@@ -114,6 +117,7 @@ async def run_agent(request: ChatRequest, *, agent: Any | None = None) -> str:
             request.conversation_id,
             user_message=request.message,
             assistant_reply=answer,
+            user_id=request.user_id,
             locale=request.locale,
         )
     return answer

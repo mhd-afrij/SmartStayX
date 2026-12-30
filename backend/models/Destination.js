@@ -9,6 +9,7 @@ const destinationSchema = new mongoose.Schema(
     temperature: { type: String, default: "" }, // Current or average temperature display
     country: { type: String, default: "" }, // Country the destination is in
     featured: { type: Boolean, default: false }, // Whether featured on landing page
+    owner: { type: String, ref: "User", default: null, index: true }, // Owner who created the destination (null = platform global)
   },
   { timestamps: true }
 );

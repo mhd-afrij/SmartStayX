@@ -324,6 +324,10 @@ const BookingModal = ({
       let createdBooking = pendingBooking;
 
       if (!createdBooking?._id) {
+        const formattedPhone = guestDetails.phone?.trim().startsWith('+')
+          ? guestDetails.phone.trim()
+          : `${countryCode} ${guestDetails.phone?.trim() || ''}`.trim();
+
         const { data } = await axios.post(
           '/api/bookings/book',
           {
@@ -331,12 +335,10 @@ const BookingModal = ({
             checkInDate,
             checkOutDate,
             guests,
-            guestDetails: {
-              ...guestDetails,
-              phone: guestDetails.phone?.trim().startsWith('+')
-                ? guestDetails.phone.trim()
-                : `${countryCode} ${guestDetails.phone?.trim() || ''}`.trim(),
-            },
+            guestDisplayName: guestDetails.name?.trim() || undefined,
+            guestEmail: guestDetails.email?.trim() || undefined,
+            guestPhone: formattedPhone || undefined,
+            specialRequests: guestDetails.specialRequests?.trim() || undefined,
             paymentMethod: paymentChoice === 'stripe' ? 'Stripe' : 'Pay At Hotel',
             offerId: selectedOfferId || undefined,
           },

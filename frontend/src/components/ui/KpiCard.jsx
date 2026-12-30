@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 
 export const KpiCard = ({
   title,
@@ -13,47 +12,42 @@ export const KpiCard = ({
 }) => {
   if (loading) {
     return (
-      <div className={`bento-card p-6 animate-pulse ${className}`}>
-        <div className="h-4 w-24 bg-black/10 dark:bg-white/10 rounded mb-4" />
-        <div className="h-8 w-32 bg-black/10 dark:bg-white/10 rounded mb-2" />
-        <div className="h-3 w-20 bg-black/10 dark:bg-white/10 rounded" />
+      <div className={`rounded-xl border border-line bg-panel p-5 animate-pulse ${className}`}>
+        <div className="mb-3 h-3.5 w-24 rounded bg-sunken" />
+        <div className="mb-2 h-7 w-28 rounded bg-sunken" />
+        <div className="h-3 w-20 rounded bg-sunken" />
       </div>
     );
   }
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={`bento-card p-6 flex flex-col justify-between ${className}`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-wider uppercase text-black/60 dark:text-white/60">
+    <div className={`flex flex-col justify-between rounded-xl border border-line bg-panel p-5 transition-colors hover:border-[var(--border-strong)] ${className}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
             {title}
           </p>
-          <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-black dark:text-white mt-1">
+          <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-adaptive tabular-nums">
             {value}
           </h3>
         </div>
         {Icon && (
-          <div className="p-3 rounded-2xl bg-gold/10 text-gold dark:bg-gold/15 dark:text-gold shrink-0">
-            <Icon className="w-5 h-5" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-sunken text-gold">
+            <Icon className="h-4 w-4" aria-hidden="true" />
           </div>
         )}
       </div>
 
       {(subtitle || change !== undefined) && (
-        <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs">
+        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-line pt-3 text-xs">
           {change !== undefined && (
             <span
-              className={`font-semibold inline-flex items-center gap-1 ${
+              className={`inline-flex items-center gap-1 font-medium tabular-nums ${
                 changeType === 'positive'
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-[color:var(--success)]'
                   : changeType === 'negative'
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-black/60 dark:text-white/60'
+                  ? 'text-[color:var(--danger)]'
+                  : 'text-muted'
               }`}
             >
               {changeType === 'positive' && '↑ '}
@@ -62,11 +56,11 @@ export const KpiCard = ({
             </span>
           )}
           {subtitle && (
-            <span className="text-black/50 dark:text-white/50">{subtitle}</span>
+            <span className="truncate text-muted">{subtitle}</span>
           )}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

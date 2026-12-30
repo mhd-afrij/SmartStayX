@@ -256,7 +256,7 @@ export const handleRefund = async (req, res) => {
   }
 };
 
-// Modify an existing unpaid booking's dates, guests, or room
+// Modify an existing unpaid booking's dates, guests, or room (locked + transactional)
 export const modifyBooking = async (req, res) => {
   try {
     const user = req.user._id;
@@ -266,90 +266,27 @@ export const modifyBooking = async (req, res) => {
       return res.json({ success: false, message: BOOKING_ERRORS.BOOKING_ID_REQUIRED });
     }
 
-    const booking = await Booking.findOne({ _id: bookingId, user }).populate("room hotel");
-    if (!booking) {
-      return res.json({ success: false, message: BOOKING_ERRORS.NOT_FOUND });
-    }
-
-    if (booking.status === BOOKING_STATUS.CANCELLED) {
-      return res.json({ success: false, message: BOOKING_ERRORS.CANCELLED_CANNOT_MODIFY });
-    }
-
-    if (booking.isPaid) {
-      return res.json({ success: false, message: BOOKING_ERRORS.PAID_CANNOT_MODIFY });
-    }
-
-    const now = new Date();
-    if (new Date(booking.checkInDate) <= now) {
-      return res.json({ success: false, message: BOOKING_ERRORS.MODIFY_ON_AFTER_CHECKIN });
-    }
-
-    const nextCheckInDate = checkInDate || booking.checkInDate;
-    const nextCheckOutDate = checkOutDate || booking.checkOutDate;
-    const nextGuests = Number(guests ?? booking.guests);
-
-    const isAvailable = await bookingService.checkAvailability({
-      room: String(booking.room._id),
-      checkInDate: nextCheckInDate,
-      checkOutDate: nextCheckOutDate,
-      excludeBookingId: booking._id,
-    });
-
-    if (!isAvailable) {
-      return res.json({ success: false, message: BOOKING_ERRORS.ROOM_NOT_AVAILABLE });
-    }
-
-    const roomData = await Room.findById(booking.room._id).populate("hotel");
-    if (!roomData) {
-      return res.json({ success: false, message: BOOKING_ERRORS.ROOM_NOT_FOUND });
-    }
-
-    if (!Number.isFinite(nextGuests) || nextGuests < 1) {
-      return res.json({ success: false, message: BOOKING_ERRORS.GUESTS_MINIMUM });
-    }
-
-    const pricing = await bookingService.calculateBookingPricing({
-      roomData,
-      checkInDate: nextCheckInDate,
-      checkOutDate: nextCheckOutDate,
-      guests: nextGuests,
+    const { booking, pricing } = await bookingService.modifyBooking({
       userId: user,
+      bookingId,
+      checkInDate,
+      checkOutDate,
+      guests,
     });
 
-    if (!pricing) {
-      return res.json({ success: false, message: BOOKING_ERRORS.PRICING_FAILED });
-    }
-
-    booking.checkInDate = nextCheckInDate;
-    booking.checkOutDate = nextCheckOutDate;
-    booking.guests = pricing.guests;
-    booking.nights = pricing.nights;
-    booking.basePricePerNight = pricing.basePricePerNight;
-    booking.dynamicPricePerNight = pricing.dynamicPricePerNight;
-    booking.priceMultiplier = pricing.priceMultiplier;
-    booking.totalPrice = pricing.totalPrice;
-    booking.pricingBreakdown = buildPricingBreakdown({
-      pricing,
-      currency: booking.hotel?.currency || bookingConfig.defaultCurrency,
-      capturedAt: new Date(),
-    });
-    booking.status = BOOKING_STATUS.PENDING;
-    if (!booking.isPaid) {
-      const holdMinutes = booking.hotel?.pricingRules?.holdMinutes || bookingConfig.holdMinutes;
-      booking.holdExpiresAt = new Date(Date.now() + holdMinutes * 60 * 1000);
-      booking.idempotencyKey = new mongoose.Types.ObjectId().toString();
-    }
-
-    await booking.save();
     notifyReservationChange(booking);
 
     return res.json({
       success: true,
       message: BOOKING_SUCCESS.MODIFIED,
       booking,
+      pricing,
     });
   } catch (error) {
-    return res.json({ success: false, message: BOOKING_ERRORS.FAILED_MODIFY });
+    if (error?.status === 409) {
+      return res.status(409).json({ success: false, message: error.message });
+    }
+    return res.json({ success: false, message: error.message || BOOKING_ERRORS.FAILED_MODIFY });
   }
 };
 
@@ -674,7 +611,7 @@ export const updateOwnerBookingPayment = async (req, res) => {
 
     const wasPaid = Boolean(booking.isPaid);
     booking.isPaid = isPaid;
-    if (![BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED].includes(booking.status)) {
+    if ([BOOKING_STATUS.PENDING, BOOKING_STATUS.CONFIRMED].includes(booking.status)) {
       booking.status = isPaid ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.PENDING;
     }
 

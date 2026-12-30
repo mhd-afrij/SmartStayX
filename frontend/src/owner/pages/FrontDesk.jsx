@@ -13,6 +13,13 @@ import { toDateInput, tomorrowInput, formatMoney } from "../utils/operations";
 
 const E = API_ENDPOINTS.operations;
 const STATUSES = ["pending", "confirmed", "checked_in", "checked_out", "cancelled", "expired"];
+const isPayAtHotelUnpaid = (booking) =>
+  Boolean(
+    booking &&
+    !booking.isPaid &&
+    booking.paymentMethod !== "Stripe" &&
+    !["cancelled", "expired"].includes(booking.status)
+  );
 
 // FrontDesk — today's movements, in-house guests, search and walk-in check-in.
 const FrontDesk = () => {
@@ -70,6 +77,7 @@ const FrontDesk = () => {
 
   const activeRooms = (board.rooms || []).filter(
     (room) =>
+      room &&
       room.isAvailable &&
       room.housekeepingStatus !== "maintenance" &&
       (!hotelId || !room.hotel || String(room.hotel) === String(hotelId))
@@ -175,7 +183,7 @@ const FrontDesk = () => {
     }
   }, [request, load, verifiedBooking, lookupReservation]);
 
-  const markPaid = async (bookingId) => {
+  const markPaid = useCallback(async (bookingId) => {
     setBusy(`pay-${bookingId}`);
     try {
       const { data } = await axios.post(
@@ -197,7 +205,7 @@ const FrontDesk = () => {
     } finally {
       setBusy("");
     }
-  };
+  }, [axios, getToken, load, verifiedBooking, lookupReservation]);
 
   const submitWalkIn = async (event) => {
     event.preventDefault();
@@ -243,7 +251,7 @@ const FrontDesk = () => {
                 {b.room?.roomNumber || "Unassigned"} · {b.room?.roomType || "Room"}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {new Date(b.checkInDate).toLocaleDateString()} → {new Date(b.checkOutDate).toLocaleDateString()}
+                {b.checkInDate ? new Date(b.checkInDate).toLocaleDateString() : "—"} → {b.checkOutDate ? new Date(b.checkOutDate).toLocaleDateString() : "—"}
               </p>
             </div>
           );
@@ -288,7 +296,7 @@ const FrontDesk = () => {
               {primaryAction(b)}
               <Select
                 aria-label="Booking status"
-                value={b.status}
+                value={b.status || "pending"}
                 options={STATUSES.map((status) => ({ value: status, label: status.replace("_", " ") }))}
                 onChange={(event) => runAction(`status-${b._id}`, "patch", E.bookingStatus(b._id), { status: event.target.value }, "Status updated")}
                 className="min-w-[8.5rem] py-1 text-xs"
@@ -304,17 +312,42 @@ const FrontDesk = () => {
   const arrivalCols = useMemo(
     () =>
       buildMovementColumns((b) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={LogIn}
-          loading={busy === `checkin-${b._id}`}
-          onClick={() => runAction(`checkin-${b._id}`, "post", E.checkIn, { bookingId: b._id }, "Guest checked in")}
-        >
-          Check in
-        </Button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {b.status === "checked_in" ? (
+            <StatusBadge status="checked_in" />
+          ) : b.status === "pending" && isPayAtHotelUnpaid(b) ? (
+            <Button
+              size="sm"
+              icon={LogIn}
+              loading={busy === `checkin-${b._id}`}
+              onClick={() => runAction(`checkin-${b._id}`, "post", E.checkIn, { bookingId: b._id, markPaid: true }, "Payment collected and guest checked in")}
+            >
+              Pay &amp; Check in
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={LogIn}
+              loading={busy === `checkin-${b._id}`}
+              onClick={() => runAction(`checkin-${b._id}`, "post", E.checkIn, { bookingId: b._id }, "Guest checked in")}
+            >
+              Check in
+            </Button>
+          )}
+          {isPayAtHotelUnpaid(b) && b.status !== "pending" && (
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={busy === `pay-${b._id}`}
+              onClick={() => markPaid(b._id)}
+            >
+              Mark Paid
+            </Button>
+          )}
+        </div>
       )),
-    [buildMovementColumns, busy, runAction]
+    [buildMovementColumns, busy, runAction, markPaid]
   );
 
   const departureCols = useMemo(
@@ -336,19 +369,31 @@ const FrontDesk = () => {
   const inHouseCols = useMemo(
     () =>
       buildMovementColumns((b) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={BedDouble}
-          onClick={() => {
-            setAssigning(b);
-            setAssignRoomId(String(b.room?._id || ""));
-          }}
-        >
-          Assign room
-        </Button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={BedDouble}
+            onClick={() => {
+              setAssigning(b);
+              setAssignRoomId(String(b.room?._id || ""));
+            }}
+          >
+            Assign room
+          </Button>
+          {isPayAtHotelUnpaid(b) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={busy === `pay-${b._id}`}
+              onClick={() => markPaid(b._id)}
+            >
+              Mark Paid
+            </Button>
+          )}
+        </div>
       )),
-    [buildMovementColumns]
+    [buildMovementColumns, busy, markPaid]
   );
 
   return (
@@ -430,15 +475,39 @@ const FrontDesk = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {!["checked_in", "checked_out", "cancelled"].includes(verifiedBooking.status) && (
-                <Button
-                  size="sm"
-                  icon={LogIn}
-                  loading={busy === `checkin-${verifiedBooking._id}`}
-                  onClick={() => runAction(`checkin-${verifiedBooking._id}`, "post", E.checkIn, { bookingId: verifiedBooking._id }, "Guest checked in")}
-                >
-                  Check in
-                </Button>
+              {!["checked_in", "checked_out", "cancelled", "expired"].includes(verifiedBooking.status) && (
+                isPayAtHotelUnpaid(verifiedBooking) ? (
+                  <>
+                    <Button
+                      size="sm"
+                      icon={LogIn}
+                      loading={busy === `checkin-${verifiedBooking._id}`}
+                      onClick={() => runAction(`checkin-${verifiedBooking._id}`, "post", E.checkIn, { bookingId: verifiedBooking._id, markPaid: true }, "Payment collected and guest checked in")}
+                    >
+                      Pay &amp; Check in
+                    </Button>
+                    {verifiedBooking.status === "confirmed" && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon={LogIn}
+                        loading={busy === `checkin-${verifiedBooking._id}`}
+                        onClick={() => runAction(`checkin-${verifiedBooking._id}`, "post", E.checkIn, { bookingId: verifiedBooking._id }, "Guest checked in")}
+                      >
+                        Check in (Pay Later)
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    icon={LogIn}
+                    loading={busy === `checkin-${verifiedBooking._id}`}
+                    onClick={() => runAction(`checkin-${verifiedBooking._id}`, "post", E.checkIn, { bookingId: verifiedBooking._id }, "Guest checked in")}
+                  >
+                    Check in
+                  </Button>
+                )
               )}
               {verifiedBooking.status === "checked_in" && (
                 <Button
@@ -459,7 +528,7 @@ const FrontDesk = () => {
               >
                 Assign room
               </Button>
-              {!verifiedBooking.isPaid && verifiedBooking.status !== "cancelled" && (
+              {isPayAtHotelUnpaid(verifiedBooking) && (
                 <Button
                   size="sm"
                   variant="secondary"

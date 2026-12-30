@@ -196,8 +196,13 @@ def optimize_itinerary(req: TravelOptimizeRequest) -> TravelOptimizeResponse:
         slot_idx = 0
         while remaining:
             if cur_lat is not None and cur_lng is not None:
-                remaining.sort(key=lambda x: haversine_km(cur_lat, cur_lng, x.lat, x.lng))
-            picked = remaining.pop(0)
+                best_idx = min(
+                    range(len(remaining)),
+                    key=lambda idx: haversine_km(cur_lat, cur_lng, remaining[idx].lat, remaining[idx].lng),
+                )
+            else:
+                best_idx = 0
+            picked = remaining.pop(best_idx)
             slot_name, slot_time, slot_dur = _SLOTS[min(slot_idx, len(_SLOTS) - 1)]
             ordered.append(picked.model_copy(update={"slot": slot_name, "time": slot_time, "durationMinutes": slot_dur}))
             if picked.lat is not None and picked.lng is not None:

@@ -14,9 +14,9 @@ const Checkbox = ({ label, selected = false, onChange = () => {} }) => (
       type="checkbox"
       checked={selected}
       onChange={(e) => onChange(e.target.checked, label)}
-      className="h-4 w-4 rounded border-white/20 bg-white/5 text-gold focus:ring-gold/30 focus:ring-2 accent-[var(--color-primary)]"
+      className="h-4 w-4 rounded border-[var(--border-strong)] bg-[var(--surface)] text-[var(--action)] focus:ring-[var(--accent)]/30 focus:ring-2 accent-[var(--action)]"
     />
-    <span className={`text-sm font-medium select-none transition-colors ${selected ? 'text-adaptive' : 'text-adaptive/60 group-hover:text-adaptive/80'}`}>{label}</span>
+    <span className={`text-sm font-medium select-none transition-colors ${selected ? 'text-[var(--text)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text)]'}`}>{label}</span>
   </label>
 );
 
@@ -261,7 +261,7 @@ const AllRooms = () => {
   const filteredCount = allFiltered.length;
 
   return (
-    <div className="pt-20 min-h-screen bg-ink">
+    <div className="pt-20 min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <div className="max-w-[1300px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
@@ -310,9 +310,9 @@ const AllRooms = () => {
               }}
               className="luxury-select text-sm min-w-[8rem]"
             >
-              <option value="" className="bg-ink">All destinations</option>
+              <option value="" className="bg-[var(--surface)] text-[var(--text)]">All destinations</option>
               {availableCities.map((city) => (
-                <option key={city} value={city} className="bg-ink">{city}</option>
+                <option key={city} value={city} className="bg-[var(--surface)] text-[var(--text)]">{city}</option>
               ))}
             </select>
 
@@ -321,17 +321,17 @@ const AllRooms = () => {
               onChange={(e) => handleSortChange(e.target.value)}
               className="luxury-select text-sm min-w-[10rem]"
             >
-              <option value="" className="bg-ink">Sort: Recommended</option>
+              <option value="" className="bg-[var(--surface)] text-[var(--text)]">Sort: Recommended</option>
               {sortOptions.map((option) => (
-                <option key={option} value={option} className="bg-ink">{option}</option>
+                <option key={option} value={option} className="bg-[var(--surface)] text-[var(--text)]">{option}</option>
               ))}
             </select>
-            <button onClick={clearFilters} className="ghost-button px-4 py-2.5 text-sm">Reset</button>
+            <button onClick={clearFilters} className="press-scale ghost-button px-4 py-2.5 text-sm">Reset</button>
 
             {/* Mobile filter toggle */}
             <button
               onClick={() => setOpenFilter(!openFilter)}
-              className="lg:hidden ghost-button px-4 py-2.5 text-sm"
+              className="press-scale lg:hidden ghost-button px-4 py-2.5 text-sm"
             >
               Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ''}
             </button>
@@ -347,7 +347,7 @@ const AllRooms = () => {
                 initial={false}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="lg:hidden col-span-full overflow-hidden"
+                className="lg:hidden col-span-full overflow-hidden overscroll-contain"
               >
                 <div className="luxury-card p-5 space-y-5 mb-4">
                   <FilterContent
@@ -411,18 +411,14 @@ const AllRooms = () => {
             {!pageLoading && filteredRooms.length > 0 && (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {filteredRooms.map((room, index) => (
-                    <motion.article
+                  {filteredRooms.map((room) => (
+                    <article
                       key={room._id}
-                      initial={false}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.4, delay: index * 0.04 }}
-                      className="luxury-card overflow-hidden transition flex flex-col group"
+                      className="luxury-card overflow-hidden transition-shadow duration-200 flex flex-col group hover:shadow-[var(--shadow-md)]"
                     >
                       <Link
                         to={`/rooms/${room._id}${roomLinkQuery}`}
-                        className="relative h-44 overflow-hidden block"
+                        className="relative h-44 overflow-hidden block bg-[var(--surface-sunken)]"
                         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
                       >
                         {room.images?.[0] ? (
@@ -433,18 +429,18 @@ const AllRooms = () => {
                             height={176}
                             loading="lazy"
                             decoding="async"
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="img-hairline w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-[0.2em] text-white/30">
+                          <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-[0.2em] text-[var(--text-subtle)]">
                             No image
                           </div>
                         )}
-                        <div className="absolute top-3 left-3 rounded-full border border-white/10 bg-black/50 backdrop-blur-xl px-3 py-1 text-xs font-semibold text-white">
+                        <div className="tabular-nums absolute top-3 left-3 rounded-full border border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md px-3 py-1 text-xs font-semibold text-[var(--text)] shadow-[var(--shadow-sm)]">
                           {formatPrice(room.pricePerNight)} / night
                         </div>
                         {(room.rating || room.stars) >= 4.5 && (
-                          <div className="absolute top-3 right-3 bg-gold/90 text-espresso px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.15em]">
+                          <div className="absolute top-3 right-3 bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--border)] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.15em]">
                             Featured
                           </div>
                         )}
@@ -455,16 +451,16 @@ const AllRooms = () => {
                           <Link
                             to={`/rooms/${room._id}${roomLinkQuery}`}
                             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                            className="font-playfair text-lg text-white hover:text-gold transition-colors"
+                            className="font-playfair text-lg text-[var(--text)] hover:text-[var(--accent)] transition-colors"
                           >
                             {room.hotel?.name || "Luxury Hotel"}
                           </Link>
                           <div className="flex items-center gap-2 mt-1">
                             <StarRating rating={room.rating || room.stars || 4} />
-                            <span className="text-xs text-white/40">{(room.rating || room.stars || 4).toFixed(1)}</span>
+                            <span className="tabular-nums text-xs text-[var(--text-muted)]">{(room.rating || room.stars || 4).toFixed(1)}</span>
                           </div>
-                          <p className="text-sm text-white/60 mt-0.5">{room.roomType || room.type || "Signature room"}</p>
-                          <p className="text-xs text-white/40 mt-1">
+                          <p className="text-sm text-[var(--text-muted)] mt-0.5">{room.roomType || room.type || "Signature room"}</p>
+                          <p className="text-xs text-[var(--text-subtle)] mt-1">
                             {room.hotel?.city || room.hotel?.address || "Prime location"}
                             {room.capacity ? ` · Up to ${room.capacity} guests` : ''}
                           </p>
@@ -472,32 +468,32 @@ const AllRooms = () => {
 
                         <div className="flex flex-wrap gap-1.5 mt-4">
                           {room.amenities?.slice(0, 2).map((amenity) => (
-                            <span key={amenity} className="px-2.5 py-1 rounded-full border border-white/10 bg-white/5 text-white/55 text-[0.7rem]">
+                            <span key={amenity} className="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] text-[0.7rem]">
                               {amenity}
                             </span>
                           ))}
                           {room.amenities?.length > 2 && (
-                            <span className="px-2.5 py-1 rounded-full border border-white/10 bg-white/5 text-white/55 text-[0.7rem]">
+                            <span className="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] text-[0.7rem]">
                               +{room.amenities.length - 2}
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between mt-5 pt-4 border-t border-white/8">
+                        <div className="flex items-center justify-between mt-5 pt-4 border-t border-[var(--border)]">
                           <div>
-                            <span className="text-lg font-semibold text-white">{formatPrice(room.pricePerNight)}</span>
-                            <span className="text-sm text-white/40 ml-1">/ night</span>
+                            <span className="tabular-nums text-lg font-semibold text-[var(--text)]">{formatPrice(room.pricePerNight)}</span>
+                            <span className="text-sm text-[var(--text-muted)] ml-1">/ night</span>
                           </div>
                           <Link
                             to={`/rooms/${room._id}${roomLinkQuery}`}
                             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                            className="gold-button px-5 py-2.5 text-xs uppercase tracking-[0.18em]"
+                            className="press-scale inline-flex items-center justify-center rounded-lg bg-[var(--action)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--action-text)] hover:bg-[var(--action-hover)]"
                           >
                             View
                           </Link>
                         </div>
                       </div>
-                    </motion.article>
+                    </article>
                   ))}
                 </div>
 
@@ -506,7 +502,7 @@ const AllRooms = () => {
                   <div className="flex justify-center pt-6">
                     <button
                       onClick={() => setVisibleCount((prev) => prev + ITEMS_PER_PAGE)}
-                      className="ghost-button px-8 py-3 text-sm uppercase tracking-[0.18em]"
+                      className="press-scale ghost-button px-8 py-3 text-sm uppercase tracking-[0.18em]"
                     >
                       Show {Math.min(ITEMS_PER_PAGE, allFiltered.length - visibleCount)} more rooms
                     </button>
@@ -525,7 +521,7 @@ const AllRooms = () => {
 const FilterContent = ({ roomTypes, selectedFilters, handleFilterChange, priceRanges, ratingOptions }) => (
   <>
     <div>
-      <label className="block text-xs font-space uppercase tracking-[0.2em] text-white/50 mb-3">Room Type</label>
+      <label className="block text-xs font-space uppercase tracking-[0.2em] text-[var(--text-muted)] mb-3">Room Type</label>
       <div className="space-y-2">
         {roomTypes.map((room, index) => (
           <Checkbox
@@ -541,7 +537,7 @@ const FilterContent = ({ roomTypes, selectedFilters, handleFilterChange, priceRa
     <div className="luxury-divider" />
 
     <div>
-      <label className="block text-xs font-space uppercase tracking-[0.2em] text-white/50 mb-3">Price per night</label>
+      <label className="block text-xs font-space uppercase tracking-[0.2em] text-[var(--text-muted)] mb-3">Price per night</label>
       <div className="space-y-2">
         {priceRanges.map((range, index) => (
           <Checkbox
@@ -557,7 +553,7 @@ const FilterContent = ({ roomTypes, selectedFilters, handleFilterChange, priceRa
     <div className="luxury-divider" />
 
     <div>
-      <label className="block text-xs font-space uppercase tracking-[0.2em] text-white/50 mb-3">Rating</label>
+      <label className="block text-xs font-space uppercase tracking-[0.2em] text-[var(--text-muted)] mb-3">Rating</label>
       <div className="space-y-2">
         {ratingOptions.map((option) => (
           <Checkbox

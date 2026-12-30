@@ -99,11 +99,25 @@ export const createHotelType = async (req, res, next) => {
   }
 };
 
+const HOTEL_TYPE_FIELDS = ["name", "code", "description", "image", "displayOrder", "isActive"];
+const ROOM_CATEGORY_FIELDS = ["name", "description", "basePricePerNight", "maxGuests", "bedType", "sizeSqFt", "images", "displayOrder", "isActive"];
+
+const pickAllowedFields = (source = {}, allowed = []) => {
+  const out = {};
+  for (const key of allowed) {
+    if (source[key] !== undefined) out[key] = source[key];
+  }
+  return out;
+};
+
 export const updateHotelType = async (req, res, next) => {
   try {
-    const updates = { ...req.body };
-    if (updates.name) updates.slug = slugify(updates.name);
-    const hotelType = await HotelType.findByIdAndUpdate(req.params.id, updates, { new: true });
+    const updates = pickAllowedFields(req.body, HOTEL_TYPE_FIELDS);
+    if (updates.name) {
+      updates.name = String(updates.name).trim();
+      updates.slug = slugify(updates.name);
+    }
+    const hotelType = await HotelType.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true, runValidators: true });
     if (!hotelType) return res.status(404).json({ success: false, message: "Hotel type not found" });
     await invalidateCache("cache:hotel-types:*");
     res.json({ success: true, hotelType });
@@ -156,16 +170,20 @@ export const getRoomCategory = async (req, res, next) => {
 
 export const createRoomCategory = async (req, res, next) => {
   try {
-    const { hotel, name, basePricePerNight, ...rest } = req.body;
+    const { hotel, name, basePricePerNight } = req.body;
     if (!hotel || !name || basePricePerNight == null) {
       return res.status(400).json({ success: false, message: "hotel, name, and basePricePerNight are required" });
     }
+    if (!(await assertCanManageHotel(req, hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    const safeFields = pickAllowedFields(req.body, ROOM_CATEGORY_FIELDS);
     const category = await RoomCategory.create({
+      ...safeFields,
       hotel,
       name: String(name).trim(),
       slug: slugify(name),
       basePricePerNight: Number(basePricePerNight),
-      ...rest,
     });
     res.status(201).json({ success: true, roomCategory: category });
   } catch (err) {
@@ -175,10 +193,20 @@ export const createRoomCategory = async (req, res, next) => {
 
 export const updateRoomCategory = async (req, res, next) => {
   try {
-    const updates = { ...req.body };
-    if (updates.name) updates.slug = slugify(updates.name);
-    const category = await RoomCategory.findByIdAndUpdate(req.params.id, updates, { new: true });
-    if (!category) return res.status(404).json({ success: false, message: "Room category not found" });
+    const existing = await RoomCategory.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: "Room category not found" });
+    if (!(await assertCanManageHotel(req, existing.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    const updates = pickAllowedFields(req.body, ROOM_CATEGORY_FIELDS);
+    if (updates.name) {
+      updates.name = String(updates.name).trim();
+      updates.slug = slugify(updates.name);
+    }
+    if (updates.basePricePerNight !== undefined) {
+      updates.basePricePerNight = Number(updates.basePricePerNight);
+    }
+    const category = await RoomCategory.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true, runValidators: true });
     res.json({ success: true, roomCategory: category });
   } catch (err) {
     next(err);
@@ -187,6 +215,11 @@ export const updateRoomCategory = async (req, res, next) => {
 
 export const deleteRoomCategory = async (req, res, next) => {
   try {
+    const existing = await RoomCategory.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: "Room category not found" });
+    if (!(await assertCanManageHotel(req, existing.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
     const inUse = await Room.countDocuments({ roomCategory: req.params.id });
     if (inUse > 0) {
       return res.status(409).json({

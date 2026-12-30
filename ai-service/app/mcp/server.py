@@ -65,14 +65,22 @@ def _extract_bearer_token(mcp: MCPServer) -> str | None:
     return None
 
 
+def _has_http_request_context(mcp: MCPServer) -> bool:
+    try:
+        ctx = mcp.get_context()
+        req = getattr(getattr(ctx, "request_context", None), "request", None)
+        return req is not None and getattr(req, "headers", None) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _resolve_mcp_auth_token(mcp: MCPServer) -> str | None:
     """Resolve request-scoped guest JWT without sharing mutable global state."""
     existing = auth_token.get()
     if existing:
         return existing
-    bearer = _extract_bearer_token(mcp)
-    if bearer:
-        return bearer
+    if _has_http_request_context(mcp):
+        return _extract_bearer_token(mcp)
     env_token = os.environ.get("SMARTSTAYX_GUEST_TOKEN", "").strip()
     return env_token or None
 

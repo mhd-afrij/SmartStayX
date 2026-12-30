@@ -75,4 +75,5 @@ const stopBookingCleaner = () => {
   logger.info('Booking cleaner stopped')
 }
 
+export { stopBookingCleaner }
 export default startBookingCleanerInternal

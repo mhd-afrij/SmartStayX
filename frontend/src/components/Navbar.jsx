@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { Sun, Moon } from "lucide-react";
 import { assets } from "../assets/assets";
 import { useClerk, UserButton } from "@clerk/clerk-react";
 import { useAppContext } from "../context/useAppContext";
@@ -66,13 +67,15 @@ const Navbar = () => {
     user, navigate, isOwner, translate,
     selectedLanguage, setSelectedLanguage, languageOptions,
     selectedCurrency, setSelectedCurrency, currencyOptions,
-    theme,
+    theme, toggleTheme,
   } = useAppContext();
 
   const effectiveOwner = isOwner;
+  const ThemeIcon = theme === "dark" ? Sun : Moon;
+  const themeLabel = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
   const isHome = location.pathname === "/";
   const isHeroOverlay = isHome && !isScrolled;
-  const shouldInvertLogo = theme === "light" && !isHeroOverlay;
+  const shouldUseDarkLogo = theme === "light" && !isHeroOverlay;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -152,10 +155,9 @@ const Navbar = () => {
           aria-label="SmartStayX home"
         >
           <img
-            src={assets.logo}
+            src={shouldUseDarkLogo ? assets.logoDark : assets.logoLight}
             alt="SmartStayX"
             className="h-9 w-auto object-contain sm:h-10"
-            style={{ filter: shouldInvertLogo ? "invert(1)" : "none" }}
           />
         </Link>
 
@@ -243,6 +245,17 @@ const Navbar = () => {
               )}
             </AnimatePresence>
           </div>
+
+          {/* Theme toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={themeLabel}
+            title={themeLabel}
+            className={`press-scale hidden md:inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border transition-colors cursor-pointer ${utilityPillClass}`}
+          >
+            <ThemeIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
 
           {/* Divider between utility controls and auth actions */}
           <span
@@ -369,6 +382,14 @@ const Navbar = () => {
                     <option key={cur.code} value={cur.code}>{cur.symbol} — {cur.label}</option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={themeLabel}
+                  className="press-scale inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                >
+                  <ThemeIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
               {/* Mobile auth actions */}

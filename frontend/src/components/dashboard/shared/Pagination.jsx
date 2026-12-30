@@ -5,40 +5,46 @@ const Pagination = ({ page, pages, onPage }) => {
   if (pages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between mt-4 pt-4 border-t border-adaptive/[0.06]">
-      <span className="text-xs text-adaptive/30">
+    <nav aria-label="Pagination" className="mt-4 flex items-center justify-between border-t border-line pt-4">
+      <span className="text-xs text-muted tabular-nums">
         Page {page + 1} of {pages}
       </span>
       <div className="flex items-center gap-1">
         <button
+          type="button"
           onClick={() => onPage(Math.max(0, page - 1))}
           disabled={page === 0}
-          className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Previous page"
+          className="press-scale rounded-lg border border-line bg-panel p-1.5 text-muted transition-colors hover:bg-sunken hover:text-adaptive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
         {Array.from({ length: pages }, (_, i) => (
           <button
+            type="button"
             key={i}
             onClick={() => onPage(i)}
-            className={`w-7 h-7 rounded-lg text-xs font-medium transition-all ${
+            aria-current={i === page ? "page" : undefined}
+            className={`press-scale h-7 min-w-7 rounded-lg px-2 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] ${
               i === page
-                ? "bg-gold/10 text-gold border border-gold/20"
-                : "text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] border border-transparent"
+                ? "border border-[color:var(--accent)]/40 bg-[var(--accent-soft)] text-gold"
+                : "border border-transparent text-muted hover:bg-sunken hover:text-adaptive"
             }`}
           >
             {i + 1}
           </button>
         ))}
         <button
+          type="button"
           onClick={() => onPage(Math.min(pages - 1, page + 1))}
           disabled={page >= pages - 1}
-          className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-adaptive/70 hover:bg-adaptive/[0.06] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Next page"
+          className="press-scale rounded-lg border border-line bg-panel p-1.5 text-muted transition-colors hover:bg-sunken hover:text-adaptive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </nav>
   );
 };
 
