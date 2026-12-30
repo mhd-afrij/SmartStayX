@@ -3,6 +3,7 @@ import Booking from "../models/Booking.js";
 import Room from "../models/Room.js";
 import Review from "../models/Review.js";
 import { BOOKING_STATUS } from "../constants/bookingStatuses.js";
+import { mlRecommendations } from "../services/mlClient.js";
 
 // Hybrid recommendation engine — collaborative filtering + content-based scoring for logged-in users.
 
@@ -127,9 +128,34 @@ export const getUserRecommendations = async (req, res) => {
 
     scored.sort((a, b) => b.recommendationScore - a.recommendationScore);
 
+    // Optional ml-service TF-IDF + budget re-ranking; falls back silently to JS hybrid score.
+    let strategy = "hybrid-collaborative-content";
+    const mlResult = await mlRecommendations({
+      amenities: preferredAmenities,
+      targetBudget: Number(averageBudget.toFixed(2)),
+      candidates: scored.slice(0, 40).map((r) => ({
+        id: r._id.toString(),
+        amenities: r.amenities || [],
+        pricePerNight: Number(r.pricePerNight || 0),
+        rating: ratingMap[r._id.toString()]?.avgRating || 4.0,
+        collabMatch: collabRoomIds.has(r._id.toString()),
+      })),
+    });
+    if (Array.isArray(mlResult?.recommendations) && mlResult.recommendations.length > 0) {
+      const mlScoreMap = new Map(mlResult.recommendations.map((m) => [String(m.id), Number(m.mlScore || 0)]));
+      scored.forEach((item) => {
+        const mlScore = mlScoreMap.get(item._id.toString());
+        if (mlScore !== undefined) {
+          item.recommendationScore = Number((item.recommendationScore + mlScore * 5).toFixed(2));
+        }
+      });
+      scored.sort((a, b) => b.recommendationScore - a.recommendationScore);
+      strategy = "hybrid-collaborative-ml";
+    }
+
     res.json({
       success: true,
-      strategy: "hybrid-collaborative-content",
+      strategy,
       meta: {
         preferredCities: Array.from(preferredCities),
         preferredAmenities,

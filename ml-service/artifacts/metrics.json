@@ -1,0 +1,14 @@
+{
+  "dynamic_pricing": {
+    "mae": 0.0188,
+    "samples": 2000
+  },
+  "cancellation_risk": {
+    "roc_auc": 0.9889,
+    "samples": 2000
+  },
+  "demand_forecast": {
+    "mae": 0.0274,
+    "samples": 2000
+  }
+}
