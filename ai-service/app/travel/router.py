@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import ValidationError
 
 from app.main import require_service_key
 from app.travel.engine import (
@@ -35,12 +36,18 @@ async def ai_generate_itinerary(request: TravelGenerateRequest) -> TravelItinera
 
 @router.post("/itinerary/validate", response_model=ScheduleValidationResponse)
 async def ai_validate_itinerary(request: TravelValidateRequest) -> ScheduleValidationResponse:
-    return validate_schedule(request.items)
+    try:
+        return validate_schedule(request.items)
+    except (ValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid itinerary items: {type(exc).__name__}") from exc
 
 
 @router.post("/itinerary/optimize", response_model=TravelOptimizeResponse)
 async def ai_optimize_itinerary(request: TravelOptimizeRequest) -> TravelOptimizeResponse:
-    return optimize_itinerary(request)
+    try:
+        return optimize_itinerary(request)
+    except (ValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid itinerary items: {type(exc).__name__}") from exc
 
 
 @router.post("/recommendations", response_model=TravelRecommendationsResponse)
@@ -50,4 +57,7 @@ async def ai_travel_recommendations(request: TravelRecommendationsRequest) -> Tr
 
 @router.post("/assistant/chat", response_model=TravelAssistantResponse)
 async def ai_travel_assistant(request: TravelAssistantRequest) -> TravelAssistantResponse:
-    return run_travel_assistant(request)
+    try:
+        return run_travel_assistant(request)
+    except (ValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid itinerary items: {type(exc).__name__}") from exc

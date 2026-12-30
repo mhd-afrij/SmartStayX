@@ -1,8 +1,16 @@
 import Destination from "../models/Destination.js";
 import { v2 as cloudinary } from "cloudinary";
 import { getOrSetCache, invalidateCache } from "../utils/cache.js";
+import { normalizeRole, ROLES } from "../constants/roles.js";
 
 const DESTINATIONS_CACHE_KEY = "cache:destinations:all";
+
+const canModifyDestination = (user, destination) => {
+  if (!user) return false;
+  if (normalizeRole(user.role) === ROLES.SUPER_ADMIN) return true;
+  if (!destination?.owner) return false;
+  return String(destination.owner) === String(user._id);
+};
 
 // Create a new travel destination with optional Cloudinary image
 export const createDestination = async (req, res) => {
@@ -27,6 +35,7 @@ export const createDestination = async (req, res) => {
       country: country || "",
       featured: featured === "true" || featured === true,
       image,
+      owner: req.user?._id ? String(req.user._id) : null,
     });
 
     await invalidateCache(DESTINATIONS_CACHE_KEY);
@@ -56,6 +65,9 @@ export const getDestinationById = async (req, res) => {
     if (!destination) {
       return res.json({ success: false, message: "Destination not found" });
     }
+    if (!canModifyDestination(req.user, destination)) {
+      return res.status(403).json({ success: false, message: "Not authorized to modify this destination" });
+    }
     return res.json({ success: true, destination });
   } catch (error) {
     return res.json({ success: false, message: error.message });
@@ -71,6 +83,9 @@ export const updateDestination = async (req, res) => {
     const destination = await Destination.findById(id);
     if (!destination) {
       return res.json({ success: false, message: "Destination not found" });
+    }
+    if (!canModifyDestination(req.user, destination)) {
+      return res.status(403).json({ success: false, message: "Not authorized to modify this destination" });
     }
 
     if (name) destination.name = String(name).trim();
@@ -97,10 +112,14 @@ export const updateDestination = async (req, res) => {
 export const deleteDestination = async (req, res) => {
   try {
     const { id } = req.params;
-    const destination = await Destination.findByIdAndDelete(id);
+    const destination = await Destination.findById(id);
     if (!destination) {
       return res.json({ success: false, message: "Destination not found" });
     }
+    if (!canModifyDestination(req.user, destination)) {
+      return res.status(403).json({ success: false, message: "Not authorized to delete this destination" });
+    }
+    await Destination.findByIdAndDelete(id);
     await invalidateCache(DESTINATIONS_CACHE_KEY);
     return res.json({ success: true, message: "Destination deleted successfully" });
   } catch (error) {

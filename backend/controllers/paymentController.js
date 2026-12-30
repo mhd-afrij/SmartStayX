@@ -1,7 +1,7 @@
 // paymentController.js — Stripe Checkout, PaymentIntent, Webhook, and Refund handlers.
 import Stripe from 'stripe';
-import Payment from '../models/Payment.js';
 import Booking from '../models/Booking.js';
+import Payment from '../models/Payment.js';
 import WebhookLog from '../models/WebhookLog.js';
 import { ROLES, normalizeRole } from '../constants/roles.js';
 import { recordAuditLog } from '../services/auditService.js';
@@ -169,13 +169,18 @@ export const refundPayment = async (req, res) => {
     }
     payment.refundStatus = 'PROCESSING';
 
+    const priorRefundMinor = Math.round((payment.refundAmount || 0) * 100);
     let refund;
     try {
-      refund = await stripe.refunds.create({
-        payment_intent: payment.stripePaymentIntentId,
-        amount: Math.round(requestedAmount * 100),
-        reason: 'requested_by_customer',
-      });
+      const minorAmount = Math.round(requestedAmount * 100);
+      refund = await stripe.refunds.create(
+        {
+          payment_intent: payment.stripePaymentIntentId,
+          amount: minorAmount,
+          reason: 'requested_by_customer',
+        },
+        { idempotencyKey: `refund_${payment._id}_${minorAmount}_${priorRefundMinor}` }
+      );
     } catch (stripeError) {
       await Payment.updateOne({ _id: payment._id }, { $set: { refundStatus: payment.refundStatus === 'PROCESSING' ? 'FAILED' : payment.refundStatus } });
       throw stripeError;
@@ -185,9 +190,23 @@ export const refundPayment = async (req, res) => {
     payment.stripeRefundId = refund.id;
     payment.refundReason = req.body?.reason || '';
     payment.refundStatus = refund.status === 'succeeded' ? 'SUCCEEDED' : 'PROCESSING';
-    payment.status = payment.refundAmount >= payment.amount ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
+    const isFullRefund = payment.refundAmount >= payment.amount;
+    payment.status = isFullRefund ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
     payment.refundedAt = new Date();
     await payment.save();
+
+    if (payment.booking) {
+      await Booking.updateOne(
+        { _id: payment.booking },
+        {
+          $set: {
+            refundStatus: isFullRefund ? 'refunded' : 'partial',
+            isPaid: !isFullRefund,
+            paymentState: isFullRefund ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+          },
+        }
+      );
+    }
 
     await recordAuditLog({
       actorUserId: req.user._id,

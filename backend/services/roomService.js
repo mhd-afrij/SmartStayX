@@ -4,6 +4,7 @@ import Booking from '../models/Booking.js';
 import Hotel from '../models/Hotel.js';
 import logger from '../utils/logger.js';
 import getRedis from '../utils/redisClient.js';
+import { invalidateCache } from '../utils/cache.js';
 import { BOOKING_STATUS } from '../constants/bookingStatuses.js';
 
 // Room listing, owner room retrieval, availability toggle, trending aggregation.
@@ -105,16 +106,8 @@ const toggleAvailability = async ({ roomId, userId }) => {
   }
   await room.save();
 
-  // Invalidate all cached room listings after availability change
-  const redis = getRedis();
-  if (redis) {
-    try {
-      const keys = await redis.keys('rooms:page:*');
-      if (keys.length > 0) await redis.del(...keys);
-    } catch (err) {
-      logger.warn('redis cache invalidation failed: %o', err.message);
-    }
-  }
+  // Invalidate all cached room listings and trending cache via non-blocking SCAN
+  await invalidateCache('rooms:page:*', TRENDING_CACHE_KEY);
 
   return room;
 };
