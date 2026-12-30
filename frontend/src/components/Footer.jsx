@@ -27,6 +27,10 @@ const Footer = () => {
               <img
                 src={assets.logo}
                 alt="SmartStayX"
+                width={140}
+                height={40}
+                loading="lazy"
+                decoding="async"
                 className="h-10 w-auto object-contain"
               />
             </Link>
@@ -46,7 +50,7 @@ const Footer = () => {
                   aria-label={social.label}
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 transition-colors hover:border-[#D6B36A]/60 hover:bg-white/10"
                 >
-                  <img src={social.icon} alt="" className="h-4 w-4 opacity-80" />
+                  <img src={social.icon} alt="" width={16} height={16} loading="lazy" decoding="async" className="h-4 w-4 opacity-80" />
                 </a>
               ))}
             </div>

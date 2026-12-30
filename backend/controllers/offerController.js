@@ -3,6 +3,9 @@ import { v2 as cloudinary } from "cloudinary";
 import Offer from "../models/Offer.js";
 import Room from "../models/Room.js";
 import Hotel from "../models/Hotel.js";
+import { getOrSetCache, invalidateCache } from "../utils/cache.js";
+
+const OFFERS_PUBLIC_CACHE_KEY = "cache:offers:public";
 
 // Offer CRUD — owners manage offers for their rooms; public lists active offers.
 // Extract authenticated user ID from Clerk auth
@@ -48,6 +51,7 @@ export const createOffer = async (req, res) => {
       isActive: true,
     });
 
+    await invalidateCache(OFFERS_PUBLIC_CACHE_KEY);
     res.json({ success: true, message: "Offer created", offer });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -57,14 +61,16 @@ export const createOffer = async (req, res) => {
 // Return active, non-expired offers for the public homepage
 export const getOffers = async (_req, res) => {
   try {
-    const now = new Date();
-    const offers = await Offer.find({
-      isActive: true,
-      expiryDate: { $gte: now },
-    })
-      .sort({ createdAt: -1 })
-      .populate("room")
-      .populate("hotel");
+    const offers = await getOrSetCache(OFFERS_PUBLIC_CACHE_KEY, 120, () =>
+      Offer.find({
+        isActive: true,
+        expiryDate: { $gte: new Date() },
+      })
+        .sort({ createdAt: -1 })
+        .populate("room")
+        .populate("hotel")
+        .lean()
+    );
 
     res.json({ success: true, offers });
   } catch (error) {
@@ -130,6 +136,7 @@ export const updateOffer = async (req, res) => {
     if (isActive !== undefined) offer.isActive = isActive === "true" || isActive === true;
 
     await offer.save();
+    await invalidateCache(OFFERS_PUBLIC_CACHE_KEY);
     const updated = await Offer.findById(id).populate("room").populate("hotel");
     res.json({ success: true, message: "Offer updated", offer: updated });
   } catch (error) {
@@ -152,6 +159,7 @@ export const deleteOffer = async (req, res) => {
     }
 
     await Offer.findByIdAndDelete(id);
+    await invalidateCache(OFFERS_PUBLIC_CACHE_KEY);
     res.json({ success: true, message: "Offer deleted" });
   } catch (error) {
     res.json({ success: false, message: error.message });

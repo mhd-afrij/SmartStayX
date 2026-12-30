@@ -43,7 +43,10 @@ const Testimonial = () => {
                   className="h-10 w-10 rounded-full border border-[var(--border)] object-cover"
                   src={testimonial.image}
                   alt={testimonial.name}
+                  width={40}
+                  height={40}
                   loading="lazy"
+                  decoding="async"
                 />
                 <div className="min-w-0">
                   <p className="truncate font-playfair text-base font-medium text-[var(--text)]">

@@ -9,6 +9,7 @@ import Staff from "../models/Staff.js";
 import { v2 as cloudinary } from "cloudinary";
 import { syncRoleToClerk } from "./clerkWebhooks.js";
 import { isValidRole } from "../constants/roles.js";
+import { invalidateCache } from "../utils/cache.js";
 
 // Hotel CRUD, search, and owner operations — includes cascading delete.
 // Escape special regex characters for safe search queries
@@ -45,6 +46,7 @@ export const registerHotel = async (req, res) => {
 
     // Sync role to Clerk publicMetadata for immediate frontend access
     await syncRoleToClerk(owner, "owner");
+    await invalidateCache("cache:hotel-types:*", "cache:hotels:locations");
 
     res.json({ success: true, message: "Hotel Registered Successfully" });
   } catch (error) {
@@ -115,6 +117,7 @@ export const updateOwnerHotel = async (req, res) => {
     }
 
     await hotel.save();
+    await invalidateCache("cache:hotel-types:*", "cache:hotels:locations");
     return res.json({ success: true, message: "Hotel updated successfully", hotel });
   } catch (error) {
     return res.json({ success: false, message: error.message });

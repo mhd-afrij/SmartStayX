@@ -99,6 +99,8 @@ bookingSchema.virtual("paymentStatus").get(function paymentStatus() {
 
 // Overlap queries and guest history are the two hot read paths.
 bookingSchema.index({ hotel: 1, checkInDate: 1, checkOutDate: 1, status: 1 });
+bookingSchema.index({ room: 1, status: 1, checkInDate: 1, checkOutDate: 1 });
+bookingSchema.index({ hotel: 1, createdAt: -1 });
 bookingSchema.index({ user: 1, createdAt: -1 });
 
 const Booking = mongoose.model("Booking", bookingSchema);

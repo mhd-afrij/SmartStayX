@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useAppContext } from "../../context/useAppContext"
 import { toast } from "react-hot-toast"
+import { runOptimistic } from "../../utils/optimistic"
 import { Eye, EyeOff, Award } from "lucide-react"
 import StatusBadge from "../../components/dashboard/shared/StatusBadge"
 
@@ -15,24 +16,27 @@ const TestimonialsManagement = () => {
 
   const visibleCount = useMemo(() => rows.filter((item) => item.isVisible).length, [rows])
 
-  // toggleVisibility — Toggles a testimonial's visible/hidden status
+  // toggleVisibility — Optimistically toggles visibility and rolls back on failure
   const toggleVisibility = async (item) => {
-    try {
-      const token = await getToken()
-      const nextVisibility = !item.isVisible
-      const { data } = await axios.patch(
-        `/api/testimonials/${item._id}/visibility`,
-        { isVisible: nextVisibility },
-        { headers: { Authorization: `Bearer ${token}` } }
-      )
-      if (data.success) {
-        setRows((prev) => prev.map((row) => row._id === item._id ? { ...row, isVisible: nextVisibility } : row))
-      } else {
-        toast.error(data.message || "Failed to update visibility")
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update visibility")
-    }
+    const prevRows = rows
+    const nextVisibility = !item.isVisible
+    await runOptimistic({
+      apply: () =>
+        setRows((prev) =>
+          prev.map((row) => (row._id === item._id ? { ...row, isVisible: nextVisibility } : row))
+        ),
+      rollback: () => setRows(prevRows),
+      request: async () => {
+        const token = await getToken()
+        const { data } = await axios.patch(
+          `/api/testimonials/${item._id}/visibility`,
+          { isVisible: nextVisibility },
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+        return data
+      },
+      errorMessage: "Failed to update visibility",
+    })
   }
 
   // startEdit — Populates the edit form with testimonial data
@@ -47,29 +51,49 @@ const TestimonialsManagement = () => {
     setForm({ name: "", address: "", rating: 5, review: "" })
   }
 
-  // saveEdit — Saves changes to a testimonial (name, address, rating, review)
+  // saveEdit — Optimistically updates testimonial row and rolls back on failure
   const saveEdit = async () => {
     if (!editingId) return
+    const targetId = editingId
+    const prevRows = rows
     const safeRating = Math.min(5, Math.max(1, Number(form.rating) || 1))
-    try {
-      const token = await getToken()
-      const payload = { name: form.name.trim(), address: form.address.trim(), rating: safeRating, review: form.review.trim() }
-      const { data } = await axios.put(`/api/testimonials/${editingId}`, payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (data.success) {
+    const payload = {
+      name: form.name.trim(),
+      address: form.address.trim(),
+      rating: safeRating,
+      review: form.review.trim(),
+    }
+    const ok = await runOptimistic({
+      apply: () => {
         setRows((prev) =>
           prev.map((item) =>
-            item._id === editingId ? { ...item, name: payload.name || item.name, address: payload.address || item.address, rating: payload.rating, review: payload.review || item.review } : item
+            item._id === targetId
+              ? {
+                  ...item,
+                  name: payload.name || item.name,
+                  address: payload.address || item.address,
+                  rating: payload.rating,
+                  review: payload.review || item.review,
+                }
+              : item
           )
         )
-        toast.success("Testimonial updated")
         cancelEdit()
-      } else {
-        toast.error(data.message || "Failed to update testimonial")
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update testimonial")
+      },
+      rollback: () => setRows(prevRows),
+      request: async () => {
+        const token = await getToken()
+        const { data } = await axios.put(`/api/testimonials/${targetId}`, payload, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        return data
+      },
+      successMessage: "Testimonial updated",
+      errorMessage: "Failed to update testimonial",
+    })
+    if (!ok) {
+      setEditingId(targetId)
+      setForm(payload)
     }
   }
 

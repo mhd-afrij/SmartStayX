@@ -86,7 +86,10 @@ const AIRecommendations = () => {
                   <img
                     src={room.images?.[0] || assets.placeholderImage}
                     alt={room.roomType || 'Room'}
+                    width={400}
+                    height={300}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                   />
                 </Link>

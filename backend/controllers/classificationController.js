@@ -8,6 +8,7 @@ import Hotel from "../models/Hotel.js";
 import Room from "../models/Room.js";
 
 import { CANONICAL_ROLES, normalizeRole } from "../constants/roles.js";
+import { getOrSetCache, invalidateCache } from "../utils/cache.js";
 
 const slugify = (s) =>
   String(s || "")
@@ -42,21 +43,24 @@ const assertCanManageHotel = async (req, hotelId) => {
 export const listHotelTypes = async (req, res, next) => {
   try {
     const includeInactive = req.query.includeInactive === "true";
-    const filter = includeInactive ? {} : { isActive: true };
-    const types = await HotelType.find(filter).sort({ displayOrder: 1, name: 1 }).lean();
+    const cacheKey = includeInactive ? "cache:hotel-types:all" : "cache:hotel-types:active";
+    const enriched = await getOrSetCache(cacheKey, 300, async () => {
+      const filter = includeInactive ? {} : { isActive: true };
+      const types = await HotelType.find(filter).sort({ displayOrder: 1, name: 1 }).lean();
 
-    // Aggregate real hotel counts per hotelType code
-    const counts = await Hotel.aggregate([
-      { $match: { approvalStatus: "approved" } },
-      { $unwind: { path: "$hotelTypes", preserveNullAndEmptyArrays: false } },
-      { $group: { _id: "$hotelTypes", count: { $sum: 1 } } },
-    ]);
-    const countMap = new Map(counts.map((c) => [c._id, c.count]));
+      // Aggregate real hotel counts per hotelType code
+      const counts = await Hotel.aggregate([
+        { $match: { approvalStatus: "approved" } },
+        { $unwind: { path: "$hotelTypes", preserveNullAndEmptyArrays: false } },
+        { $group: { _id: "$hotelTypes", count: { $sum: 1 } } },
+      ]);
+      const countMap = new Map(counts.map((c) => [c._id, c.count]));
 
-    const enriched = types.map((t) => ({
-      ...t,
-      hotelCount: countMap.get(t.code) || 0,
-    }));
+      return types.map((t) => ({
+        ...t,
+        hotelCount: countMap.get(t.code) || 0,
+      }));
+    });
 
     res.json({ success: true, hotelTypes: enriched });
   } catch (err) {
@@ -88,6 +92,7 @@ export const createHotelType = async (req, res, next) => {
       displayOrder: Number(displayOrder) || 0,
       isActive: Boolean(isActive),
     });
+    await invalidateCache("cache:hotel-types:*");
     res.status(201).json({ success: true, hotelType });
   } catch (err) {
     next(err);
@@ -100,6 +105,7 @@ export const updateHotelType = async (req, res, next) => {
     if (updates.name) updates.slug = slugify(updates.name);
     const hotelType = await HotelType.findByIdAndUpdate(req.params.id, updates, { new: true });
     if (!hotelType) return res.status(404).json({ success: false, message: "Hotel type not found" });
+    await invalidateCache("cache:hotel-types:*");
     res.json({ success: true, hotelType });
   } catch (err) {
     next(err);
@@ -118,6 +124,7 @@ export const deleteHotelType = async (req, res, next) => {
       });
     }
     await existing.deleteOne();
+    await invalidateCache("cache:hotel-types:*");
     res.json({ success: true, message: "Hotel type deleted" });
   } catch (err) {
     next(err);

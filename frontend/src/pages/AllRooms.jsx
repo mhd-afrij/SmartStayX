@@ -429,7 +429,10 @@ const AllRooms = () => {
                           <img
                             src={room.images[0]}
                             alt={room.hotel?.name || "room"}
+                            width={400}
+                            height={176}
                             loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : (
