@@ -6,7 +6,6 @@ import BackToTop from './components/BackToTop';
 import ChatBot from './components/ChatBot';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
-const LocationOverview = lazy(() => import('./pages/LocationOverview'));
 const AllRooms = lazy(() => import('./pages/AllRooms'));
 const RoomDetails = lazy(() => import('./pages/RoomDetails'));
 const MyBookings = lazy(() => import('./pages/MyBookings'));
@@ -94,11 +93,6 @@ const App = () => {
         <Suspense fallback={<RouteLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/location-overview" element={
-            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070B14] text-[#94A3B8]">Loading Location Overview...</div>}>
-              <LocationOverview />
-            </Suspense>
-          } />
           <Route path="/rooms" element={<AllRooms />} />
           <Route path='/rooms/:id' element={<RoomDetails />} />
           <Route path="/my-bookings" element={<MyBookings />} />
