@@ -25,7 +25,7 @@ const Footer = () => {
           <div className="space-y-4 lg:col-span-4">
             <Link to="/" className="inline-block">
               <img
-                src={assets.logo}
+                src={assets.logoLight}
                 alt="SmartStayX"
                 width={140}
                 height={40}

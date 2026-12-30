@@ -286,7 +286,7 @@ const GuestHub = () => {
         booking={booking}
         pricing={pricing}
         invoiceNumber={`SSX-${booking._id?.toString().slice(-8).toUpperCase() || 'INVOICE'}`}
-        logoPng={assets.logo}
+        logoPng={assets.logoDark}
         roomCover={booking.room?.images?.[0] || placeholderImage}
         bookingStatus={booking.isPaid ? 'Paid' : booking.status}
         formatPrice={formatPrice}
