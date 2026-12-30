@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppContext } from '../../../context/useAppContext';
 import toast from 'react-hot-toast';
+import { runOptimistic } from '../../../utils/optimistic';
 import { motion } from 'framer-motion';
 import { List, Edit3, Trash2, ChevronDown, X } from 'lucide-react';
 
@@ -58,23 +59,26 @@ const ListRoom = () => {
     }
   }, [axios, getToken]);
 
-  // toggleAvailability — Toggles a room's availability on/off
+  // toggleAvailability — Optimistically toggles a room's availability and rolls back on failure
   const toggleAvailability = async (roomId) => {
-    try {
-      const { data } = await axios.post(
-        '/api/rooms/toggle-availability',
-        { roomId },
-        { headers: { Authorization: `Bearer ${await getToken()}` } }
-      );
-      if (data.success) {
-        toast.success(data.message);
-        fetchRooms();
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update availability');
-    }
+    const prevRooms = rooms;
+    await runOptimistic({
+      apply: () =>
+        setRooms((current) =>
+          current.map((r) => (r._id === roomId ? { ...r, isAvailable: !r.isAvailable } : r))
+        ),
+      rollback: () => setRooms(prevRooms),
+      request: async () => {
+        const { data } = await axios.post(
+          '/api/rooms/toggle-availability',
+          { roomId },
+          { headers: { Authorization: `Bearer ${await getToken()}` } }
+        );
+        return data;
+      },
+      successMessage: 'Availability updated',
+      errorMessage: 'Failed to update availability',
+    });
   };
 
   // deleteRoom — Deletes a room listing permanently
@@ -218,7 +222,7 @@ const ListRoom = () => {
             >
               {room.images && room.images[0] ? (
                 <div className="aspect-video bg-adaptive/[0.02] overflow-hidden">
-                  <img src={room.images[0]} alt={room.roomType} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={room.images[0]} alt={room.roomType} width={400} height={225} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
               ) : (
                 <div className="aspect-video bg-gradient-to-br from-white/[0.04] to-white/[0.02] flex items-center justify-center">

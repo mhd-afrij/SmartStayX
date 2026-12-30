@@ -16,6 +16,9 @@ const offerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+offerSchema.index({ isActive: 1, expiryDate: 1, createdAt: -1 });
+offerSchema.index({ hotel: 1, room: 1, isActive: 1 });
+
 const Offer = mongoose.model("Offer", offerSchema);
 
 export default Offer;

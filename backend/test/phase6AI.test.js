@@ -112,7 +112,7 @@ test('all itinerary routes stay authenticated and no OpenAI key reaches the clie
   const clientFiles = [
     'frontend/src/components/ChatBot.jsx',
     'frontend/src/pages/TripPlanner.jsx',
-    'frontend/src/components/tripPlanner/ItineraryTimeline.jsx',
+    'frontend/src/planner/PlannerService.js',
   ]
   for (const file of clientFiles) {
     const text = readFileSync(path.join(repo, file), 'utf8')

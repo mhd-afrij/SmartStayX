@@ -13,6 +13,8 @@ const destinationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+destinationSchema.index({ featured: 1, createdAt: -1 });
+
 const Destination = mongoose.model("Destination", destinationSchema);
 
 export default Destination;

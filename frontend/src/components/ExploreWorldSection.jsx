@@ -437,7 +437,7 @@ const ExploreWorldSection = () => {
           <div>
             <button
               type="button"
-              onClick={() => navigate("/location-overview")}
+              onClick={() => navigate("/plan")}
               className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text)] transition hover:border-[#D6B36A]"
             >
               <span>Explore Destinations</span>

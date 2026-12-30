@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     backend_api_url: str = "http://localhost:3000/api"
     ai_service_port: int = Field(default=8000, ge=1, le=65535)
     ai_service_secret: str = ""
+    # "production" makes a missing AI_SERVICE_SECRET a hard failure instead of an open service.
+    app_env: str = "development"
     request_timeout: float = Field(default=60.0, gt=0)
 
     max_tool_calls: int = Field(default=4, ge=1, le=8)

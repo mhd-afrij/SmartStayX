@@ -13,6 +13,8 @@ const webhookLogSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+webhookLogSchema.index({ createdAt: 1 });
+
 const WebhookLog = mongoose.model('WebhookLog', webhookLogSchema);
 
 export default WebhookLog;

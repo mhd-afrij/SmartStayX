@@ -25,6 +25,9 @@ const serviceRequestSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+serviceRequestSchema.index({ hotel: 1, status: 1, requestedAt: -1 });
+serviceRequestSchema.index({ guest: 1, requestedAt: -1 });
+
 const ServiceRequest = mongoose.model("ServiceRequest", serviceRequestSchema);
 
 export default ServiceRequest;

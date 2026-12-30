@@ -37,6 +37,8 @@ const invoiceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+invoiceSchema.index({ hotel: 1, createdAt: -1 });
+
 const Invoice = mongoose.model('Invoice', invoiceSchema);
 
 export default Invoice;

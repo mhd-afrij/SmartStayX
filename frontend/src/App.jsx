@@ -6,7 +6,6 @@ import BackToTop from './components/BackToTop';
 import ChatBot from './components/ChatBot';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
-const LocationOverview = lazy(() => import('./pages/LocationOverview'));
 const AllRooms = lazy(() => import('./pages/AllRooms'));
 const RoomDetails = lazy(() => import('./pages/RoomDetails'));
 const MyBookings = lazy(() => import('./pages/MyBookings'));
@@ -94,11 +93,6 @@ const App = () => {
         <Suspense fallback={<RouteLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/location-overview" element={
-            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070B14] text-[#94A3B8]">Loading Location Overview...</div>}>
-              <LocationOverview />
-            </Suspense>
-          } />
           <Route path="/rooms" element={<AllRooms />} />
           <Route path='/rooms/:id' element={<RoomDetails />} />
           <Route path="/my-bookings" element={<MyBookings />} />
@@ -108,6 +102,16 @@ const App = () => {
             </Suspense>
           } />
           <Route path="/about" element={<About />} />
+          <Route path="/plan" element={
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
+              <TripPlanner />
+            </Suspense>
+          } />
+          <Route path="/plan/:tripId" element={
+            <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
+              <TripPlanner />
+            </Suspense>
+          } />
           <Route path="/trip-planner" element={
             <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-ink"><div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
               <TripPlanner />

@@ -16,6 +16,7 @@ import {
 ;
 
 const buildContext = async (userId) => {
+  if (!userId) return { upcomingCount: 0, recentCount: 0 };
   // Only booking counts are used for LLM context; guest names, emails and IDs never leave the server.
   const upcomingCount = await Booking.countDocuments({
     user: userId,
@@ -95,19 +96,21 @@ export const sendChatMessage = async (req, res) => {
       }
     }
 
-    await ChatLog.create({
-      user: userId,
-      message: cleanMessage,
-      reply,
-      intent,
-      metadata: {
-        conversationId: conversationId || null,
-        source,
-        locale: language,
-      },
-    });
+    if (userId) {
+      await ChatLog.create({
+        user: userId,
+        message: cleanMessage,
+        reply,
+        intent,
+        metadata: {
+          conversationId: conversationId || null,
+          source,
+          locale: language,
+        },
+      });
+    }
 
-    if (typeof conversationId === 'string' && conversationId.length <= 120) {
+    if (userId && typeof conversationId === 'string' && conversationId.length <= 120) {
       const update = {
         $push: {
           messages: { $each: [

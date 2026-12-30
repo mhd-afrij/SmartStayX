@@ -47,8 +47,7 @@ const Navbar = () => {
   const navLinks = [
     { key: "home", path: "/", end: true },
     { key: "hotels", path: "/rooms" },
-    { key: "tripPlanner", path: "/trip-planner" },
-    { key: "map", label: "Map", path: "/location-overview" },
+    { key: "tripPlanner", path: "/plan" },
     { key: "blog", path: "/blog" },
     { key: "about", path: "/about" },
   ];

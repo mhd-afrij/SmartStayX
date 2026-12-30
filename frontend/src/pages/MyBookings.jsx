@@ -291,6 +291,10 @@ const MyBookings = () => {
                                         <img
                                             src={booking.room?.images?.[0] || placeholderImage}
                                             alt="hotel-img"
+                                            width={176}
+                                            height={128}
+                                            loading="lazy"
+                                            decoding="async"
                                             className="h-32 w-44 rounded-2xl object-cover border border-white/10"
                                         />
                                     </div>
@@ -304,11 +308,11 @@ const MyBookings = () => {
                                             </span>
                                         </p>
                                         <div className="flex items-center gap-1.5 text-sm text-white/50">
-                                            <img src={assets.locationIcon} alt="location-icon" className="w-4 h-4 opacity-60" />
+                                            <img src={assets.locationIcon} alt="location-icon" width={16} height={16} loading="lazy" decoding="async" className="w-4 h-4 opacity-60" />
                                             <span>{booking.hotel?.address || FALLBACK_VALUES.ADDRESS}</span>
                                         </div>
                                         <div className="flex items-center gap-1.5 text-sm text-white/50">
-                                            <img src={assets.guestsIcon} alt="guest-icon" className="w-4 h-4 opacity-60" />
+                                            <img src={assets.guestsIcon} alt="guest-icon" width={16} height={16} loading="lazy" decoding="async" className="w-4 h-4 opacity-60" />
                                             <span>{translate('guests')}: {booking.guests}</span>
                                         </div>
                                         <p className="text-sm text-white mt-1">
