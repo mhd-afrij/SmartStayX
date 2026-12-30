@@ -571,7 +571,7 @@ const ReservationCalendar = () => {
               <StatusBadge status={selectedBooking.isPaid ? "paid" : "unpaid"} />
               <span className="text-xs text-muted">{selectedBooking.paymentMethod || "Pay At Hotel"}</span>
             </div>
-            <div className="grid grid-cols-2 gap-3 rounded-lg border border-line bg-sunken p-3.5 text-xs">
+            <div className="grid grid-cols-1 gap-3 rounded-lg border border-line bg-sunken p-3.5 text-xs sm:grid-cols-2">
               <div>
                 <p className="text-muted">Check-in</p>
                 <p className="mt-0.5 font-medium text-adaptive tabular-nums">

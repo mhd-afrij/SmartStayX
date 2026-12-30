@@ -26,14 +26,14 @@ const RoomCard = ({ room, staff, onSave, saving }) => {
         <StatusBadge status={status} />
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Select aria-label={`Status for ${room.roomNumber || room._id}`} options={HOUSEKEEPING_STATES.map((s) => ({ value: s.key, label: s.label }))}
           value={status} onChange={(e) => setStatus(e.target.value)} className="py-1.5 text-xs" />
         <Select aria-label={`Priority for ${room.roomNumber || room._id}`} options={PRIORITIES}
           value={priority} onChange={(e) => setPriority(e.target.value)} className="py-1.5 text-xs" />
         <Select aria-label={`Assigned staff for ${room.roomNumber || room._id}`}
           options={[{ value: "", label: "Unassigned" }, ...staff.map((s) => ({ value: s.name, label: s.name }))]}
-          value={assignedStaff} onChange={(e) => setAssignedStaff(e.target.value)} className="col-span-2 py-1.5 text-xs" />
+          value={assignedStaff} onChange={(e) => setAssignedStaff(e.target.value)} className="py-1.5 text-xs sm:col-span-2" />
       </div>
 
       <Input aria-label={`Notes for ${room.roomNumber || room._id}`} placeholder="Cleaning notes"

@@ -87,6 +87,7 @@ body {
   background-color: var(--bg);
   overflow-x: hidden;
   min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv11", "ss01";
@@ -213,6 +214,8 @@ option {
 .bento-card,
 .luxury-card {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -526,6 +529,7 @@ button:disabled,
   position: relative;
   width: 100%;
   height: calc(100vh - 72px);
+  height: calc(100dvh - 72px);
   min-height: 650px;
   overflow: hidden;
   background: var(--bg);
@@ -587,17 +591,19 @@ button:disabled,
 @media (max-width: 767px) {
   .trip-planner-map-layout {
     height: calc(100vh - 72px);
-    min-height: 580px;
+    height: calc(100dvh - 72px);
+    min-height: 520px;
   }
   .trip-config-panel,
   .trip-itinerary-panel {
     top: auto;
     left: 12px;
     right: 12px;
-    bottom: 64px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
     max-height: 68vh;
+    max-height: 68dvh;
     z-index: 30;
   }
 }

@@ -287,7 +287,7 @@ const MyBookings = () => {
                                 <div className="flex flex-col md:flex-row md:items-start gap-5">
 
                                     {/* Hotel image */}
-                                    <div className="shrink-0">
+                                    <div className="w-full shrink-0 sm:w-auto">
                                         <img
                                             src={booking.room?.images?.[0] || placeholderImage}
                                             alt="hotel-img"
@@ -295,30 +295,30 @@ const MyBookings = () => {
                                             height={128}
                                             loading="lazy"
                                             decoding="async"
-                                            className="h-32 w-44 rounded-2xl object-cover border border-white/10"
+                                            className="h-44 w-full rounded-2xl border border-[var(--border)] object-cover sm:h-32 sm:w-44"
                                         />
                                     </div>
 
                                     {/* Hotel details */}
                                     <div className="flex-1 min-w-0 space-y-2">
-                                        <p className="font-playfair text-xl text-white">
+                                        <p className="font-playfair text-xl text-[var(--text)]">
                                             {booking.hotel?.name || FALLBACK_VALUES.HOTEL_NAME}
-                                            <span className="font-inter text-sm text-white/50 ml-2">
+                                            <span className="ml-2 font-inter text-sm text-[var(--text-muted)]">
                                                 ({booking.room?.roomType || FALLBACK_VALUES.ROOM_TYPE})
                                             </span>
                                         </p>
-                                        <div className="flex items-center gap-1.5 text-sm text-white/50">
-                                            <img src={assets.locationIcon} alt="location-icon" width={16} height={16} loading="lazy" decoding="async" className="w-4 h-4 opacity-60" />
-                                            <span>{booking.hotel?.address || FALLBACK_VALUES.ADDRESS}</span>
+                                        <div className="flex items-center gap-1.5 text-sm text-[var(--text-muted)]">
+                                            <img src={assets.locationIcon} alt="location-icon" width={16} height={16} loading="lazy" decoding="async" className="w-4 h-4 opacity-60 shrink-0" />
+                                            <span className="break-words">{booking.hotel?.address || FALLBACK_VALUES.ADDRESS}</span>
                                         </div>
-                                        <div className="flex items-center gap-1.5 text-sm text-white/50">
-                                            <img src={assets.guestsIcon} alt="guest-icon" width={16} height={16} loading="lazy" decoding="async" className="w-4 h-4 opacity-60" />
+                                        <div className="flex items-center gap-1.5 text-sm text-[var(--text-muted)]">
+                                            <img src={assets.guestsIcon} alt="guest-icon" width={16} height={16} loading="lazy" decoding="async" className="w-4 h-4 opacity-60 shrink-0" />
                                             <span>{translate('guests')}: {booking.guests}</span>
                                         </div>
-                                        <p className="text-sm text-white mt-1">
-                                            {translate('total')}: <span className="text-ivory font-medium">{formatPrice(booking.totalPrice)}</span>
+                                        <p className="mt-1 text-sm text-[var(--text)]">
+                                            {translate('total')}: <span className="font-medium text-[var(--accent)]">{formatPrice(booking.totalPrice)}</span>
                                         </p>
-                                        <div className="text-xs text-white/40 leading-5">
+                                        <div className="text-xs leading-5 text-[var(--text-muted)]">
                                             <p>{translate('base')}: {formatPrice(pricing.basePerNight)} x {pricing.nights} {nightLabel}</p>
                                             <p>{translate('dynamic')}: {formatPrice(pricing.dynamicPerNight)}/{translate('night')} ({pricing.multiplier.toFixed(2)}x)</p>
                                             {pricing.surgeAmount > 0 && <p>{translate('surge')}: +{formatPrice(pricing.surgeAmount)}</p>}
@@ -326,14 +326,14 @@ const MyBookings = () => {
                                     </div>
 
                                     {/* Dates */}
-                                    <div className="flex md:flex-col gap-4 md:gap-2 shrink-0">
+                                    <div className="flex flex-wrap gap-4 shrink-0 md:flex-col md:gap-2">
                                         <div>
-                                            <p className="text-xs text-white/40 uppercase tracking-wider">{translate('checkIn')}</p>
-                                            <p className="text-sm text-white mt-0.5">{new Date(booking.checkInDate).toDateString()}</p>
+                                            <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">{translate('checkIn')}</p>
+                                            <p className="mt-0.5 text-sm text-[var(--text)]">{new Date(booking.checkInDate).toDateString()}</p>
                                         </div>
                                         <div>
-                                            <p className="text-xs text-white/40 uppercase tracking-wider">{translate('checkOut')}</p>
-                                            <p className="text-sm text-white mt-0.5">{new Date(booking.checkOutDate).toDateString()}</p>
+                                            <p className="text-xs uppercase tracking-wider text-[var(--text-muted)]">{translate('checkOut')}</p>
+                                            <p className="mt-0.5 text-sm text-[var(--text)]">{new Date(booking.checkOutDate).toDateString()}</p>
                                         </div>
                                     </div>
 
@@ -342,7 +342,7 @@ const MyBookings = () => {
                                         {booking.status === BOOKING_STATUS.CANCELLED && (
                                             <p className="text-xs text-red-400 font-medium">{translate('bookingCancelled')}</p>
                                         )}
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <div className={`h-2.5 w-2.5 rounded-full ${booking.isPaid ? "bg-green-500" : "bg-red-500"}`} />
                                             <p className={`text-xs ${booking.isPaid ? "text-green-400" : "text-red-400"}`}>
                                                 {booking.isPaid ? translate('paid') : translate('unpaid')}

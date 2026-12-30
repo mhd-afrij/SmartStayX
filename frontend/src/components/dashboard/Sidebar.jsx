@@ -28,7 +28,18 @@ const formatRoleLabel = (role) => {
 
 const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
   const { user } = useUser();
-  const { userRole } = useAppContext();
+  const {
+    userRole,
+    dashboardData,
+    selectedHotelId,
+    setSelectedHotelId,
+    selectedCurrency,
+    setSelectedCurrency,
+    currencyOptions,
+    selectedLanguage,
+    setSelectedLanguage,
+    languageOptions,
+  } = useAppContext();
   const role = userRole || user?.publicMetadata?.role || "owner";
   const groups = getVisibleGroups(role);
   const displayName = user?.fullName || user?.firstName || user?.username || "Super Admin";
@@ -109,7 +120,52 @@ const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
         ))}
       </nav>
 
-      <div className="shrink-0 space-y-2 border-t border-line p-2.5">
+      <div className="shrink-0 space-y-2 border-t border-line p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+        {onNavigate && (
+          <div className="space-y-2 border-b border-line pb-2.5 lg:hidden">
+            {dashboardData?.allHotels?.length > 0 && (
+              <select
+                value={selectedHotelId}
+                onChange={(e) => setSelectedHotelId(e.target.value)}
+                aria-label="Mobile property selector"
+                className="w-full rounded-lg border border-line bg-sunken px-2.5 py-2 text-xs font-medium text-adaptive outline-none"
+              >
+                <option value="all">All properties</option>
+                {dashboardData.allHotels.map((h) => (
+                  <option key={h._id} value={h._id}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={selectedCurrency}
+                onChange={(e) => setSelectedCurrency(e.target.value)}
+                aria-label="Mobile currency"
+                className="w-full rounded-lg border border-line bg-sunken px-2 py-2 text-xs font-medium text-adaptive outline-none"
+              >
+                {currencyOptions.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.symbol} · {c.code}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                aria-label="Mobile language"
+                className="w-full rounded-lg border border-line bg-sunken px-2 py-2 text-xs font-medium text-adaptive outline-none"
+              >
+                {languageOptions.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
         <div className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 ${collapsed ? "justify-center px-0" : ""}`}>
           {user?.imageUrl ? (
             <img

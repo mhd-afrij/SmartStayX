@@ -401,7 +401,7 @@ const ChatBot = () => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-3 right-3 z-50 pb-[env(safe-area-inset-bottom)] sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {isOpen && (
           <Motion.section
@@ -411,7 +411,7 @@ const ChatBot = () => {
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 0.61, 0.36, 1] }}
             aria-label="SmartStayX concierge"
-            className="mb-4 flex h-[min(76vh,600px)] w-[min(92vw,410px)] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-lg)]"
+            className="mb-3 flex h-[min(78dvh,600px)] w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-lg)] sm:mb-4 sm:w-[410px]"
           >
             <header className="border-b border-[var(--border)] bg-[var(--surface-raised)] px-5 py-3.5">
               <div className="flex items-center justify-between gap-3">
