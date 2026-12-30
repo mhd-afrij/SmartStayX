@@ -1,5 +1,8 @@
 import Destination from "../models/Destination.js";
 import { v2 as cloudinary } from "cloudinary";
+import { getOrSetCache, invalidateCache } from "../utils/cache.js";
+
+const DESTINATIONS_CACHE_KEY = "cache:destinations:all";
 
 // Create a new travel destination with optional Cloudinary image
 export const createDestination = async (req, res) => {
@@ -26,6 +29,7 @@ export const createDestination = async (req, res) => {
       image,
     });
 
+    await invalidateCache(DESTINATIONS_CACHE_KEY);
     res.json({ success: true, message: "Destination created successfully", destination });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -35,7 +39,9 @@ export const createDestination = async (req, res) => {
 // Retrieve all destinations sorted by creation date
 export const getAllDestinations = async (_req, res) => {
   try {
-    const destinations = await Destination.find({}).sort({ createdAt: -1 });
+    const destinations = await getOrSetCache(DESTINATIONS_CACHE_KEY, 300, () =>
+      Destination.find({}).sort({ createdAt: -1 }).lean()
+    );
     res.json({ success: true, destinations });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -80,6 +86,7 @@ export const updateDestination = async (req, res) => {
     }
 
     await destination.save();
+    await invalidateCache(DESTINATIONS_CACHE_KEY);
     return res.json({ success: true, message: "Destination updated successfully", destination });
   } catch (error) {
     return res.json({ success: false, message: error.message });
@@ -94,6 +101,7 @@ export const deleteDestination = async (req, res) => {
     if (!destination) {
       return res.json({ success: false, message: "Destination not found" });
     }
+    await invalidateCache(DESTINATIONS_CACHE_KEY);
     return res.json({ success: true, message: "Destination deleted successfully" });
   } catch (error) {
     return res.json({ success: false, message: error.message });

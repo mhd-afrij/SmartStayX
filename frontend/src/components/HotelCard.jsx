@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   ArrowRight,
   BedDouble,
@@ -84,8 +85,9 @@ const HotelCard = ({ room = {}, onBook, onToggleWishlist }) => {
     setImgIndex((prev) => (prev + 1) % images.length);
   };
 
-  const handleWishlistToggle = () => {
-    const next = !isWishlisted;
+  const handleWishlistToggle = async () => {
+    const previous = isWishlisted;
+    const next = !previous;
     setIsWishlisted(next);
     try {
       const current = readWishlist();
@@ -93,10 +95,20 @@ const HotelCard = ({ room = {}, onBook, onToggleWishlist }) => {
         ? Array.from(new Set([...current, room._id]))
         : current.filter((id) => id !== room._id);
       localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore storage quota errors
+      await onToggleWishlist?.(room, next);
+    } catch (error) {
+      setIsWishlisted(previous);
+      try {
+        const current = readWishlist();
+        const reverted = previous
+          ? Array.from(new Set([...current, room._id]))
+          : current.filter((id) => id !== room._id);
+        localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(reverted));
+      } catch {
+        // Ignore storage error during rollback
+      }
+      toast.error(error?.message || "Could not update saved list");
     }
-    onToggleWishlist?.(room, next);
   };
 
   return (

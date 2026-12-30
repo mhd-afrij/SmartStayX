@@ -4,6 +4,9 @@ import Review from "../models/Review.js";
 import Hotel from "../models/Hotel.js";
 import { DEFAULT_TESTIMONIALS } from "../config/runtimeDefaults.js";
 import { ROLES, normalizeRole } from "../constants/roles.js";
+import { getOrSetCache, invalidateCache } from "../utils/cache.js";
+
+const TESTIMONIALS_CACHE_KEY = "cache:testimonials:public";
 
 // Testimonial management — combines manual testimonials with positive reviews for display.
 // Ensure the user is a hotel owner (auto-promote if they own a hotel)
@@ -25,34 +28,37 @@ const ensureOwner = async (req, res) => {
 // Get visible testimonials combined with positive reviews for public display
 export const getVisibleTestimonials = async (_req, res) => {
   try {
-    const [testimonials, reviews] = await Promise.all([
-      Testimonial.find({ isVisible: true }).sort({ createdAt: -1 }),
-      Review.find({ isVisible: true, comment: { $exists: true, $ne: "" } })
-        .populate("user", "name username image")
-        .populate("hotel", "city name")
-        .sort({ createdAt: -1 })
-        .limit(12),
-    ]);
+    const combined = await getOrSetCache(TESTIMONIALS_CACHE_KEY, 300, async () => {
+      const [testimonials, reviews] = await Promise.all([
+        Testimonial.find({ isVisible: true }).sort({ createdAt: -1 }).lean(),
+        Review.find({ isVisible: true, comment: { $exists: true, $ne: "" } })
+          .populate("user", "name username image")
+          .populate("hotel", "city name")
+          .sort({ createdAt: -1 })
+          .limit(12)
+          .lean(),
+      ]);
 
-    const mappedReviews = reviews.map((item) => ({
-      _id: item._id,
-      name: item.user?.name || item.user?.username || "Guest",
-      address: item.hotel?.city || item.hotel?.name || "Guest Review",
-      image: item.user?.image || "",
-      rating: Number(item.rating || 5),
-      review: String(item.comment || "").trim(),
-      source: "review",
-      createdAt: item.createdAt,
-    }));
+      const mappedReviews = reviews.map((item) => ({
+        _id: item._id,
+        name: item.user?.name || item.user?.username || "Guest",
+        address: item.hotel?.city || item.hotel?.name || "Guest Review",
+        image: item.user?.image || "",
+        rating: Number(item.rating || 5),
+        review: String(item.comment || "").trim(),
+        source: "review",
+        createdAt: item.createdAt,
+      }));
 
-    const mappedTestimonials = testimonials.map((item) => ({
-      ...item.toObject(),
-      source: "testimonial",
-    }));
+      const mappedTestimonials = testimonials.map((item) => ({
+        ...item,
+        source: "testimonial",
+      }));
 
-    const combined = [...mappedReviews, ...mappedTestimonials]
-      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
-      .slice(0, 12);
+      return [...mappedReviews, ...mappedTestimonials]
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+        .slice(0, 12);
+    });
 
     res.json({ success: true, testimonials: combined });
   } catch (error) {
@@ -106,6 +112,7 @@ export const updateTestimonial = async (req, res) => {
     }
 
     await testimonial.save();
+    await invalidateCache(TESTIMONIALS_CACHE_KEY);
 
     res.json({ success: true, testimonial, message: "Testimonial updated" });
   } catch (error) {
@@ -130,6 +137,7 @@ export const updateTestimonialVisibility = async (req, res) => {
     if (!testimonial) {
       return res.json({ success: false, message: "Testimonial not found" });
     }
+    await invalidateCache(TESTIMONIALS_CACHE_KEY);
 
     res.json({ success: true, testimonial, message: "Visibility updated" });
   } catch (error) {

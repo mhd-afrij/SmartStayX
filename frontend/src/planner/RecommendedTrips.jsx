@@ -52,6 +52,10 @@ export default function RecommendedTrips({
                     <img
                       src={dest.image}
                       alt={dest.name}
+                      width={360}
+                      height={176}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition duration-300 hover:scale-105"
                     />
                   ) : (

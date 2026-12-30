@@ -219,19 +219,23 @@ export const findAvailableStays = async ({ city, checkInDate, checkOutDate, limi
     .lean();
 
   const dated = isDateValue(checkInDate) && isDateValue(checkOutDate) && new Date(checkOutDate) > new Date(checkInDate);
-  const stays = [];
+  const roomIds = rooms.map((r) => r._id);
+  const bookedRoomSet = dated && roomIds.length
+    ? new Set(
+        (await Booking.distinct('room', {
+          room: { $in: roomIds },
+          checkInDate: { $lt: new Date(checkOutDate) },
+          checkOutDate: { $gt: new Date(checkInDate) },
+          status: { $nin: [BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED] },
+        })).map(String)
+      )
+    : new Set();
 
+  const stays = [];
   for (const room of rooms) {
-    let available = true;
-    if (dated) {
-      available = (await Booking.countDocuments({
-        room: room._id,
-        checkInDate: { $lt: new Date(checkOutDate) },
-        checkOutDate: { $gt: new Date(checkInDate) },
-        status: { $nin: [BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED] },
-      })) === 0;
+    if (!bookedRoomSet.has(String(room._id))) {
+      stays.push(sanitizeStay({ room, hotel: room.hotel }));
     }
-    if (available) stays.push(sanitizeStay({ room, hotel: room.hotel }));
     if (stays.length >= limit) break;
   }
 
