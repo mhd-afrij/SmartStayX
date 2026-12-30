@@ -27,7 +27,6 @@ export const createGracefulShutdown = ({
         forced = true
         reject(new Error(`Graceful shutdown timed out after ${timeoutMs}ms`))
       }, timeoutMs)
-      if (typeof forceTimer.unref === 'function') forceTimer.unref()
     })
 
     const runShutdown = async () => {
