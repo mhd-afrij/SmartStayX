@@ -178,6 +178,114 @@ html.light {
   border: 1px solid var(--border);
 }
 
+/* Better-UI: 1px pure black/white inset outline on content images (no palette tint fringing) */
+.img-hairline {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+:root[data-theme="dark"] .img-hairline,
+html.dark .img-hairline,
+.legacy-dark .img-hairline {
+  outline-color: oklch(1 0 0 / 0.1);
+}
+
+/* Better-UI: 0.96 press scale gated behind reduced-motion preference */
+.press-scale {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .press-scale:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Impeccable browser surface craft: selection & subtle scrollbar */
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.owner-shell ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.owner-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.owner-shell ::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 2026 Enterprise PMS — Obsidian & Champagne-Gold Owner Console */
+html:not(.light) .owner-shell {
+  color-scheme: dark;
+  --bg: #0B0D0F;
+  --bg-subtle: #080A0C;
+  --surface: #12151A;
+  --surface-raised: #181C22;
+  --surface-sunken: #0D1014;
+  --surface-panel: #0E1115;
+
+  --text: #F4F4F6;
+  --text-muted: #9CA3AF;
+  --text-subtle: #6B7280;
+
+  --border: #22262E;
+  --border-strong: #2F3540;
+
+  --accent: #E0B96B;
+  --accent-hover: #CFA34E;
+  --accent-soft: rgba(224, 185, 107, 0.12);
+  --gold: #E0B96B;
+  --gold-soft: rgba(224, 185, 107, 0.12);
+  --on-accent: #0B0D0F;
+
+  --action: #E0B96B;
+  --action-hover: #CFA34E;
+  --action-text: #0B0D0F;
+
+  --success: #34D399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --danger: #F87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --info: #60A5FA;
+  --info-bg: rgba(96, 165, 250, 0.12);
+
+  --overlay: rgba(0, 0, 0, 0.72);
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.75);
+
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--action);
+  --primary-foreground: var(--action-text);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-muted);
+}
+
 /* ============ Dark theme (complete inverse) ============ */
 
 /* shortcut: public pages are still dark-authored; .legacy-dark keeps them readable
@@ -278,4 +386,112 @@ html.dark,
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
+}
+
+/* Better-UI: 1px pure black/white inset outline on content images (no palette tint fringing) */
+.img-hairline {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+:root[data-theme="dark"] .img-hairline,
+html.dark .img-hairline,
+.legacy-dark .img-hairline {
+  outline-color: oklch(1 0 0 / 0.1);
+}
+
+/* Better-UI: 0.96 press scale gated behind reduced-motion preference */
+.press-scale {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .press-scale:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Impeccable browser surface craft: selection & subtle scrollbar */
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.owner-shell ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.owner-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.owner-shell ::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 2026 Enterprise PMS — Obsidian & Champagne-Gold Owner Console */
+html:not(.light) .owner-shell {
+  color-scheme: dark;
+  --bg: #0B0D0F;
+  --bg-subtle: #080A0C;
+  --surface: #12151A;
+  --surface-raised: #181C22;
+  --surface-sunken: #0D1014;
+  --surface-panel: #0E1115;
+
+  --text: #F4F4F6;
+  --text-muted: #9CA3AF;
+  --text-subtle: #6B7280;
+
+  --border: #22262E;
+  --border-strong: #2F3540;
+
+  --accent: #E0B96B;
+  --accent-hover: #CFA34E;
+  --accent-soft: rgba(224, 185, 107, 0.12);
+  --gold: #E0B96B;
+  --gold-soft: rgba(224, 185, 107, 0.12);
+  --on-accent: #0B0D0F;
+
+  --action: #E0B96B;
+  --action-hover: #CFA34E;
+  --action-text: #0B0D0F;
+
+  --success: #34D399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --danger: #F87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --info: #60A5FA;
+  --info-bg: rgba(96, 165, 250, 0.12);
+
+  --overlay: rgba(0, 0, 0, 0.72);
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.75);
+
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--action);
+  --primary-foreground: var(--action-text);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-muted);
 }

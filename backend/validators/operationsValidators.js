@@ -24,7 +24,10 @@ const qrLookupQuery = z.object({
   code: z.string().trim().min(1).max(200),
 })
 
-const bookingActionBody = z.object({ bookingId: objectId })
+const bookingActionBody = z.object({
+  bookingId: objectId,
+  markPaid: z.boolean().optional(),
+})
 
 const assignRoomBody = z.object({
   bookingId: objectId,

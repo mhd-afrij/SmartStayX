@@ -6,6 +6,7 @@ import Hotel from '../models/Hotel.js';
 import Room from '../models/Room.js';
 import { renderEmailTemplate } from '../services/emailService.js';
 import {
+  notifyNewBooking,
   notifyPaymentReceived,
   notifyReservationChange,
   _resetEmailDedupCacheForTest,
@@ -261,6 +262,73 @@ test('notifyPaymentReceived falls back to Clerk user email when User has placeho
   } finally {
     Notification.create = origCreate;
     User.updateOne = origUpdateOne;
+    restoreUser();
+    restoreHotel();
+    restoreRoom();
+  }
+});
+
+test('notifyNewBooking sends PENDING QR pass email for Pay At Hotel and skips email for Stripe until paid', async () => {
+  _resetEmailDedupCacheForTest();
+  const origCreate = Notification.create;
+  Notification.create = async (payload) => payload;
+  const restoreUser = mockFindById(User, {
+    _id: 'user_pah',
+    email: 'guest.pah@example.com',
+    notificationPreferences: { email: true },
+  });
+  const restoreHotel = mockFindById(Hotel, { name: 'Galle Face Hotel' });
+  const restoreRoom = mockFindById(Room, { roomType: 'Ocean Suite' });
+
+  const sentPayloads = [];
+  const deps = {
+    enqueueEmailJob: async () => ({ queued: false }),
+    sendEmail: async (payload) => {
+      sentPayloads.push(payload);
+      return { sent: true };
+    },
+  };
+
+  try {
+    await notifyNewBooking(
+      {
+        _id: 'bk_pah_1',
+        hotel: 'hotel_1',
+        room: 'room_1',
+        user: 'user_pah',
+        guestDisplayName: 'Nadia Silva',
+        guestEmail: 'nadia@example.com',
+        paymentMethod: 'Pay At Hotel',
+        status: 'confirmed',
+        isPaid: false,
+        totalPrice: 320,
+      },
+      deps
+    );
+
+    assert.equal(sentPayloads.length, 1);
+    assert.equal(sentPayloads[0].to, 'nadia@example.com');
+    assert.equal(sentPayloads[0].reservationPass.paymentBadge, 'PENDING');
+    assert.equal(sentPayloads[0].reservationPass.qrPayload, 'SMARTSTAYX:BOOKING:bk_pah_1');
+
+    await notifyNewBooking(
+      {
+        _id: 'bk_stripe_1',
+        hotel: 'hotel_1',
+        room: 'room_1',
+        user: 'user_pah',
+        guestEmail: 'nadia@example.com',
+        paymentMethod: 'Stripe',
+        status: 'pending',
+        isPaid: false,
+        totalPrice: 320,
+      },
+      deps
+    );
+
+    assert.equal(sentPayloads.length, 1, 'Stripe booking creation must wait until payment succeeds before emailing pass');
+  } finally {
+    Notification.create = origCreate;
     restoreUser();
     restoreHotel();
     restoreRoom();

@@ -1,17 +1,19 @@
 // hotelRoutes.js — Hotel CRUD and owner hotel management routes
 import express from "express";
-import { protect, requireActiveAccount, authorizePermissions, enforceHotelAccess } from "../middleware/authMiddleware.js";
-import { PERMISSIONS } from "../constants/roles.js";
+import { protect, requireActiveAccount, authorizeRoles, authorizePermissions, enforceHotelAccess } from "../middleware/authMiddleware.js";
+import { PERMISSIONS, ROLES } from "../constants/roles.js";
 import upload from "../middleware/uploadMiddleware.js";
-import { registerHotel, getOwnerHotel, getAllHotels, searchHotels, getHotelById, updateOwnerHotel, deleteOwnerHotel } from "../controllers/hotelController.js";
+import { registerHotel, getOwnerHotel, getAllHotels, searchHotels, getHotelById, updateOwnerHotel, deleteOwnerHotel, updateHotelApproval } from "../controllers/hotelController.js";
 
 // Hotel API routes.
 const hotelRouter = express.Router();
 
-// POST / — Register a new hotel (auth required)
-hotelRouter.post("/", protect, registerHotel);
+// POST / — Register a new hotel (auth + active account required; pending admin approval for self-service)
+hotelRouter.post("/", protect, requireActiveAccount, upload.single("image"), registerHotel);
 // GET /owner — Get the authenticated owner's hotel
-hotelRouter.get("/owner", protect, getOwnerHotel);
+hotelRouter.get("/owner", protect, requireActiveAccount, getOwnerHotel);
+// PATCH /:id/approval — Approve or reject a pending hotel (SUPER_ADMIN only)
+hotelRouter.patch("/:id/approval", protect, requireActiveAccount, authorizeRoles(ROLES.SUPER_ADMIN), updateHotelApproval);
 // GET /all — Get all hotels (public)
 hotelRouter.get("/all", getAllHotels);
 // GET /search — Search hotels by query parameters (public)

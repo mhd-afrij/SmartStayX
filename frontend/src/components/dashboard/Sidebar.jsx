@@ -12,17 +12,26 @@ import { useAppContext } from "../../context/useAppContext";
 import { getVisibleGroups } from "./navConfig";
 
 const LINK_BASE =
-  "group flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors";
+  "group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
 const LINK_IDLE =
-  "text-muted hover:bg-sunken hover:text-adaptive";
-const LINK_ACTIVE = "bg-[var(--gold-soft)] text-adaptive";
+  "text-[var(--text-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]";
+const LINK_ACTIVE =
+  "bg-[var(--accent-soft)] font-semibold text-[var(--accent)] ring-1 ring-[var(--accent)]/25";
+
+const formatRoleLabel = (role) => {
+  const normalized = String(role || "").toLowerCase().trim();
+  if (!normalized || normalized === "owner" || normalized === "hotel_owner" || normalized === "super_admin" || normalized === "admin") {
+    return "Super Admin";
+  }
+  return String(role).replace(/_/g, " ");
+};
 
 const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
   const { user } = useUser();
   const { userRole } = useAppContext();
   const role = userRole || user?.publicMetadata?.role || "owner";
   const groups = getVisibleGroups(role);
-  const displayName = user?.fullName || user?.firstName || user?.username || "Hotelier";
+  const displayName = user?.fullName || user?.firstName || user?.username || "Super Admin";
   const initials = displayName
     .split(" ")
     .map((p) => p[0])
@@ -115,7 +124,7 @@ const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium text-adaptive">{displayName}</p>
-              <p className="truncate text-[10px] uppercase tracking-wider text-muted">{String(role).replace("_", " ")}</p>
+              <p className="truncate text-[10px] uppercase tracking-wider text-muted">{formatRoleLabel(role)}</p>
             </div>
           )}
         </div>
@@ -179,7 +188,7 @@ const Sidebar = ({ mobileOpen, onMobileClose }) => {
       <motion.aside
         animate={{ width: collapsed ? 76 : 264 }}
         transition={{ duration: 0.2, ease: [0.22, 0.61, 0.36, 1] }}
-        className="hidden h-full shrink-0 overflow-hidden border-r border-line bg-[var(--surface-panel)] lg:flex lg:flex-col"
+        className="hidden sticky top-0 h-dvh shrink-0 overflow-hidden border-r border-line bg-[var(--surface-panel)] lg:flex lg:flex-col"
       >
         <SidebarContent collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
       </motion.aside>

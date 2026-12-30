@@ -3,6 +3,8 @@ import { toast } from "react-hot-toast";
 import { Save, RefreshCw } from "lucide-react";
 import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
+import PageHeader from "../../components/dashboard/shared/PageHeader";
+import SectionCard from "../../components/dashboard/shared/SectionCard";
 import { Button, Input, Select, EmptyState } from "../../components/ui";
 import useOperationsApi from "../services/useOperationsApi";
 import { parseRuleList } from "../utils/operations";
@@ -114,26 +116,22 @@ const Pricing = () => {
   };
 
   if (!loading && configs.length === 0) {
-    return <div className="luxury-section"><EmptyState title="No properties" description="Register a hotel to configure its pricing rules." /></div>;
+    return <div className="py-4"><EmptyState title="No properties" description="Register a hotel to configure its pricing rules." /></div>;
   }
 
   return (
-    <div className="luxury-section space-y-6 text-ivory">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="luxury-kicker">Revenue</p>
-          <h1 className="luxury-title">Dynamic Pricing</h1>
-          <p className="luxury-copy">Leave a field blank to inherit the global default. Every rule is validated before it is applied.</p>
-        </div>
-        <Button variant="secondary" icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>
-      </header>
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Dynamic Pricing"
+        description="Leave a field blank to inherit the global default. Every rule is validated before it is applied."
+        actions={<Button variant="secondary" icon={RefreshCw} onClick={load} loading={loading}>Refresh</Button>}
+      />
 
       <form onSubmit={save} className="max-w-4xl space-y-6">
         <Select label="Property" options={configs.map((config) => ({ value: config.hotelId, label: config.hotelName }))}
           value={hotelId} onChange={(e) => setHotelId(e.target.value)} />
 
-        <section className="rounded-2xl border border-line bg-panel/50 p-5">
-          <h2 className="mb-4 text-lg font-semibold text-ivory">Surcharges & discounts</h2>
+        <SectionCard title="Surcharges & discounts">
           <div className="grid gap-4 sm:grid-cols-2">
             {NUMERIC_FIELDS.map((field) => (
               <Input key={field.key} label={field.label} type="number" step="any"
@@ -141,25 +139,26 @@ const Pricing = () => {
                 value={draft[field.key]} onChange={(e) => setValue(field.key, e.target.value)} />
             ))}
           </div>
-        </section>
+        </SectionCard>
 
-        <section className="rounded-2xl border border-line bg-panel/50 p-5">
-          <h2 className="mb-1 text-lg font-semibold text-ivory">Seasonal & length-of-stay rules</h2>
-          <p className="mb-4 text-xs text-ivory/70">JSON arrays. Seasons use MM-DD ranges; stay tiers use minNights and discount (0–1).</p>
+        <SectionCard
+          title="Seasonal & length-of-stay rules"
+          description="JSON arrays. Seasons use MM-DD ranges; stay tiers use minNights and discount (0–1)."
+        >
           <div className="grid gap-4">
             {LIST_FIELDS.map((field) => (
               <label key={field.key} className="block space-y-1.5">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-ivory/60">{field.label}</span>
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted">{field.label}</span>
                 <textarea rows={4} spellCheck={false}
-                  className="luxury-input w-full font-mono text-xs"
+                  className="w-full rounded-lg border border-line bg-sunken px-3 py-2 font-mono text-xs text-adaptive placeholder:text-subtle focus:border-[color:var(--accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/20"
                   placeholder={JSON.stringify(field.key === "seasonalOverrides" ? defaults.seasonalOverrides : defaults.lengthOfStayDiscounts, null, 2)}
                   value={draft[field.key]} onChange={(e) => setValue(field.key, e.target.value)} />
               </label>
             ))}
           </div>
-        </section>
+        </SectionCard>
 
-        {error && <p role="alert" className="rounded-lg border border-alert/40 bg-alert/10 p-3 text-sm text-alert">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-alert/40 bg-[var(--danger-bg)] p-3 text-sm text-alert">{error}</p>}
 
         <div className="flex justify-end">
           <Button type="submit" icon={Save} loading={saving}>Save pricing rules</Button>

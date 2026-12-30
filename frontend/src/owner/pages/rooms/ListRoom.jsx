@@ -1,40 +1,82 @@
 // ListRoom — Owner panel for viewing, editing, and deleting existing rooms
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAppContext } from '../../../context/useAppContext';
 import toast from 'react-hot-toast';
 import { runOptimistic } from '../../../utils/optimistic';
-import { motion } from 'framer-motion';
-import { List, Edit3, Trash2, ChevronDown, X } from 'lucide-react';
+import { List, Edit3, Trash2, ChevronDown, X, Plus, Search, BedDouble, Users, Maximize2 } from 'lucide-react';
+import PageHeader from '../../../components/dashboard/shared/PageHeader';
+import ConfirmModal from '../../../components/dashboard/ConfirmModal';
+import { BED_TYPES } from '../../utils/operations';
 
 // AMENITY_OPTIONS — Available amenity choices for room editing
 const AMENITY_OPTIONS = [
   'Free Wifi', 'Free Breakfast', 'Room Service', 'Mountain View', 'Pool Access',
 ];
 
+const MAINTENANCE_OPTIONS = [
+  { value: 'operational', label: 'Operational' },
+  { value: 'needs_attention', label: 'Needs attention' },
+  { value: 'out_of_service', label: 'Out of service' },
+];
+
 // ListRoom — Owner panel for viewing, filtering, editing, and deleting existing rooms
-const ListRoom = () => {
+const ListRoom = ({ embedded = false, onAddRoom } = {}) => {
   const [rooms, setRooms] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [hotelFilter, setHotelFilter] = useState(null);
   const [roomTypeFilter, setRoomTypeFilter] = useState('all');
+  const [availabilityFilter, setAvailabilityFilter] = useState('all');
+  const [maintenanceFilter, setMaintenanceFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
   const isLoadingRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [editForm, setEditForm] = useState({
     roomType: '', pricePerNight: '', amenities: {}, isAvailable: true,
+    roomNumber: '', bedType: 'unknown', maxGuests: '', floor: '', sizeSqFt: '', maintenanceStatus: 'operational',
   });
   const { axios, getToken, user, currency, selectedHotelId } = useAppContext();
 
-  const scopedRooms = selectedHotelId && selectedHotelId !== 'all'
-    ? rooms.filter((room) => (room.hotel?._id || room.hotel) === selectedHotelId)
+  const hotelOptions = Array.from(
+    new Map(
+      rooms
+        .filter((r) => r.hotel?._id || r.hotel)
+        .map((r) => [
+          String(r.hotel?._id || r.hotel),
+          r.hotel?.name || r.hotelName || 'Hotel',
+        ])
+    ).entries()
+  ).map(([id, name]) => ({ id, name }));
+
+  const activeHotelFilter =
+    hotelFilter !== null
+      ? hotelFilter
+      : selectedHotelId && selectedHotelId !== 'all'
+        ? selectedHotelId
+        : 'all';
+
+  const scopedRooms = activeHotelFilter !== 'all'
+    ? rooms.filter((room) => String(room.hotel?._id || room.hotel) === String(activeHotelFilter))
     : rooms;
 
   const roomTypeOptions = [
     'all', ...Array.from(new Set(scopedRooms.map((room) => room.roomType).filter(Boolean))),
   ];
 
-  const filteredRooms = scopedRooms.filter((room) =>
-    roomTypeFilter === 'all' ? true : room.roomType === roomTypeFilter
-  );
+  const filteredRooms = scopedRooms.filter((room) => {
+    if (roomTypeFilter !== 'all' && room.roomType !== roomTypeFilter) return false;
+    if (availabilityFilter === 'available' && !room.isAvailable) return false;
+    if (availabilityFilter === 'unavailable' && room.isAvailable) return false;
+    if (maintenanceFilter !== 'all' && (room.maintenanceStatus || 'operational') !== maintenanceFilter) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const hay = `${room.roomNumber || ''} ${String(room._id || '').slice(-4)} ${room.roomType || ''} ${room.hotel?.name || ''} ${room.bedType || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   // fetchRooms — Loads all rooms owned by the current user
   const fetchRooms = useCallback(async () => {
@@ -47,7 +89,7 @@ const ListRoom = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (data.success) {
-        setRooms(data.rooms);
+        setRooms(Array.isArray(data.rooms) ? data.rooms : []);
       } else {
         toast.error(data.message);
       }
@@ -109,6 +151,12 @@ const ListRoom = () => {
       pricePerNight: room.pricePerNight ?? '',
       amenities: amenityMap,
       isAvailable: Boolean(room.isAvailable),
+      roomNumber: room.roomNumber || '',
+      bedType: room.bedType || 'unknown',
+      maxGuests: room.maxGuests ?? '',
+      floor: room.floor ?? '',
+      sizeSqFt: room.sizeSqFt ?? '',
+      maintenanceStatus: room.maintenanceStatus || 'operational',
     });
     setEditingRoom(room);
   };
@@ -119,7 +167,7 @@ const ListRoom = () => {
     setIsSaving(false);
   };
 
-  // submitRoomEdit — Saves edited room details (type, price, amenities, availability)
+  // submitRoomEdit — Saves edited room details (type, price, inventory, amenities, availability)
   const submitRoomEdit = async (e) => {
     e.preventDefault();
     if (!editingRoom) return;
@@ -132,6 +180,12 @@ const ListRoom = () => {
       pricePerNight: Number(editForm.pricePerNight),
       isAvailable: editForm.isAvailable,
       amenities: Object.keys(editForm.amenities).filter((key) => editForm.amenities[key]),
+      roomNumber: editForm.roomNumber.trim(),
+      bedType: editForm.bedType || 'unknown',
+      maintenanceStatus: editForm.maintenanceStatus || 'operational',
+      ...(editForm.maxGuests !== '' ? { maxGuests: Number(editForm.maxGuests) } : {}),
+      ...(editForm.floor !== '' ? { floor: Number(editForm.floor) } : {}),
+      ...(editForm.sizeSqFt !== '' ? { sizeSqFt: Number(editForm.sizeSqFt) } : {}),
     };
     if (Number.isNaN(payload.pricePerNight) || payload.pricePerNight < 0) {
       toast.error('Please enter a valid price');
@@ -171,191 +225,397 @@ const ListRoom = () => {
     return () => { cancelled = true; };
   }, [user, fetchRooms]);
 
-  return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      className="space-y-6 pb-10"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-adaptive tracking-tight">Room Listings</h1>
-          <p className="text-sm text-adaptive/40 mt-1">
-            Manage all your room listings, update pricing, and control availability.
-          </p>
-        </div>
-        <div className="relative">
-          <select
-            value={roomTypeFilter}
-            onChange={(e) => setRoomTypeFilter(e.target.value)}
-            className="appearance-none pl-3 pr-8 py-2 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
-          >
-            {roomTypeOptions.map((option) => (
-              <option key={option} value={option} className="bg-ink">
-                {option === 'all' ? 'All Room Types' : option}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
-        </div>
+  const filterControls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Search rooms"
+          placeholder="Room # or type..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-44 rounded-lg border border-line bg-panel py-2 pl-8 pr-3 text-sm text-adaptive placeholder:text-muted outline-none focus:border-[color:var(--accent)]"
+        />
       </div>
+      <div className="relative">
+        <select
+          aria-label="Filter by hotel"
+          value={activeHotelFilter}
+          onChange={(e) => setHotelFilter(e.target.value)}
+          className="appearance-none rounded-lg border border-line bg-panel py-2 pl-3 pr-8 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)] cursor-pointer"
+        >
+          <option value="all">All Hotels</option>
+          {hotelOptions.map((h) => (
+            <option key={h.id} value={h.id}>{h.name}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+      </div>
+      <div className="relative">
+        <select
+          aria-label="Filter by room type"
+          value={roomTypeFilter}
+          onChange={(e) => setRoomTypeFilter(e.target.value)}
+          className="appearance-none rounded-lg border border-line bg-panel py-2 pl-3 pr-8 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)] cursor-pointer"
+        >
+          {roomTypeOptions.map((option) => (
+            <option key={option} value={option}>
+              {option === 'all' ? 'All Room Types' : option}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+      </div>
+      <div className="relative">
+        <select
+          aria-label="Filter by availability"
+          value={availabilityFilter}
+          onChange={(e) => setAvailabilityFilter(e.target.value)}
+          className="appearance-none rounded-lg border border-line bg-panel py-2 pl-3 pr-8 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)] cursor-pointer"
+        >
+          <option value="all">All Availability</option>
+          <option value="available">Available</option>
+          <option value="unavailable">Unavailable</option>
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+      </div>
+      <div className="relative">
+        <select
+          aria-label="Filter by maintenance"
+          value={maintenanceFilter}
+          onChange={(e) => setMaintenanceFilter(e.target.value)}
+          className="appearance-none rounded-lg border border-line bg-panel py-2 pl-3 pr-8 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)] cursor-pointer"
+        >
+          <option value="all">All States</option>
+          {MAINTENANCE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+      </div>
+      {onAddRoom ? (
+        <button
+          type="button"
+          onClick={onAddRoom}
+          className="press-scale inline-flex items-center gap-1.5 rounded-lg bg-gold px-3.5 py-2 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Add Room</span>
+        </button>
+      ) : (
+        <Link
+          to="/Owner/add-room"
+          className="press-scale inline-flex items-center gap-1.5 rounded-lg bg-gold px-3.5 py-2 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Add Room</span>
+        </Link>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 pb-10">
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {filterControls}
+        </div>
+      ) : (
+        <PageHeader
+          title="Rooms & Inventory"
+          description="Manage room listings, physical inventory, pricing, and availability."
+          actions={filterControls}
+        />
+      )}
 
       {rooms.length === 0 && !isLoading ? (
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-gold/20 flex items-center justify-center">
-            <List className="w-6 h-6 text-gold/60" />
+        <div className="rounded-xl border border-line bg-panel p-12 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--accent)]/30 bg-[var(--accent-soft)]">
+            <List className="h-5 w-5 text-gold" aria-hidden="true" />
           </div>
-          <p className="text-adaptive/50">No rooms listed yet. Add your first room to get started.</p>
+          <p className="text-sm text-muted">No rooms listed yet. Add your first room to get started.</p>
+          {onAddRoom ? (
+            <button
+              type="button"
+              onClick={onAddRoom}
+              className="press-scale mt-4 inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-xs font-semibold text-on-accent"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Add Room</span>
+            </button>
+          ) : (
+            <Link
+              to="/Owner/add-room"
+              className="press-scale mt-4 inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-xs font-semibold text-on-accent"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Add Room</span>
+            </Link>
+          )}
         </div>
       ) : filteredRooms.length === 0 ? (
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-12 text-center">
-          <p className="text-adaptive/50">No rooms match the selected room type.</p>
+        <div className="rounded-xl border border-line bg-panel p-12 text-center">
+          <p className="text-sm text-muted">No rooms match the selected room type.</p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredRooms.map((room) => (
-            <motion.div
+            <article
               key={room._id}
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              className="group rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden hover:border-adaptive/[0.12] transition-all"
+              className="group overflow-hidden rounded-xl border border-line bg-panel transition-colors hover:border-[var(--border-strong)]"
             >
               {room.images && room.images[0] ? (
-                <div className="aspect-video bg-adaptive/[0.02] overflow-hidden">
-                  <img src={room.images[0]} alt={room.roomType} width={400} height={225} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <div className="aspect-video overflow-hidden bg-sunken img-hairline">
+                  <img src={room.images[0]} alt={room.roomType} width={400} height={225} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
               ) : (
-                <div className="aspect-video bg-gradient-to-br from-white/[0.04] to-white/[0.02] flex items-center justify-center">
-                  <span className="text-adaptive/20 text-sm">No image</span>
+                <div className="flex aspect-video items-center justify-center bg-sunken">
+                  <span className="text-sm text-muted">No image</span>
                 </div>
               )}
 
-              <div className="p-4 space-y-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="font-semibold text-adaptive">{room.roomType}</h3>
+              <div className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate font-semibold text-adaptive">{room.roomType}</h3>
                     {room.hotel?.name && (
-                      <p className="text-xs text-adaptive/40">{room.hotel.name}</p>
+                      <p className="truncate text-xs text-muted">{room.hotel.name}</p>
                     )}
-                    <p className="text-lg font-bold text-gold font-space mt-1">
+                    <p className="mt-1 text-lg font-semibold text-gold tabular-nums">
                       {currency}{room.pricePerNight}
-                      <span className="text-xs text-adaptive/30 font-normal"> / night</span>
+                      <span className="text-xs font-normal text-muted"> / night</span>
                     </p>
                   </div>
-                  <span
-                    className={`px-2 py-0.5 text-[10px] font-medium rounded-full border ${
-                      room.isAvailable
-                        ? "border-ok/20 bg-ok/10 text-ok"
-                        : "border-alert/20 bg-alert/10 text-alert"
-                    }`}
-                  >
-                    {room.isAvailable ? "Available" : "Unavailable"}
-                  </span>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        room.isAvailable
+                          ? "border-[color:var(--success)]/30 bg-[var(--success-bg)] text-[color:var(--success)]"
+                          : "border-alert/30 bg-[var(--danger-bg)] text-alert"
+                      }`}
+                    >
+                      {room.isAvailable ? "Available" : "Unavailable"}
+                    </span>
+                    {room.maintenanceStatus && room.maintenanceStatus !== "operational" && (
+                      <span className="rounded-full border border-warn/30 bg-warn/10 px-2 py-0.5 text-[10px] font-medium text-warn capitalize">
+                        {room.maintenanceStatus.replace(/_/g, " ")}
+                      </span>
+                    )}
+                  </div>
                 </div>
+
+                {(room.bedType && room.bedType !== "unknown") || room.maxGuests || room.sizeSqFt || room.floor !== undefined ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                    {room.bedType && room.bedType !== "unknown" && (
+                      <span className="inline-flex items-center gap-1 capitalize">
+                        <BedDouble className="h-3 w-3" aria-hidden="true" />
+                        {room.bedType}
+                      </span>
+                    )}
+                    {room.maxGuests ? (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Users className="h-3 w-3" aria-hidden="true" />
+                        {room.maxGuests} guests
+                      </span>
+                    ) : null}
+                    {room.sizeSqFt ? (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                        {room.sizeSqFt} sq ft
+                      </span>
+                    ) : null}
+                    {room.floor !== undefined && room.floor !== null && room.floor !== "" && (
+                      <span className="tabular-nums">Floor {room.floor}</span>
+                    )}
+                  </div>
+                ) : null}
 
                 {room.amenities && room.amenities.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {room.amenities.slice(0, 3).map((amenity, idx) => (
-                      <span key={idx} className="text-[10px] bg-adaptive/[0.04] text-adaptive/50 px-2 py-0.5 rounded">
+                      <span key={idx} className="rounded bg-sunken px-2 py-0.5 text-[11px] text-muted">
                         {amenity}
                       </span>
                     ))}
                     {room.amenities.length > 3 && (
-                      <span className="text-[10px] text-adaptive/30 px-2 py-0.5">
+                      <span className="px-2 py-0.5 text-[11px] text-subtle">
                         +{room.amenities.length - 3} more
                       </span>
                     )}
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-adaptive/[0.06] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-adaptive/40">Available</span>
-                    <label className="relative inline-flex items-center cursor-pointer">
+                <div className="flex items-center justify-between border-t border-line pt-3">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <span className="text-xs text-muted">Available</span>
+                    <span className="relative inline-flex items-center">
                       <input
                         type="checkbox"
                         className="sr-only peer"
                         checked={room.isAvailable}
                         onChange={() => toggleAvailability(room._id)}
                       />
-                      <div className="h-5 w-9 rounded-full bg-adaptive/[0.08] peer peer-checked:bg-ok/30 transition-colors" />
-                      <span className="absolute left-0.5 top-0.5 w-4 h-4 bg-adaptive/60 rounded-full transition-transform duration-200 peer-checked:translate-x-4 peer-checked:bg-ok" />
-                    </label>
-                  </div>
+                      <span className="h-5 w-9 rounded-full border border-line bg-sunken transition-colors peer-checked:border-[color:var(--success)]/40 peer-checked:bg-[var(--success-bg)] peer-focus-visible:ring-2 peer-focus-visible:ring-[color:var(--accent)]" />
+                      <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-muted transition-transform duration-150 peer-checked:translate-x-4 peer-checked:bg-[color:var(--success)]" />
+                    </span>
+                  </label>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
-                      className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-gold hover:border-gold/20 hover:bg-gold/10 transition-all"
+                      type="button"
+                      className="press-scale rounded-lg border border-line bg-sunken p-1.5 text-muted transition-colors hover:border-[color:var(--accent)]/40 hover:text-gold"
                       onClick={() => openEditModal(room)}
+                      aria-label={`Edit ${room.roomType}`}
                       title="Edit"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
-                      className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/40 hover:text-alert hover:border-alert/20 hover:bg-alert/10 transition-all"
-                      onClick={() => window.confirm('Are you sure you want to delete this room?') && deleteRoom(room._id)}
+                      type="button"
+                      className="press-scale rounded-lg border border-line bg-sunken p-1.5 text-muted transition-colors hover:border-alert/40 hover:bg-[var(--danger-bg)] hover:text-alert"
+                      onClick={() => setDeleteTarget(room)}
+                      aria-label={`Delete ${room.roomType}`}
                       title="Delete"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </article>
           ))}
         </div>
       )}
 
       {editingRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <motion.form
-            initial={false}
-            animate={{ opacity: 1, scale: 1 }}
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[var(--overlay)] p-4">
+          <form
             onSubmit={submitRoomEdit}
-            className="w-full max-w-xl rounded-2xl border border-adaptive/[0.06] bg-ink/95 backdrop-blur-xl p-6 space-y-5 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-room-title"
+            className="w-full max-w-xl space-y-5 rounded-xl border border-line bg-panel p-6 shadow-[var(--shadow-lg)]"
           >
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between border-b border-line pb-4">
               <div>
-                <h3 className="text-lg font-semibold text-adaptive">Edit Room</h3>
-                <p className="text-sm text-adaptive/40">Update room details and save changes.</p>
+                <h3 id="edit-room-title" className="text-lg font-semibold text-adaptive">Edit Room</h3>
+                <p className="text-sm text-muted">Update room details and save changes.</p>
               </div>
-              <button type="button" onClick={closeEditModal} className="p-1 rounded-lg hover:bg-adaptive/[0.06] transition-colors">
-                <X className="w-4 h-4 text-adaptive/40" />
+              <button type="button" onClick={closeEditModal} aria-label="Close modal" className="press-scale rounded-lg p-1.5 text-muted transition-colors hover:bg-sunken hover:text-adaptive">
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Room Type</p>
+                <label className="mb-1.5 block text-sm font-medium text-muted">Room Type</label>
                 <div className="relative">
                   <select
                     value={editForm.roomType}
                     onChange={(e) => setEditForm((prev) => ({ ...prev, roomType: e.target.value }))}
-                    className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
+                    className="w-full appearance-none rounded-lg border border-line bg-sunken py-2.5 pl-3 pr-8 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)] cursor-pointer"
                   >
-                    <option value="" className="bg-ink">Select room type</option>
-                    <option value="Single Bed" className="bg-ink">Single Bed</option>
-                    <option value="Double Bed" className="bg-ink">Double Bed</option>
-                    <option value="Luxury Room" className="bg-ink">Luxury Room</option>
-                    <option value="Family Suite" className="bg-ink">Family Suite</option>
+                    <option value="">Select room type</option>
+                    <option value="Single Bed">Single Bed</option>
+                    <option value="Double Bed">Double Bed</option>
+                    <option value="Deluxe Room">Deluxe Room</option>
+                    <option value="Luxury Room">Luxury Room</option>
+                    <option value="Family Suite">Family Suite</option>
+                    <option value="Presidential Suite">Presidential Suite</option>
                   </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
                 </div>
               </div>
               <div>
-                <p className="text-sm font-medium text-adaptive/60 mb-1.5">Price / night</p>
+                <label className="mb-1.5 block text-sm font-medium text-muted">Price / night</label>
                 <input
                   type="number"
                   min={0}
                   value={editForm.pricePerNight}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, pricePerNight: e.target.value }))}
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors"
+                  className="w-full rounded-lg border border-line bg-sunken px-3 py-2.5 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)] tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Room No.</label>
+                <input
+                  type="text"
+                  placeholder="101"
+                  value={editForm.roomNumber}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, roomNumber: e.target.value }))}
+                  className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Bed Type</label>
+                <div className="relative">
+                  <select
+                    value={editForm.bedType}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, bedType: e.target.value }))}
+                    className="w-full appearance-none rounded-lg border border-line bg-sunken py-2 pl-3 pr-7 text-sm text-adaptive outline-none focus:border-[color:var(--accent)] cursor-pointer"
+                  >
+                    {BED_TYPES.map((b) => (
+                      <option key={b.value} value={b.value}>{b.label}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Maintenance</label>
+                <div className="relative">
+                  <select
+                    value={editForm.maintenanceStatus}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, maintenanceStatus: e.target.value }))}
+                    className="w-full appearance-none rounded-lg border border-line bg-sunken py-2 pl-3 pr-7 text-sm text-adaptive outline-none focus:border-[color:var(--accent)] cursor-pointer"
+                  >
+                    {MAINTENANCE_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>{m.label}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Max Guests</label>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="2"
+                  value={editForm.maxGuests}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, maxGuests: e.target.value }))}
+                  className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)] tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Floor</label>
+                <input
+                  type="number"
+                  placeholder="1"
+                  value={editForm.floor}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, floor: e.target.value }))}
+                  className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)] tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Size (sq ft)</label>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="350"
+                  value={editForm.sizeSqFt}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, sizeSqFt: e.target.value }))}
+                  className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)] tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <p className="text-sm font-medium text-adaptive/60 mb-2">Amenities</p>
+              <p className="mb-2 text-sm font-medium text-muted">Amenities</p>
               <div className="flex flex-wrap gap-2">
                 {AMENITY_OPTIONS.map((amenity) => (
                   <button
@@ -367,10 +627,10 @@ const ListRoom = () => {
                         amenities: { ...prev.amenities, [amenity]: !prev.amenities[amenity] },
                       }))
                     }
-                    className={`px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
+                    className={`press-scale rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                       editForm.amenities[amenity]
-                        ? "border-gold/30 bg-gold/10 text-gold"
-                        : "border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/50"
+                        ? "border-[color:var(--accent)]/40 bg-[var(--accent-soft)] text-gold"
+                        : "border-line bg-sunken text-muted hover:text-adaptive"
                     }`}
                   >
                     {amenity}
@@ -379,36 +639,49 @@ const ListRoom = () => {
               </div>
             </div>
 
-            <label className="flex items-center gap-3 cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
                 checked={editForm.isAvailable}
                 onChange={(e) => setEditForm((prev) => ({ ...prev, isAvailable: e.target.checked }))}
-                className="w-4 h-4 rounded border-adaptive/[0.08] bg-adaptive/[0.04] text-gold focus:ring-gold/30"
+                className="h-4 w-4 rounded border-line bg-sunken accent-[var(--accent)]"
               />
-              <span className="text-sm text-adaptive/70">Room is available for booking</span>
+              <span className="text-sm text-adaptive">Room is available for booking</span>
             </label>
 
-            <div className="pt-2 border-t border-adaptive/[0.06] flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
               <button
                 type="button"
                 onClick={closeEditModal}
-                className="px-4 py-2 text-sm font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/50 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all"
+                className="press-scale rounded-lg border border-line bg-panel px-4 py-2 text-sm font-medium text-adaptive transition-colors hover:bg-sunken"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-4 py-2 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all disabled:opacity-50"
+                className="press-scale rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
-          </motion.form>
+          </form>
         </div>
       )}
-    </motion.div>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Room"
+        message={`Are you sure you want to delete "${deleteTarget?.roomType}"? This action cannot be undone.`}
+        confirmLabel="Delete Room"
+        onConfirm={() => {
+          const id = deleteTarget?._id;
+          setDeleteTarget(null);
+          if (id) deleteRoom(id);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
   );
 };
 

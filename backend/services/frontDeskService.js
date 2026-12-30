@@ -1,11 +1,14 @@
 // frontDeskService.js — check-in, check-out, walk-in and room assignment.
 // Every write first proves the room belongs to the owner AND is free for the stay.
+import { randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
 import Booking from '../models/Booking.js'
 import Room from '../models/Room.js'
 import { BOOKING_STATUS } from '../constants/bookingStatuses.js'
 import { acquireLock, releaseLock } from '../utils/redisClient.js'
 import { getOwnedHotelIds } from '../utils/ownerScope.js'
+import { notifyPaymentReceived } from '../utils/notificationHelper.js'
+import { normalizeCurrency } from '../utils/paymentLedger.js'
 import bookingService from './bookingService.js'
 
 const fail = (message, status = 400) => {
@@ -154,12 +157,12 @@ const assignRoom = async ({ ownerId, bookingId, roomId }) => {
   return booking
 }
 
-const checkIn = async ({ ownerId, bookingId }) => {
+const checkIn = async ({ ownerId, bookingId, markPaid = false }) => {
   const booking = await assertOwnedBooking(ownerId, bookingId)
   if (![BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.PENDING].includes(booking.status)) {
     fail(`Cannot check in a ${booking.status} booking`, 409)
   }
-  if (booking.status === BOOKING_STATUS.PENDING && !booking.isPaid) {
+  if (booking.status === BOOKING_STATUS.PENDING && !booking.isPaid && !markPaid) {
     fail('Confirm the booking or mark it paid before check-in', 409)
   }
   if (new Date(booking.checkOutDate).getTime() <= Date.now()) {
@@ -177,9 +180,31 @@ const checkIn = async ({ ownerId, bookingId }) => {
     excludeBookingId: bookingId,
   })
 
+  const collectPayment = Boolean(markPaid) && !booking.isPaid
+  if (collectPayment) {
+    if (booking.paymentMethod === 'Stripe' || booking.paymentIntentId || booking.paymentState !== 'unpaid') {
+      fail('Stripe payments can only be updated by Stripe', 409)
+    }
+    booking.isPaid = true
+  }
+
   booking.status = BOOKING_STATUS.CHECKED_IN
   booking.checkedInAt = new Date()
   await booking.save()
+
+  if (collectPayment) {
+    await bookingService.recordFinancialAudit({
+      eventKey: `owner_payment:${randomUUID()}`,
+      action: 'owner.payment.update',
+      outcome: 'marked_paid',
+      booking,
+      currency: normalizeCurrency(),
+      actor: String(ownerId),
+      reason: 'pay_at_hotel_checkin',
+    })
+    notifyPaymentReceived(booking)
+  }
+
   return booking
 }
 

@@ -137,6 +137,8 @@ describe('BookingModal Stripe Embedded Checkout', () => {
           checkInDate: '2026-12-18',
           checkOutDate: '2026-12-19',
           guests: 2,
+          guestDisplayName: 'Test Guest',
+          guestEmail: 'guest@example.com',
           paymentMethod: 'Stripe',
         }),
         expect.any(Object)

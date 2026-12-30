@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppContext } from "../../context/useAppContext";
 import toast from "react-hot-toast";
-import { motion } from "framer-motion";
-import { CreditCard, Search, ChevronDown, Building2, Trash2, CheckCircle, XCircle, RotateCcw } from "lucide-react";
+import { Search, ChevronDown, Building2, Trash2, CheckCircle, XCircle } from "lucide-react";
 import ConfirmModal from "../../components/dashboard/ConfirmModal";
 import Pagination from "../../components/dashboard/shared/Pagination";
+import PageHeader from "../../components/dashboard/shared/PageHeader";
+import SectionCard from "../../components/dashboard/shared/SectionCard";
 
 const PER_PAGE = 10;
 
@@ -168,110 +169,96 @@ const PaymentManagement = () => {
   );
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      className="space-y-6 pb-10"
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-adaptive tracking-tight">Payment Management</h1>
-          <p className="text-sm text-adaptive/40 mt-1">
-            Manage booking payment status and methods for your properties.
-          </p>
-        </div>
-        {hotels.length > 0 && (
-          <div className="relative">
-            <select
-              value={selectedHotelId}
-              onChange={handleHotelFilterChange}
-              className="appearance-none pl-9 pr-8 py-2 text-sm rounded-xl border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 outline-none focus:border-gold/30 transition-colors cursor-pointer"
-            >
-              <option value="all" className="bg-ink">All Properties</option>
-              {hotels.map((hotel) => (
-                <option key={hotel._id} value={hotel._id} className="bg-ink">{hotel.name}</option>
-              ))}
-            </select>
-            <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-adaptive/30 pointer-events-none" />
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30 pointer-events-none" />
-          </div>
-        )}
-      </div>
-
-      <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden">
-        <div className="p-5 border-b border-adaptive/[0.06]">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-ok/10 border border-ok/20 flex items-center justify-center">
-                <CreditCard className="w-4 h-4 text-ok" />
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-adaptive">Booking Payments</h3>
-                <p className="text-xs text-adaptive/40">Update status and method from one screen</p>
-              </div>
-            </div>
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        title="Payment Management"
+        description="Manage booking payment status and methods for your properties."
+        actions={
+          hotels.length > 0 && (
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-adaptive/30" />
-              <input
-                type="text"
-                placeholder="Search..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-48 pl-9 pr-3 py-2 text-xs rounded-lg border border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/70 placeholder:text-adaptive/30 outline-none focus:border-gold/30 transition-colors"
-              />
+              <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <select
+                aria-label="Filter payments by property"
+                value={selectedHotelId}
+                onChange={handleHotelFilterChange}
+                className="cursor-pointer appearance-none rounded-lg border border-line bg-panel py-2 pl-9 pr-8 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)]"
+              >
+                <option value="all">All Properties</option>
+                {hotels.map((hotel) => (
+                  <option key={hotel._id} value={hotel._id}>{hotel.name}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
             </div>
-          </div>
-        </div>
+          )
+        }
+      />
 
+      <SectionCard
+        title="Booking Payments"
+        description="Update status and method from one screen"
+        action={
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Search payments"
+              placeholder="Search guest, hotel, room..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-56 rounded-lg border border-line bg-sunken py-1.5 pl-9 pr-3 text-xs text-adaptive placeholder:text-subtle outline-none transition-colors focus:border-[color:var(--accent)]"
+            />
+          </div>
+        }
+        bodyClassName="p-0 overflow-hidden"
+      >
         {loading ? (
-          <div className="p-8">
-            <div className="flex items-center gap-3">
-              <div className="w-5 h-5 rounded-full border-2 border-gold/30 border-t-[var(--color-primary)] animate-spin" />
-              <span className="text-sm text-adaptive/40">Loading payment records...</span>
-            </div>
+          <div className="flex items-center gap-3 p-8">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[color:var(--accent)]/30 border-t-[var(--accent)]" />
+            <span className="text-sm text-muted">Loading payment records...</span>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-adaptive/30 text-sm">No bookings found for this filter.</div>
+          <div className="p-10 text-center text-sm text-muted">No bookings found for this filter.</div>
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-adaptive/[0.06]">
+                  <tr className="border-b border-line bg-sunken/50">
                     {["Guest", "Hotel", "Room", "Total", "Method", "Status", "Refund", "Actions"].map((h) => (
-                      <th key={h} className="py-3 px-4 text-left text-xs font-medium text-adaptive/40 uppercase tracking-wider">
+                      <th key={h} className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
                         {h}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-line">
                   {paginated.map((item) => (
-                    <tr key={item._id} className="border-b border-adaptive/[0.03] hover:bg-adaptive/[0.02] transition-colors">
+                    <tr key={item._id} className="transition-colors hover:bg-sunken/60">
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gold/20 to-gold/5 border border-adaptive/[0.06] flex items-center justify-center">
-                            <span className="text-[10px] font-medium text-adaptive/60">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[color:var(--accent)]/30 bg-[var(--accent-soft)]">
+                            <span className="text-[11px] font-semibold text-gold">
                               {(item.guestDisplayName || item.user?.name || item.user?.username || "G").charAt(0).toUpperCase()}
                             </span>
                           </div>
-                          <span className="text-adaptive/80">{item.guestDisplayName || item.user?.name || item.user?.username || "Guest"}</span>
+                          <span className="font-medium text-adaptive">{item.guestDisplayName || item.user?.name || item.user?.username || "Guest"}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-adaptive/60">{item.hotel?.name || "Hotel"}</td>
-                      <td className="py-3 px-4 text-adaptive/60">{item.room?.roomType || "Room"}</td>
-                      <td className="py-3 px-4 text-adaptive font-space">{formatPrice(item.totalPrice)}</td>
+                      <td className="py-3 px-4 text-muted">{item.hotel?.name || "Hotel"}</td>
+                      <td className="py-3 px-4 text-muted">{item.room?.roomType || "Room"}</td>
+                      <td className="py-3 px-4 font-medium text-adaptive tabular-nums">{formatPrice(item.totalPrice)}</td>
                       <td className="py-3 px-4">
-                        <span className={`inline-block px-2 py-0.5 text-[10px] font-medium rounded-full border ${METHOD_BADGE[item.paymentMethod] || "border-adaptive/[0.06] bg-adaptive/[0.04] text-adaptive/60"}`}>
+                        <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${METHOD_BADGE[item.paymentMethod] || "border-line bg-sunken text-muted"}`}>
                           {item.paymentMethod || "N/A"}
                         </span>
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-block px-2 py-0.5 text-[10px] font-medium rounded-full border ${
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                             item.isPaid
-                              ? "border-ok/20 bg-ok/10 text-ok"
-                              : "border-warn/20 bg-warn/10 text-warn"
+                              ? "border-[color:var(--success)]/30 bg-[var(--success-bg)] text-[color:var(--success)]"
+                              : "border-[color:var(--warning)]/30 bg-[var(--warning-bg)] text-[color:var(--warning)]"
                           }`}
                         >
                           {item.isPaid ? "Paid" : "Unpaid"}
@@ -281,58 +268,68 @@ const PaymentManagement = () => {
                         {item.refundStatus === "pending" ? (
                           <div className="flex items-center gap-1">
                             <button
+                              type="button"
                               onClick={() => handleRefund(item._id, "approved")}
                               disabled={refundingId === item._id}
-                              className="p-1 rounded border border-ok/20 text-ok/70 hover:text-ok hover:bg-ok/10 transition disabled:opacity-40"
+                              aria-label="Approve Refund"
+                              className="press-scale rounded border border-[color:var(--success)]/30 p-1 text-[color:var(--success)] transition-colors hover:bg-[var(--success-bg)] disabled:opacity-40"
                               title="Approve Refund"
                             >
-                              <CheckCircle className="w-3.5 h-3.5" />
+                              <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleRefund(item._id, "denied")}
                               disabled={refundingId === item._id}
-                              className="p-1 rounded border border-alert/20 text-alert/70 hover:text-alert hover:bg-alert/10 transition disabled:opacity-40"
+                              aria-label="Deny Refund"
+                              className="press-scale rounded border border-alert/30 p-1 text-alert transition-colors hover:bg-[var(--danger-bg)] disabled:opacity-40"
                               title="Deny Refund"
                             >
-                              <XCircle className="w-3.5 h-3.5" />
+                              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
-                            <span className="text-[10px] text-yellow-400 ml-1">Pending</span>
+                            <span className="ml-1 text-[11px] text-[color:var(--warning)]">Pending</span>
                           </div>
                         ) : item.refundStatus === "approved" ? (
-                          <span className="text-[10px] text-green-400">Approved</span>
+                          <span className="text-[11px] text-[color:var(--success)]">Approved</span>
                         ) : item.refundStatus === "denied" ? (
-                          <span className="text-[10px] text-red-400">Denied</span>
+                          <span className="text-[11px] text-alert">Denied</span>
                         ) : item.refundStatus === "refunded" ? (
-                          <span className="text-[10px] text-blue-400">Refunded</span>
+                          <span className="text-[11px] text-[color:var(--info)]">Refunded</span>
                         ) : (
-                          <span className="text-[10px] text-adaptive/30">—</span>
+                          <span className="text-[11px] text-subtle">—</span>
                         )}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => updatePayment(item._id, true)}
                             disabled={updatingId === item._id || deletingId === item._id || item.status === "cancelled" || refundingId === item._id}
-                            className="p-1.5 rounded-lg border border-adaptive/[0.06] text-ok/50 hover:text-ok hover:border-ok/20 hover:bg-ok/10 transition-all disabled:opacity-40"
+                            aria-label="Mark Paid"
+                            className="press-scale rounded-lg border border-line bg-sunken p-1.5 text-muted transition-colors hover:border-[color:var(--success)]/30 hover:bg-[var(--success-bg)] hover:text-[color:var(--success)] disabled:opacity-40"
                             title="Mark Paid"
                           >
-                            <CheckCircle className="w-3.5 h-3.5" />
+                            <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => updatePayment(item._id, false)}
                             disabled={updatingId === item._id || deletingId === item._id || item.status === "cancelled" || refundingId === item._id}
-                            className="p-1.5 rounded-lg border border-adaptive/[0.06] text-warn/50 hover:text-warn hover:border-warn/20 hover:bg-warn/10 transition-all disabled:opacity-40"
+                            aria-label="Mark Unpaid"
+                            className="press-scale rounded-lg border border-line bg-sunken p-1.5 text-muted transition-colors hover:border-[color:var(--warning)]/30 hover:bg-[var(--warning-bg)] hover:text-[color:var(--warning)] disabled:opacity-40"
                             title="Mark Unpaid"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => requestConfirm(item._id, "Delete Booking", "Delete this booking record? This action cannot be undone.")}
                             disabled={updatingId === item._id || deletingId === item._id || refundingId === item._id}
-                            className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-alert hover:border-alert/20 hover:bg-alert/10 transition-all disabled:opacity-40"
+                            aria-label="Delete Booking"
+                            className="press-scale rounded-lg border border-line bg-sunken p-1.5 text-muted transition-colors hover:border-alert/30 hover:bg-[var(--danger-bg)] hover:text-alert disabled:opacity-40"
                             title="Delete"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -346,7 +343,7 @@ const PaymentManagement = () => {
             </div>
           </>
         )}
-      </div>
+      </SectionCard>
 
       <ConfirmModal
         open={confirmState.open}
@@ -356,7 +353,7 @@ const PaymentManagement = () => {
         onConfirm={handleConfirmed}
         onCancel={() => setConfirmState({ open: false, id: null, title: "", message: "" })}
       />
-    </motion.div>
+    </div>
   );
 };
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Bell,
   LogOut,
@@ -85,6 +85,7 @@ const Navbar = ({ onOpenNav }) => {
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [refreshingRole, setRefreshingRole] = useState(false);
   const menusRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
   const pageTitle = getBreadcrumbTitle(location.pathname);
   const commandItems = getCommandItems(userRole || user?.publicMetadata?.role || "owner");
 
@@ -311,12 +312,12 @@ const Navbar = ({ onOpenNav }) => {
                 )}
               </button>
 
-              <AnimatePresence>
+              <AnimatePresence initial={false}>
                 {showNotifications && (
                   <motion.div
-                    initial={false}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     transition={{ duration: 0.15 }}
                     className="absolute right-0 top-11 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow-lg)]"
                   >
@@ -326,14 +327,14 @@ const Navbar = ({ onOpenNav }) => {
                         <button
                           type="button"
                           onClick={handleMarkAllAsRead}
-                          className="flex items-center gap-1 text-xs font-medium text-gold hover:text-[var(--accent-hover)]"
+                          className="press-scale flex items-center gap-1 text-xs font-medium text-gold hover:text-[var(--accent-hover)]"
                         >
                           <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                           Mark all read
                         </button>
                       )}
                     </div>
-                    <div className="max-h-80 overflow-y-auto">
+                    <div className="max-h-80 overflow-y-auto overscroll-contain">
                       {loadingNotifs && notifications.length === 0 ? (
                         <div className="flex items-center justify-center py-8">
                           <Loader2 className="h-5 w-5 animate-spin text-muted" aria-hidden="true" />
@@ -399,12 +400,12 @@ const Navbar = ({ onOpenNav }) => {
                 <ChevronDown className="hidden h-3 w-3 text-muted sm:block" aria-hidden="true" />
               </button>
 
-              <AnimatePresence>
+              <AnimatePresence initial={false}>
                 {showProfile && (
                   <motion.div
-                    initial={false}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     transition={{ duration: 0.15 }}
                     role="menu"
                     className="absolute right-0 top-11 w-56 overflow-hidden rounded-xl border border-line bg-panel shadow-[var(--shadow-lg)]"

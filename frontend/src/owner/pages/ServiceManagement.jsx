@@ -1,11 +1,12 @@
 // ServiceManagement — Owner panel for managing guest room service requests
 import { useEffect, useState, useMemo, useCallback } from "react"
-import { motion } from "framer-motion"
 import { useAppContext } from "../../context/useAppContext"
 import { toast } from "react-hot-toast"
 import { ConciergeBell, CheckCircle, XCircle } from "lucide-react"
 import ConfirmModal from "../../components/dashboard/ConfirmModal"
 import { TableSkeleton } from "../../components/ui/Skeletons"
+import PageHeader from "../../components/dashboard/shared/PageHeader"
+import SectionCard from "../../components/dashboard/shared/SectionCard"
 
 // SERVICE_TYPES — Supported room service categories
 const SERVICE_TYPES = ["Housekeeping", "Maintenance", "Room Service", "Other"]
@@ -109,64 +110,65 @@ const ServiceManagement = () => {
   // formatDate — Formats a date value to a locale string or dash if empty
   const formatDate = (v) => (v ? new Date(v).toLocaleString() : "-")
 
-  // statusBadge — Returns Tailwind class string for a given status badge style
   const statusBadge = (status) => {
     const map = {
-      pending: "bg-amber-900/30 text-amber-400 border-amber-700/30",
-      assigned: "bg-blue-900/30 text-blue-400 border-blue-700/30",
-      completed: "bg-emerald-900/30 text-emerald-400 border-emerald-700/30",
-      cancelled: "bg-rose-900/30 text-rose-400 border-rose-700/30",
+      pending: "bg-[var(--warning-bg)] text-[color:var(--warning)] border-[color:var(--warning)]/30",
+      assigned: "bg-[var(--info-bg)] text-[color:var(--info)] border-[color:var(--info)]/30",
+      completed: "bg-[var(--success-bg)] text-[color:var(--success)] border-[color:var(--success)]/30",
+      cancelled: "bg-[var(--danger-bg)] text-[color:var(--danger)] border-[color:var(--danger)]/30",
     }
-    return map[status] || ""
+    return map[status] || "bg-sunken text-muted border-line"
   }
 
   const statCards = [
-    { label: "Total", value: stats.total, color: "from-slate-500/20 to-slate-600/10 border-slate-500/30", textColor: "text-slate-300" },
-    { label: "Pending", value: stats.pending, color: "from-amber-500/20 to-amber-600/10 border-amber-500/30", textColor: "text-amber-400" },
-    { label: "Assigned", value: stats.assigned, color: "from-blue-500/20 to-blue-600/10 border-blue-500/30", textColor: "text-blue-400" },
-    { label: "Completed", value: stats.completed, color: "from-emerald-500/20 to-emerald-600/10 border-emerald-500/30", textColor: "text-emerald-400" },
-    { label: "Cancelled", value: stats.cancelled, color: "from-rose-500/20 to-rose-600/10 border-rose-500/30", textColor: "text-rose-400" },
+    { label: "Total", value: stats.total, textColor: "text-adaptive" },
+    { label: "Pending", value: stats.pending, textColor: "text-[color:var(--warning)]" },
+    { label: "Assigned", value: stats.assigned, textColor: "text-[color:var(--info)]" },
+    { label: "Completed", value: stats.completed, textColor: "text-[color:var(--success)]" },
+    { label: "Cancelled", value: stats.cancelled, textColor: "text-[color:var(--danger)]" },
   ]
 
   return (
-    <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-6 pb-10">
-      <div>
-        <h1 className="text-xl font-bold text-adaptive tracking-tight">Service Requests</h1>
-        <p className="text-sm text-adaptive/40 mt-1">View, filter, and manage all guest service requests across your properties.</p>
-      </div>
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        title="Service Requests"
+        description="View, filter, and manage all guest service requests across your properties."
+      />
 
-      <div className="grid gap-4 sm:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {statCards.map((s) => (
-          <div key={s.label} className={`luxury-card p-4 bg-gradient-to-br ${s.color}`}>
-            <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">{s.label}</p>
-            <p className={`mt-2 text-2xl font-bold ${s.textColor}`}>{s.value}</p>
+          <div key={s.label} className="rounded-xl border border-line bg-panel p-4">
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{s.label}</p>
+            <p className={`mt-1.5 text-2xl font-semibold tabular-nums ${s.textColor}`}>{s.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="luxury-card overflow-hidden">
-        <div className="p-4 border-b border-adaptive/8 flex flex-wrap items-center gap-3">
+      <SectionCard bodyClassName="p-0 overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
           <select
+            aria-label="Filter by service type"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="luxury-select text-sm min-w-[8rem]"
+            className="min-w-[9rem] rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)]"
           >
-            <option value="all" className="bg-ink">All Types</option>
-            {SERVICE_TYPES.map((t) => <option key={t} value={t} className="bg-ink">{t}</option>)}
+            <option value="all">All Types</option>
+            {SERVICE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
           <select
+            aria-label="Filter by status"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="luxury-select text-sm min-w-[8rem]"
+            className="min-w-[9rem] rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive outline-none transition-colors focus:border-[color:var(--accent)]"
           >
-            <option value="all" className="bg-ink">All Statuses</option>
+            <option value="all">All Statuses</option>
             {STATUS_OPTIONS.map((t) => (
-              <option key={t} value={t} className="bg-ink">
+              <option key={t} value={t}>
                 {t.charAt(0).toUpperCase() + t.slice(1)}
               </option>
             ))}
           </select>
-          <span className="text-xs text-adaptive/40 ml-auto">{filtered.length} request{filtered.length !== 1 ? "s" : ""}</span>
+          <span className="ml-auto text-xs text-muted tabular-nums">{filtered.length} request{filtered.length !== 1 ? "s" : ""}</span>
         </div>
 
         {loading ? (
@@ -175,75 +177,81 @@ const ServiceManagement = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px] text-sm">
               <thead>
-                <tr className="border-b border-adaptive/8 text-adaptive/50 text-xs uppercase tracking-[0.15em]">
-                  <th className="py-4 px-5 text-left font-medium">Type</th>
-                  <th className="py-4 px-5 text-left font-medium">Details</th>
-                  <th className="py-4 px-5 text-left font-medium">Room</th>
-                  <th className="py-4 px-5 text-left font-medium">Staff</th>
-                  <th className="py-4 px-5 text-left font-medium">Requested</th>
-                  <th className="py-4 px-5 text-left font-medium">Status</th>
-                  <th className="py-4 px-5 text-right font-medium">Actions</th>
+                <tr className="border-b border-line bg-sunken/50 text-[11px] uppercase tracking-[0.14em] text-muted">
+                  <th className="py-3.5 px-5 text-left font-medium">Type</th>
+                  <th className="py-3.5 px-5 text-left font-medium">Details</th>
+                  <th className="py-3.5 px-5 text-left font-medium">Room</th>
+                  <th className="py-3.5 px-5 text-left font-medium">Staff</th>
+                  <th className="py-3.5 px-5 text-left font-medium">Requested</th>
+                  <th className="py-3.5 px-5 text-left font-medium">Status</th>
+                  <th className="py-3.5 px-5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-line">
                 {filtered.map((r) => (
-                  <tr key={r._id} className="hover:bg-adaptive/[0.02] transition-colors">
-                    <td className="py-4 px-5">
+                  <tr key={r._id} className="transition-colors hover:bg-sunken/60">
+                    <td className="py-3.5 px-5">
                       <span className="font-medium text-adaptive">{r.serviceType}</span>
                     </td>
-                    <td className="py-4 px-5 max-w-[200px]">
-                      <span className="text-adaptive/60 truncate block">{r.requestDetails || "-"}</span>
+                    <td className="py-3.5 px-5 max-w-[200px]">
+                      <span className="block truncate text-muted">{r.requestDetails || "-"}</span>
                     </td>
-                    <td className="py-4 px-5 text-adaptive/70">{r.room?.roomType || "N/A"}</td>
-                    <td className="py-4 px-5">
-                      <span className="text-adaptive/70">{r.staffAssigned?.name || "Unassigned"}</span>
+                    <td className="py-3.5 px-5 text-adaptive">{r.room?.roomType || "N/A"}</td>
+                    <td className="py-3.5 px-5">
+                      <span className="text-muted">{r.staffAssigned?.name || "Unassigned"}</span>
                     </td>
-                    <td className="py-4 px-5 text-xs text-adaptive/40">{formatDate(r.createdAt)}</td>
-                    <td className="py-4 px-5">
-                      <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${statusBadge(r.status)}`}>
+                    <td className="py-3.5 px-5 text-xs text-muted tabular-nums">{formatDate(r.createdAt)}</td>
+                    <td className="py-3.5 px-5">
+                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${statusBadge(r.status)}`}>
                         {r.status}
                       </span>
                     </td>
-                    <td className="py-4 px-5">
+                    <td className="py-3.5 px-5">
                       <div className="flex items-center justify-end gap-1">
                         {r.status === "assigned" && (
                           <>
                             <button
+                              type="button"
                               onClick={() => handleUpdateStatus(r._id, "completed")}
                               disabled={processingId === r._id}
-                              className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-emerald-400 transition-colors disabled:opacity-40"
+                              aria-label="Mark completed"
+                              className="press-scale rounded-lg p-2 text-muted transition-colors hover:bg-[var(--success-bg)] hover:text-[color:var(--success)] disabled:opacity-40"
                               title="Mark completed"
                             >
-                              <CheckCircle className="w-4 h-4" />
+                              <CheckCircle className="h-4 w-4" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleUpdateStatus(r._id, "cancelled")}
                               disabled={processingId === r._id}
-                              className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-rose-400 transition-colors disabled:opacity-40"
+                              aria-label="Cancel request"
+                              className="press-scale rounded-lg p-2 text-muted transition-colors hover:bg-[var(--danger-bg)] hover:text-alert disabled:opacity-40"
                               title="Cancel"
                             >
-                              <XCircle className="w-4 h-4" />
+                              <XCircle className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </>
                         )}
                         {r.status === "pending" && (
                           <button
+                            type="button"
                             onClick={() => handleUpdateStatus(r._id, "cancelled")}
                             disabled={processingId === r._id}
-                            className="p-2 rounded-lg hover:bg-adaptive/5 text-adaptive/40 hover:text-rose-400 transition-colors disabled:opacity-40"
+                            aria-label="Cancel request"
+                            className="press-scale rounded-lg p-2 text-muted transition-colors hover:bg-[var(--danger-bg)] hover:text-alert disabled:opacity-40"
                             title="Cancel"
                           >
-                            <XCircle className="w-4 h-4" />
+                            <XCircle className="h-4 w-4" aria-hidden="true" />
                           </button>
                         )}
                         {r.status === "completed" && (
-                          <span className="text-xs text-emerald-400/60 italic flex items-center gap-1">
-                            <CheckCircle className="w-3.5 h-3.5" /> Done
+                          <span className="flex items-center gap-1 text-xs text-[color:var(--success)]">
+                            <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" /> Done
                           </span>
                         )}
                         {r.status === "cancelled" && (
-                          <span className="text-xs text-rose-400/60 italic flex items-center gap-1">
-                            <XCircle className="w-3.5 h-3.5" /> Closed
+                          <span className="flex items-center gap-1 text-xs text-muted">
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> Closed
                           </span>
                         )}
                       </div>
@@ -253,8 +261,8 @@ const ServiceManagement = () => {
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={7} className="py-16 text-center">
-                      <ConciergeBell className="w-10 h-10 mx-auto text-adaptive/20 mb-3" />
-                      <p className="text-adaptive/40">No service requests found.</p>
+                      <ConciergeBell className="mx-auto mb-3 h-9 w-9 text-muted" aria-hidden="true" />
+                      <p className="text-sm text-muted">No service requests found.</p>
                     </td>
                   </tr>
                 )}
@@ -262,7 +270,7 @@ const ServiceManagement = () => {
             </table>
           </div>
         )}
-      </div>
+      </SectionCard>
 
       <ConfirmModal
         open={confirmState.open}
@@ -272,7 +280,7 @@ const ServiceManagement = () => {
         onConfirm={handleConfirmed}
         onCancel={() => setConfirmState({ open: false, id: null, title: "", message: "", status: "" })}
       />
-    </motion.div>
+    </div>
   )
 }
 

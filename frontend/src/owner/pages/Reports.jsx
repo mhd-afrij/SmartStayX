@@ -3,6 +3,8 @@ import { toast } from "react-hot-toast";
 import { Download, FileText } from "lucide-react";
 import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
+import PageHeader from "../../components/dashboard/shared/PageHeader";
+import SectionCard from "../../components/dashboard/shared/SectionCard";
 import { Button, Select, KpiCard, EmptyState } from "../../components/ui";
 import DatePicker from "../../components/ui/DatePicker";
 import useOperationsApi from "../services/useOperationsApi";
@@ -82,20 +84,19 @@ const Reports = () => {
   };
 
   return (
-    <div className="luxury-section space-y-6 text-ivory">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="luxury-kicker">Insights</p>
-          <h1 className="luxury-title">Reports</h1>
-          <p className="luxury-copy">Revenue, occupancy, booking, payment and tax summaries for your properties only.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" icon={Download} loading={exporting} onClick={exportCsv}>CSV</Button>
-          <Button variant="secondary" icon={FileText} onClick={exportPdf}>PDF</Button>
-        </div>
-      </header>
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Reports"
+        description="Revenue, occupancy, booking, payment and tax summaries for your properties."
+        actions={
+          <div className="flex gap-2">
+            <Button variant="secondary" icon={Download} loading={exporting} onClick={exportCsv}>Export CSV</Button>
+            <Button variant="secondary" icon={FileText} onClick={exportPdf}>Export PDF</Button>
+          </div>
+        }
+      />
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/50 p-5 sm:flex-row sm:items-end">
+      <SectionCard bodyClassName="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
         <Select label="Report" options={REPORT_TYPES} value={type} onChange={(e) => setType(e.target.value)} />
         <DatePicker
           label="From"
@@ -109,7 +110,7 @@ const Reports = () => {
           minValue={from ? parseDate(from) : null}
           onChange={(value) => setTo(value ? value.toString() : '')}
         />
-      </section>
+      </SectionCard>
 
       {!report && !loading ? (
         <EmptyState title="No data" description="No bookings fall inside this period." />
@@ -123,43 +124,42 @@ const Reports = () => {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <section className="rounded-2xl border border-line bg-panel/50 p-5">
-              <h2 className="mb-3 text-lg font-semibold">Payments</h2>
-              <dl className="space-y-2 text-sm text-ivory/70">
-                <div className="flex justify-between"><dt>Paid</dt><dd>{formatMoney(report?.paidTotal, currency)}</dd></div>
-                <div className="flex justify-between"><dt>Unpaid</dt><dd>{formatMoney(report?.unpaidTotal, currency)}</dd></div>
-                <div className="flex justify-between"><dt>Refunded</dt><dd>{formatMoney(report?.refundedTotal, currency)}</dd></div>
+            <SectionCard title="Payments">
+              <dl className="space-y-2.5 text-sm">
+                <div className="flex justify-between"><dt className="text-muted">Paid</dt><dd className="font-medium text-adaptive tabular-nums">{formatMoney(report?.paidTotal, currency)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Unpaid</dt><dd className="font-medium text-adaptive tabular-nums">{formatMoney(report?.unpaidTotal, currency)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Refunded</dt><dd className="font-medium text-adaptive tabular-nums">{formatMoney(report?.refundedTotal, currency)}</dd></div>
               </dl>
-            </section>
-            <section className="rounded-2xl border border-line bg-panel/50 p-5">
-              <h2 className="mb-3 text-lg font-semibold">Tax</h2>
-              <dl className="space-y-2 text-sm text-ivory/70">
-                <div className="flex justify-between"><dt>Taxable revenue</dt><dd>{formatMoney(report?.revenue, currency)}</dd></div>
-                <div className="flex justify-between"><dt>Rate</dt><dd>{Math.round((report?.taxRate || 0) * 100)}%</dd></div>
-                <div className="flex justify-between"><dt>Collected</dt><dd>{formatMoney(report?.taxCollected, currency)}</dd></div>
-                <div className="flex justify-between"><dt>Net</dt><dd>{formatMoney(report?.netRevenue, currency)}</dd></div>
+            </SectionCard>
+            <SectionCard title="Tax">
+              <dl className="space-y-2.5 text-sm">
+                <div className="flex justify-between"><dt className="text-muted">Taxable revenue</dt><dd className="font-medium text-adaptive tabular-nums">{formatMoney(report?.revenue, currency)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Rate</dt><dd className="font-medium text-adaptive tabular-nums">{Math.round((report?.taxRate || 0) * 100)}%</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Collected</dt><dd className="font-medium text-adaptive tabular-nums">{formatMoney(report?.taxCollected, currency)}</dd></div>
+                <div className="flex justify-between border-t border-line pt-2"><dt className="font-medium text-adaptive">Net</dt><dd className="font-semibold text-adaptive tabular-nums">{formatMoney(report?.netRevenue, currency)}</dd></div>
               </dl>
-            </section>
-            <section className="rounded-2xl border border-line bg-panel/50 p-5">
-              <h2 className="mb-3 text-lg font-semibold">Booking health</h2>
-              <dl className="space-y-2 text-sm text-ivory/70">
-                <div className="flex justify-between"><dt>Conversion</dt><dd>{report?.bookingConversionPercent || 0}%</dd></div>
-                <div className="flex justify-between"><dt>Cancellations</dt><dd>{report?.cancellationRatePercent || 0}%</dd></div>
-                <div className="flex justify-between"><dt>Period</dt><dd>{report?.period?.days || 0} days</dd></div>
+            </SectionCard>
+            <SectionCard title="Booking health">
+              <dl className="space-y-2.5 text-sm">
+                <div className="flex justify-between"><dt className="text-muted">Conversion</dt><dd className="font-medium text-adaptive tabular-nums">{report?.bookingConversionPercent || 0}%</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Cancellations</dt><dd className="font-medium text-adaptive tabular-nums">{report?.cancellationRatePercent || 0}%</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Period</dt><dd className="font-medium text-adaptive tabular-nums">{report?.period?.days || 0} days</dd></div>
               </dl>
-            </section>
+            </SectionCard>
           </div>
 
-          <section className="rounded-2xl border border-line bg-panel/50 p-5">
-            <h2 className="mb-3 text-lg font-semibold">Revenue trend</h2>
+          <SectionCard title="Revenue trend">
             {report?.revenueTrends?.length ? (
               <ul className="divide-y divide-line text-sm">
                 {report.revenueTrends.map((row) => (
-                  <li key={row.date} className="flex justify-between py-2"><span className="text-ivory/60">{row.date}</span><span className="font-medium">{formatMoney(row.revenue, currency)}</span></li>
+                  <li key={row.date} className="flex justify-between py-2.5">
+                    <span className="text-muted tabular-nums">{row.date}</span>
+                    <span className="font-medium text-adaptive tabular-nums">{formatMoney(row.revenue, currency)}</span>
+                  </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-ivory/70">No paid stays in this period.</p>}
-          </section>
+            ) : <p className="text-sm text-muted">No paid stays in this period.</p>}
+          </SectionCard>
         </>
       )}
     </div>

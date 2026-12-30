@@ -1,7 +1,7 @@
 // operationsRoutes.js — owner operations cockpit: front desk, housekeeping, pricing, reports.
 // Every route requires authentication and the hotelOwner/owner role; controllers add per-hotel scoping.
 import express from 'express'
-import { protect, requireHotelOwner } from '../middleware/authMiddleware.js'
+import { protect, requireActiveAccount, requireHotelOwner } from '../middleware/authMiddleware.js'
 import validateRequest from '../middleware/validateRequest.js'
 import operationsValidators from '../validators/operationsValidators.js'
 import {
@@ -12,7 +12,7 @@ import { getPricingConfig, updatePricingConfig } from '../controllers/pricingCon
 import { getReport, getAnalytics } from '../controllers/reportsController.js'
 
 const operationsRouter = express.Router()
-const owner = [protect, requireHotelOwner]
+const owner = [protect, requireActiveAccount, requireHotelOwner]
 const v = operationsValidators
 
 // Front desk

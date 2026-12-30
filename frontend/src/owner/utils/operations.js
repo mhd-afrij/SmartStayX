@@ -7,6 +7,16 @@ export const HOUSEKEEPING_STATES = [
   { key: 'maintenance', label: 'Maintenance' },
 ]
 
+export const BED_TYPES = [
+  { value: 'unknown', label: 'Not specified' },
+  { value: 'single', label: 'Single' },
+  { value: 'double', label: 'Double' },
+  { value: 'twin', label: 'Twin' },
+  { value: 'queen', label: 'Queen' },
+  { value: 'king', label: 'King' },
+  { value: 'suite', label: 'Suite' },
+]
+
 // Legacy server values are presented on the five-state board.
 const LEGACY = { clean: 'ready', in_progress: 'cleaning', inspection: 'inspected' }
 const boardStatus = (status) => LEGACY[status] || status

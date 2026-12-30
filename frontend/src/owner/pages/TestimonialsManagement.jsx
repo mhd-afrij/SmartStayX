@@ -4,6 +4,8 @@ import { useAppContext } from "../../context/useAppContext"
 import { toast } from "react-hot-toast"
 import { runOptimistic } from "../../utils/optimistic"
 import { Eye, EyeOff, Award } from "lucide-react"
+import PageHeader from "../../components/dashboard/shared/PageHeader"
+import SectionCard from "../../components/dashboard/shared/SectionCard"
 import StatusBadge from "../../components/dashboard/shared/StatusBadge"
 
 // TestimonialsManagement — Owner panel for viewing, editing visibility, and updating guest testimonials
@@ -128,63 +130,66 @@ const TestimonialsManagement = () => {
 
   return (
     <div className="space-y-6 pb-10">
-      <div>
-        <h1 className="text-xl font-bold text-adaptive tracking-tight">Testimonials</h1>
-        <p className="text-sm text-adaptive/40 mt-1">Manage guest feedback visibility for your storefront.</p>
+      <PageHeader
+        title="Testimonials"
+        description="Manage guest feedback visibility for your storefront."
+      />
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-xl border border-line bg-panel p-5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Total Testimonials</p>
+          <p className="mt-1.5 text-2xl font-semibold text-adaptive tabular-nums">{rows.length}</p>
+        </div>
+        <div className="rounded-xl border border-line bg-panel p-5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Visible</p>
+          <p className="mt-1.5 text-2xl font-semibold text-[color:var(--success)] tabular-nums">{visibleCount}</p>
+        </div>
+        <div className="rounded-xl border border-line bg-panel p-5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Hidden</p>
+          <p className="mt-1.5 text-2xl font-semibold text-alert tabular-nums">{rows.length - visibleCount}</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">Total Testimonials</p>
-          <p className="mt-2 text-3xl font-bold text-adaptive">{rows.length}</p>
-        </div>
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">Visible</p>
-          <p className="mt-2 text-3xl font-bold text-ok">{visibleCount}</p>
-        </div>
-        <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-adaptive/50">Hidden</p>
-          <p className="mt-2 text-3xl font-bold text-alert">{rows.length - visibleCount}</p>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl overflow-hidden">
+      <SectionCard bodyClassName="p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-adaptive/[0.08]">
-                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Guest</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Location</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Rating</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Review</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Status</th>
-                <th className="py-3 px-4 text-left text-xs font-medium text-adaptive/50 uppercase tracking-[0.15em]">Action</th>
+              <tr className="border-b border-line bg-sunken/50">
+                <th className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Guest</th>
+                <th className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Location</th>
+                <th className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Rating</th>
+                <th className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Review</th>
+                <th className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Status</th>
+                <th className="py-3 px-4 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Action</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {rows.map((item) => (
-                <tr key={item._id} className="border-t border-adaptive/[0.04] hover:bg-adaptive/[0.02] transition-colors align-top">
-                  <td className="py-3 px-4 text-adaptive/80 font-medium">{item.name}</td>
-                  <td className="py-3 px-4 text-adaptive/60">{item.address}</td>
-                  <td className="py-3 px-4 text-adaptive/80">{item.rating}/5</td>
-                  <td className="py-3 px-4 text-adaptive/60 max-w-md">{item.review}</td>
+                <tr key={item._id} className="align-top transition-colors hover:bg-sunken/60">
+                  <td className="py-3 px-4 font-medium text-adaptive">{item.name}</td>
+                  <td className="py-3 px-4 text-muted">{item.address}</td>
+                  <td className="py-3 px-4 text-adaptive tabular-nums">{item.rating}/5</td>
+                  <td className="py-3 px-4 max-w-md text-muted">{item.review}</td>
                   <td className="py-3 px-4">
                     <StatusBadge status={item.isVisible ? "visible" : "hidden"} />
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => startEdit(item)}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/50 hover:text-gold hover:border-gold/20 hover:bg-gold/10 transition-all"
+                        className="press-scale rounded-lg border border-line bg-sunken px-3 py-1.5 text-xs font-medium text-adaptive transition-colors hover:border-[color:var(--accent)]/40 hover:text-gold"
                       >
                         Edit
                       </button>
                       <button
+                        type="button"
                         onClick={() => toggleVisibility(item)}
-                        className="p-1.5 rounded-lg border border-adaptive/[0.06] text-adaptive/30 hover:text-warn hover:border-warn/20 hover:bg-warn/10 transition-all"
+                        aria-label={item.isVisible ? "Hide testimonial" : "Show testimonial"}
+                        className="press-scale rounded-lg border border-line bg-sunken p-1.5 text-muted transition-colors hover:border-[color:var(--warning)]/40 hover:text-[color:var(--warning)]"
                         title={item.isVisible ? "Hide" : "Show"}
                       >
-                        {item.isVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {item.isVisible ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
                       </button>
                     </div>
                   </td>
@@ -194,64 +199,66 @@ const TestimonialsManagement = () => {
           </table>
         </div>
 
-        {loading && <p className="text-sm text-adaptive/40 p-4 border-t border-adaptive/[0.06]">Loading testimonials...</p>}
+        {loading && <p className="border-t border-line p-4 text-sm text-muted">Loading testimonials...</p>}
 
         {editingId !== null && (
-          <div className="m-5 rounded-2xl border border-adaptive/[0.06] bg-adaptive/[0.04] backdrop-blur-xl p-5">
-            <h4 className="text-sm font-semibold text-adaptive mb-3">Edit Testimonial</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="m-5 rounded-xl border border-line bg-sunken p-5">
+            <h4 className="mb-3 text-sm font-semibold text-adaptive">Edit Testimonial</h4>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label className="text-xs text-adaptive/60">Guest Name</label>
+                <label className="text-xs font-medium text-muted">Guest Name</label>
                 <input
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                  className="luxury-input mt-1"
+                  className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)]"
                 />
               </div>
               <div>
-                <label className="text-xs text-adaptive/60">Location</label>
+                <label className="text-xs font-medium text-muted">Location</label>
                 <input
                   value={form.address}
                   onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
-                  className="luxury-input mt-1"
+                  className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)]"
                 />
               </div>
               <div>
-                <label className="text-xs text-adaptive/60">Rating (1-5)</label>
+                <label className="text-xs font-medium text-muted">Rating (1-5)</label>
                 <input
                   type="number" min="1" max="5"
                   value={form.rating}
                   onChange={(e) => setForm((prev) => ({ ...prev, rating: e.target.value }))}
-                  className="luxury-input mt-1"
+                  className="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)] tabular-nums"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="text-xs text-adaptive/60">Review</label>
+                <label className="text-xs font-medium text-muted">Review</label>
                 <textarea
                   rows="4"
                   value={form.review}
                   onChange={(e) => setForm((prev) => ({ ...prev, review: e.target.value }))}
-                  className="luxury-input mt-1 resize-none"
+                  className="mt-1 w-full resize-none rounded-lg border border-line bg-panel px-3 py-2 text-sm text-adaptive outline-none focus:border-[color:var(--accent)]"
                 />
               </div>
             </div>
             <div className="mt-4 flex items-center gap-2">
               <button
+                type="button"
                 onClick={saveEdit}
-                className="px-4 py-2 text-sm font-medium rounded-xl bg-gold text-on-accent hover:shadow-lg hover:shadow-gold/20 transition-all"
+                className="press-scale rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
               >
                 Save Changes
               </button>
               <button
+                type="button"
                 onClick={cancelEdit}
-                className="px-4 py-2 text-sm font-medium rounded-xl border border-adaptive/[0.06] text-adaptive/50 hover:text-adaptive hover:bg-adaptive/[0.06] transition-all"
+                className="press-scale rounded-lg border border-line bg-panel px-4 py-2 text-sm font-medium text-adaptive transition-colors hover:bg-sunken"
               >
                 Cancel
               </button>
             </div>
           </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   )
 }
