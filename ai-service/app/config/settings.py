@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     gemini_max_output_tokens: int = Field(default=800, ge=64, le=8192)
 
     backend_api_url: str = "http://localhost:3000/api"
+    # Vercel automatically injects these on deployments; used if BACKEND_API_URL isn't set.
+    vercel_project_production_url: str = ""
+    vercel_url: str = ""
     ai_service_port: int = Field(default=8000, ge=1, le=65535)
     ai_service_secret: str = ""
     # "production" makes a missing AI_SERVICE_SECRET a hard failure instead of an open service.
@@ -33,7 +36,14 @@ class Settings(BaseSettings):
 
     @property
     def backend_base_url(self) -> str:
-        return self.backend_api_url.rstrip("/")
+        configured = self.backend_api_url.rstrip("/")
+        if configured != "http://localhost:3000/api":
+            return configured
+        vercel_host = (self.vercel_project_production_url or self.vercel_url).strip().rstrip("/")
+        if vercel_host:
+            origin = vercel_host if vercel_host.startswith("http") else f"https://{vercel_host}"
+            return f"{origin}/api"
+        return configured
 
     @property
     def gemini_configured(self) -> bool:
