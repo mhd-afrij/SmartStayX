@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     gemini_max_output_tokens: int = Field(default=800, ge=64, le=8192)
 
     backend_api_url: str = "http://localhost:3000/api"
+    # Injected at runtime by Vercel service bindings (`BACKEND_URL` -> `<origin>/api`).
+    backend_url: str = ""
     ai_service_port: int = Field(default=8000, ge=1, le=65535)
     ai_service_secret: str = ""
     # "production" makes a missing AI_SERVICE_SECRET a hard failure instead of an open service.
@@ -33,6 +35,9 @@ class Settings(BaseSettings):
 
     @property
     def backend_base_url(self) -> str:
+        if self.backend_url.strip():
+            base = self.backend_url.rstrip("/")
+            return base if base.endswith("/api") else f"{base}/api"
         return self.backend_api_url.rstrip("/")
 
     @property
