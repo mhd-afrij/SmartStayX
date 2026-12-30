@@ -14,13 +14,6 @@ const ensureOwner = async (req, res) => {
   const canonical = normalizeRole(req.user?.role);
   if (canonical === ROLES.HOTEL_OWNER || canonical === ROLES.SUPER_ADMIN) return true;
 
-  const hasHotel = await Hotel.exists({ owner: req.user?._id });
-  if (hasHotel) {
-    await req.user.constructor.findByIdAndUpdate(req.user._id, { role: "owner" });
-    req.user.role = "owner";
-    return true;
-  }
-
   res.json({ success: false, message: "Only hotel owners can manage testimonials" });
   return false;
 };

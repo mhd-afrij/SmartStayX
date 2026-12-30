@@ -79,7 +79,7 @@ export const askItineraryNotes = ({ prompt, context, locale }) =>
 
 // askGeminiService - primary concierge via the Python LangChain/Gemini service.
 // Returns null on every failure path so the caller keeps its rule/OpenAI fallback.
-export const askGeminiService = async ({ message, locale = 'en', conversationId, authToken }) => {
+export const askGeminiService = async ({ message, locale = 'en', conversationId, userId, authToken }) => {
   const baseUrl = process.env.AI_SERVICE_URL;
   if (!baseUrl) return null;
 
@@ -95,6 +95,7 @@ export const askGeminiService = async ({ message, locale = 'en', conversationId,
         message: String(message || '').slice(0, 1000),
         locale,
         conversation_id: conversationId || undefined,
+        user_id: userId ? String(userId).slice(0, 120) : undefined,
         // The itinerary tool needs the guest's own Clerk token; it is never stored or logged.
         auth_token: authToken || undefined,
       }),

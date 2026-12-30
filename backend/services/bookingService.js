@@ -5,6 +5,7 @@ import Booking from '../models/Booking.js';
 import Room from '../models/Room.js';
 import Hotel from '../models/Hotel.js';
 import Offer from '../models/Offer.js';
+import Payment from '../models/Payment.js';
 import FinancialAuditLog from '../models/FinancialAuditLog.js';
 import { BOOKING_STATUS } from '../constants/bookingStatuses.js';
 import bookingConfig from '../config/bookingConfig.js';
@@ -356,11 +357,10 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
       originalPricePerNight: pricing.originalPricePerNight,
     }], { session });
 
-    // Commit the transaction; booking is now persisted
+    // Commit the transaction; booking is now persisted in MongoDB.
     await session.commitTransaction();
 
-    // Extend lock so it covers the full hold duration while payment is pending
-    if (lock) await extendLock(lock.lockKey, lock.lockValue, holdMs);
+    if (lock) await releaseLock(lock.lockKey, lock.lockValue);
 
     return { booking, pricing, idempotencyKey, holdExpiresAt };
   } catch (error) {
@@ -369,6 +369,116 @@ const createBooking = async ({ userId, room, checkInDate, checkOutDate, guests, 
     await releaseLock(lock.lockKey, lock.lockValue);
     throw error;
   } finally {
+    session.endSession();
+  }
+};
+
+// Modifies an existing unpaid booking under a distributed Redis lock and MongoDB transaction
+const modifyBooking = async ({ userId, bookingId, checkInDate, checkOutDate, guests }) => {
+  const existing = await Booking.findOne({ _id: bookingId, user: userId }).populate('room hotel');
+  if (!existing) {
+    throw Object.assign(new Error('Booking not found'), { status: 404, code: 'NOT_FOUND' });
+  }
+  if (existing.status === BOOKING_STATUS.CANCELLED) {
+    throw Object.assign(new Error('Cancelled booking cannot be modified'), { status: 400, code: 'CANCELLED_CANNOT_MODIFY' });
+  }
+  if (existing.isPaid) {
+    throw Object.assign(new Error('Paid booking cannot be modified'), { status: 400, code: 'PAID_CANNOT_MODIFY' });
+  }
+  const now = new Date();
+  if (new Date(existing.checkInDate) <= now) {
+    throw Object.assign(new Error('Cannot modify on or after check-in date'), { status: 400, code: 'MODIFY_ON_AFTER_CHECKIN' });
+  }
+
+  const roomId = String(existing.room?._id || existing.room || '');
+  const nextCheckInDate = checkInDate || existing.checkInDate;
+  const nextCheckOutDate = checkOutDate || existing.checkOutDate;
+  const nextGuests = Number(guests ?? existing.guests);
+
+  const window = normalizeBookingWindow(nextCheckInDate, nextCheckOutDate);
+  if (!window) {
+    throw Object.assign(new Error('Invalid booking dates'), { status: 400 });
+  }
+  if (!Number.isFinite(nextGuests) || nextGuests < 1) {
+    throw Object.assign(new Error('Guests must be at least 1'), { status: 400, code: 'GUESTS_MINIMUM' });
+  }
+
+  const lock = await acquireLock(roomId);
+  if (!lock) {
+    throw Object.assign(new Error('Room is busy, please try again'), { status: 409, code: 'LOCK_CONTENTION' });
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const booking = await Booking.findOne({ _id: bookingId, user: userId }).populate('room hotel').session(session);
+    if (!booking) {
+      throw Object.assign(new Error('Booking not found'), { status: 404, code: 'NOT_FOUND' });
+    }
+    if (booking.status === BOOKING_STATUS.CANCELLED) {
+      throw Object.assign(new Error('Cancelled booking cannot be modified'), { status: 400, code: 'CANCELLED_CANNOT_MODIFY' });
+    }
+    if (booking.isPaid) {
+      throw Object.assign(new Error('Paid booking cannot be modified'), { status: 400, code: 'PAID_CANNOT_MODIFY' });
+    }
+
+    const overlapping = await Booking.findOne({
+      _id: { $ne: booking._id },
+      room: roomId,
+      checkInDate: { $lt: window.checkOut },
+      checkOutDate: { $gt: window.checkIn },
+      status: { $nin: [BOOKING_STATUS.CANCELLED, BOOKING_STATUS.EXPIRED] },
+    }).session(session);
+
+    if (overlapping) {
+      throw Object.assign(new Error('Room not available for selected dates'), { status: 409, code: 'ROOM_NOT_AVAILABLE' });
+    }
+
+    const roomData = await Room.findById(roomId).populate('hotel').session(session);
+    if (!roomData) {
+      throw Object.assign(new Error('Room not found'), { status: 404, code: 'ROOM_NOT_FOUND' });
+    }
+
+    const pricing = await calculateBookingPricing({
+      roomData,
+      checkInDate: nextCheckInDate,
+      checkOutDate: nextCheckOutDate,
+      guests: nextGuests,
+      userId,
+    });
+    if (!pricing) {
+      throw Object.assign(new Error('Failed to calculate pricing'), { status: 400, code: 'PRICING_FAILED' });
+    }
+
+    booking.checkInDate = nextCheckInDate;
+    booking.checkOutDate = nextCheckOutDate;
+    booking.guests = pricing.guests;
+    booking.nights = pricing.nights;
+    booking.basePricePerNight = pricing.basePricePerNight;
+    booking.dynamicPricePerNight = pricing.dynamicPricePerNight;
+    booking.priceMultiplier = pricing.priceMultiplier;
+    booking.totalPrice = pricing.totalPrice;
+    booking.pricingBreakdown = buildPricingBreakdown({
+      pricing,
+      currency: booking.hotel?.currency || bookingConfig.defaultCurrency,
+      capturedAt: new Date(),
+    });
+    booking.status = BOOKING_STATUS.PENDING;
+    if (!booking.isPaid) {
+      const holdMinutes = booking.hotel?.pricingRules?.holdMinutes || bookingConfig.holdMinutes;
+      booking.holdExpiresAt = new Date(Date.now() + holdMinutes * 60 * 1000);
+      booking.idempotencyKey = new mongoose.Types.ObjectId().toString();
+    }
+
+    await booking.save({ session });
+    await session.commitTransaction();
+    return { booking, pricing };
+  } catch (error) {
+    await session.abortTransaction();
+    throw error;
+  } finally {
+    await releaseLock(lock.lockKey, lock.lockValue);
     session.endSession();
   }
 };
@@ -488,6 +598,21 @@ const applyPaymentEvent = async ({ context, actor = 'stripe' }) => {
   }
 
   const updated = await Booking.findById(booking._id);
+
+  if (outcome === PAYMENT_OUTCOME.REFUNDED || outcome === PAYMENT_OUTCOME.PARTIALLY_REFUNDED) {
+    const isFullRefund = outcome === PAYMENT_OUTCOME.REFUNDED;
+    await Payment.updateOne(
+      { booking: booking._id, status: { $in: ['SUCCEEDED', 'PARTIALLY_REFUNDED'] } },
+      {
+        $set: {
+          status: isFullRefund ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+          refundStatus: isFullRefund ? 'SUCCEEDED' : 'NONE',
+          ...(isFullRefund ? { refundedAt: eventAt } : {}),
+        },
+      }
+    );
+  }
+
   await audit(outcome, [reason, holdExpired && outcome === PAYMENT_OUTCOME.SUCCEEDED ? 'paid_after_hold_expiry' : ''].filter(Boolean).join(';'));
   return { booking: updated, applied: true, holdExpired, reason };
 };
@@ -506,6 +631,7 @@ export default {
   checkAvailability,
   calculateBookingPricing,
   createBooking,
+  modifyBooking,
   applyPaymentEvent,
   confirmPayment,
   recordFinancialAudit,

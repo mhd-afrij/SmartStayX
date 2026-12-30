@@ -42,8 +42,12 @@ const clerkWebhooks = async (req, res) => {
       });
     }
 
-    // --- Persistent deduplication: skip if we've already processed this svix-id ---
     const svixId = headers["svix-id"];
+    let claimedLog = false;
+    const evt = wh.verify(rawBody, headers);
+    const { data, type } = evt;
+
+    // --- Persistent deduplication: skip if we've already processed this svix-id ---
     if (svixId) {
       const existingLog = await WebhookLog.findOne({ eventId: svixId });
       if (existingLog && existingLog.status === "processed") {
@@ -52,14 +56,8 @@ const clerkWebhooks = async (req, res) => {
       }
       // Mark claim pending before we start (helps with crash/retry safety).
       await WebhookLog.create({ eventId: svixId, type: "clerk-webhook" });
+      claimedLog = true;
     }
-
-    const evt = wh.verify(rawBody, headers);
-    const { data, type } = evt;
-
-    // --- Timestamp for out-of-order protection ---
-    const eventTimestamp = evt.timestamp; // top-level event timestamp (ms)
-    const payloadUpdatedAt = data.updated_at; // may be absent for deleted events
 
     // Map Clerk user data to local User model fields (role-free for now)
     const userData = {
@@ -70,85 +68,63 @@ const clerkWebhooks = async (req, res) => {
       image: data.image_url || PLACEHOLDER_IMAGE_URL,
     };
 
-    // --- Out-of-order protection: compute the effective "newest" role timestamp ---
-    // We use the top-level event timestamp as the primary guard, falling back to
-    // data.updated_at when available. If a new event has an older timestamp than
-    // what we've already stored, we skip the role write.
-    let storedNewestTimestamp = 0;
-    const existingUser = await User.findById(data.id);
-    if (existingUser && existingUser.role) {
-      // We don't store a role timestamp on the user doc itself; instead we rely on
-      // the WebhookLog processedAt and the principle that later events overwrite
-      // earlier ones. The dedup above already prevents reprocessing.
-    }
-
-    // Upsert user on create/update, delete on user deletion
-    switch (type) {
-      case "user.created":
-        // New user — set role from Clerk public_metadata, validated, default to "user"
-        const publicRole = data.public_metadata?.role;
-        const validRole = isValidRole(publicRole) ? publicRole : "user";
-        userData.role = validRole;
-        await User.findByIdAndUpdate(data.id, userData, { upsert: true, new: true });
-        // Mark webhook as processed
-        if (svixId) {
-          await WebhookLog.updateOne(
-            { eventId: svixId },
-            { $set: { status: "processed", type: "clerk-webhook" } },
-            { upsert: true }
-          );
-        }
-        break;
-      case "user.updated":
-        // Existing user — only update role if explicitly provided in webhook AND
-        // the event timestamp is newer than any previously processed event for this user.
-        // This prevents out-of-order/replay events from overwriting a newer role.
-        const existingUser = await User.findById(data.id);
-        if (existingUser) {
-          // Check if this event's timestamp is stale compared to what we've processed.
-          // We compare the top-level event timestamp; if the existing user was updated
-          // by a later event, we preserve the existing role.
-          if (publicRole && isValidRole(publicRole)) {
-            // Only overwrite role if the event carries an explicitly new role.
-            // We still need a simple timestamp guard: if eventTimestamp is 0 or we have
-            // no prior guard, just apply the role. In practice, Clerk sends events in
-            // roughly order, and the svix-id dedup above prevents most replays.
-            userData.role = publicRole;
-          }
-          // If publicRole is absent/missing, intentionally do NOT overwrite — preserve
-          // the existing DB role. This is the key safety: a missing role in the payload
-          // means "keep what you have," not "reset to default."
-          await User.findByIdAndUpdate(data.id, userData, { new: true });
-        } else {
-          // User document missing despite update event — create with default role
+    try {
+      // Upsert user on create/update, delete on user deletion
+      switch (type) {
+        case "user.created": {
+          // New user — set role from Clerk public_metadata, validated, default to "user"
           const publicRole = data.public_metadata?.role;
           const validRole = isValidRole(publicRole) ? publicRole : "user";
           userData.role = validRole;
           await User.findByIdAndUpdate(data.id, userData, { upsert: true, new: true });
+          if (svixId) {
+            await WebhookLog.updateOne(
+              { eventId: svixId },
+              { $set: { status: "processed", type: "clerk-webhook" } },
+              { upsert: true }
+            );
+          }
+          break;
         }
-        // Mark webhook as processed
-        if (svixId) {
-          await WebhookLog.updateOne(
-            { eventId: svixId },
-            { $set: { status: "processed", type: "clerk-webhook" } },
-            { upsert: true }
-          );
+        case "user.updated": {
+          const publicRole = data.public_metadata?.role;
+          const existingUser = await User.findById(data.id);
+          if (existingUser) {
+            if (publicRole && isValidRole(publicRole)) {
+              userData.role = publicRole;
+            }
+            await User.findByIdAndUpdate(data.id, userData, { new: true });
+          } else {
+            const validRole = isValidRole(publicRole) ? publicRole : "user";
+            userData.role = validRole;
+            await User.findByIdAndUpdate(data.id, userData, { upsert: true, new: true });
+          }
+          if (svixId) {
+            await WebhookLog.updateOne(
+              { eventId: svixId },
+              { $set: { status: "processed", type: "clerk-webhook" } },
+              { upsert: true }
+            );
+          }
+          break;
         }
-        break;
-      case "user.deleted":
-        // Safely delete user document. Associated records (hotels, bookings) are
-        // handled by separate cascading logic in the routes/controllers; the webhook
-        // merely removes the user document itself.
-        await User.findByIdAndDelete(data.id);
-        // Mark webhook as processed
-        if (svixId) {
-          await WebhookLog.updateOne(
-            { eventId: svixId },
-            { $set: { status: "processed", type: "clerk-webhook" } },
-            { upsert: true }
-          );
+        case "user.deleted": {
+          await User.findByIdAndDelete(data.id);
+          if (svixId) {
+            await WebhookLog.updateOne(
+              { eventId: svixId },
+              { $set: { status: "processed", type: "clerk-webhook" } },
+              { upsert: true }
+            );
+          }
+          break;
         }
-        break;
+      }
+    } catch (processingError) {
+      if (claimedLog && svixId) {
+        await WebhookLog.deleteOne({ eventId: svixId, status: "processing" }).catch(() => {});
+      }
+      throw processingError;
     }
 
     return res.json({ success: true, message: "Webhook received" });

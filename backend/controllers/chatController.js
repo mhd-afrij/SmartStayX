@@ -76,6 +76,7 @@ export const sendChatMessage = async (req, res) => {
         message: cleanMessage,
         locale: language,
         conversationId,
+        userId: userId ? String(userId) : undefined,
         authToken: authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null,
       });
       if (geminiReply) {

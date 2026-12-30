@@ -11,14 +11,18 @@ import { openApiSpec } from './config/swagger.js'
 
 import connectDB from './config/db.js'
 import connectCloudinary from './config/cloudinary.js'
-import { initRedis } from './utils/redisClient.js'
-import { startEmailWorker } from './services/notificationQueueService.js'
+import validateProductionEnv from './config/validateEnv.js'
+import { initRedis, closeRedis } from './utils/redisClient.js'
+import { startEmailWorker, closeAllQueues } from './services/notificationQueueService.js'
+import createGracefulShutdown from './utils/gracefulShutdown.js'
+import mongoose from 'mongoose'
+import logger from './utils/logger.js'
 import errorHandler from './middleware/errorHandler.js'
 import clerkWebhooks from './controllers/clerkWebhooks.js'
 import { stripeWebhook } from './controllers/bookingController.js'
 import WebhookLog from './models/WebhookLog.js'
 import FinancialAuditLog from './models/FinancialAuditLog.js'
-import startBookingCleaner from './utils/bookingCleaner.js'
+import startBookingCleaner, { stopBookingCleaner } from './utils/bookingCleaner.js'
 
 import roomService from './services/roomService.js'
 import userRouter from './routes/userRoutes.js'
@@ -195,10 +199,38 @@ app.use(errorHandler)
 // ---------------------------------------------------------------------------
 
 const PORT = process.env.PORT || 3000
+let httpServer = null
+
+const shutdown = createGracefulShutdown({
+  getServer: () => httpServer,
+  stopWorkers: async () => {
+    stopBookingCleaner()
+    await closeAllQueues()
+  },
+  closeDatabase: async () => {
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close(false)
+    }
+  },
+  closeRedis,
+  logger,
+  timeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10000,
+})
+
+process.on('SIGTERM', () => {
+  void shutdown('SIGTERM')
+})
+process.on('SIGINT', () => {
+  void shutdown('SIGINT')
+})
 
 // Initializes DB, Cloudinary, Redis, booking cleaner, cache warming, and starts Express
 const startServer = async () => {
   try {
+    const envStatus = validateProductionEnv()
+    if (!envStatus.valid && !envStatus.isProduction) {
+      logger.warn('Development environment missing production keys: %s', envStatus.missing.join(', '))
+    }
     await connectDB()
     // Build unique indexes explicitly: production deployments often disable autoIndex.
     await Promise.all([WebhookLog.init(), FinancialAuditLog.init()])
@@ -208,7 +240,7 @@ const startServer = async () => {
     await initRedis()
     startEmailWorker()
     roomService.warmCache()
-    app.listen(PORT, () => {
+    httpServer = app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`)
     })
   } catch (error) {
