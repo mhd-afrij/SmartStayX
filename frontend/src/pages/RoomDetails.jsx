@@ -39,17 +39,17 @@ const getCallouts = (pricing) => {
 
 // Skeleton — Loading skeleton placeholder for room details page
 const Skeleton = () => (
-  <div className="pt-24 min-h-screen bg-ink">
+  <div className="pt-24 min-h-screen bg-[var(--bg)]">
     <div className="mx-auto max-w-[1200px] px-4 md:px-8 lg:px-10 py-8 animate-pulse">
-      <div className="h-4 w-48 rounded bg-white/5 mb-8" />
+      <div className="h-4 w-48 rounded bg-[var(--surface-sunken)] mb-8" />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 space-y-6">
-          <div className="h-8 w-64 rounded bg-white/5" />
-          <div className="aspect-[16/9] rounded-[2rem] bg-white/5" />
-          <div className="h-24 w-full rounded-2xl bg-white/5" />
+          <div className="h-8 w-64 rounded bg-[var(--surface-sunken)]" />
+          <div className="aspect-[16/9] rounded-2xl bg-[var(--surface-sunken)]" />
+          <div className="h-24 w-full rounded-xl bg-[var(--surface-sunken)]" />
         </div>
         <div className="lg:col-span-4">
-          <div className="h-96 rounded-[2rem] bg-white/5" />
+          <div className="h-96 rounded-2xl bg-[var(--surface-sunken)]" />
         </div>
       </div>
     </div>
@@ -254,10 +254,10 @@ const RoomDetails = () => {
 
   if (!room) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ink">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)]">
         <div className="text-center">
-          <p className="font-playfair text-2xl text-white mb-2">Room not found</p>
-          <Link to="/rooms" className="gold-button inline-flex px-6 py-3 text-sm">Browse rooms</Link>
+          <p className="font-playfair text-2xl text-[var(--text)] mb-2">Room not found</p>
+          <Link to="/rooms" className="press-scale gold-button inline-flex px-6 py-3 text-sm">Browse rooms</Link>
         </div>
       </div>
     );
@@ -272,17 +272,15 @@ const RoomDetails = () => {
   })();
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-ink pt-24 pb-36 lg:pb-16">
-      <div className="absolute inset-0 mesh-glow opacity-40" />
-
+    <div className="relative min-h-screen overflow-hidden bg-[var(--bg)] text-[var(--text)] pt-24 pb-36 lg:pb-16">
       <div className="relative mx-auto max-w-[1200px] px-4 md:px-8 lg:px-10">
         {/* Breadcrumb */}
-        <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-white/40">
-          <Link to="/" className="hover:text-gold transition-colors">Home</Link>
+        <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[var(--text-subtle)]">
+          <Link to="/" className="hover:text-[var(--accent)] transition-colors">Home</Link>
           <span>/</span>
-          <Link to="/rooms" className="hover:text-gold transition-colors">Rooms</Link>
+          <Link to="/rooms" className="hover:text-[var(--accent)] transition-colors">Rooms</Link>
           <span>/</span>
-          <span className="text-white/70">{room.hotel?.name}</span>
+          <span className="text-[var(--text-muted)]">{room.hotel?.name}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -291,18 +289,18 @@ const RoomDetails = () => {
             <div className="space-y-3">
               <p className="luxury-kicker">Room</p>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl md:text-4xl font-playfair text-white">
+                <h1 className="text-3xl md:text-4xl font-playfair text-[var(--text)]">
                   {room.hotel?.name}
                 </h1>
-                <span className="text-xs uppercase tracking-widest font-semibold text-ivory border border-gold/30 px-3 py-1 rounded-full">
+                <span className="text-xs uppercase tracking-widest font-semibold text-[var(--accent)] bg-[var(--accent-soft)] border border-[var(--border)] px-3 py-1 rounded-full">
                   {room.roomType}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-sm text-white/60">
+              <div className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
                 <StarRating />
                 <span>200+ reviews</span>
               </div>
-              <div className="flex items-center gap-2 text-sm text-white/60">
+              <div className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
                 <img src={assets.locationIcon} alt="location-icon" className="w-4 h-4 opacity-60" />
                 <span>{room.hotel?.address}</span>
               </div>
@@ -310,11 +308,11 @@ const RoomDetails = () => {
 
             {/* Image gallery */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <div className="lg:col-span-2 rounded-[2rem] overflow-hidden bg-ink aspect-[16/9] max-h-[360px] border border-white/10">
+              <div className="lg:col-span-2 rounded-2xl overflow-hidden bg-[var(--surface-sunken)] aspect-[16/9] max-h-[360px] border border-[var(--border)]">
                 {mainImage ? (
-                  <img src={mainImage} alt="Room" className="w-full h-full object-cover" />
+                  <img src={mainImage} alt="Room" className="img-hairline w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-[0.2em] text-white/30">No image</div>
+                  <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-[0.2em] text-[var(--text-subtle)]">No image</div>
                 )}
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
@@ -323,11 +321,11 @@ const RoomDetails = () => {
                     type="button"
                     onClick={() => setMainImage(image)}
                     key={`${image}-${index}`}
-                    className={`overflow-hidden rounded-2xl border transition aspect-[16/9] ${
-                      mainImage === image ? "border-gold" : "border-white/10"
+                    className={`press-scale overflow-hidden rounded-xl border transition aspect-[16/9] ${
+                      mainImage === image ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/25" : "border-[var(--border)]"
                     }`}
                   >
-                    <img src={image} alt="Room Image" className="w-full h-full object-cover" />
+                    <img src={image} alt="Room Image" className="img-hairline w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -335,12 +333,12 @@ const RoomDetails = () => {
 
             {/* Amenities */}
             <section className="space-y-4">
-              <h2 className="text-2xl md:text-3xl font-playfair text-white">Experience understated luxury</h2>
+              <h2 className="text-2xl md:text-3xl font-playfair text-[var(--text)]">Experience understated luxury</h2>
               <div className="flex flex-wrap gap-2">
                 {[...new Set(room.amenities || [])].map((item, index) => (
-                  <div key={`${item}-${index}`} className="flex items-center gap-2 px-3 py-2 rounded-full bg-white/5 border border-white/10">
+                  <div key={`${item}-${index}`} className="flex items-center gap-2 px-3 py-2 rounded-full bg-[var(--surface)] border border-[var(--border)]">
                     <img src={facilityIcons[item] || assets.badgeIcon} alt={item} className="w-4 h-4" />
-                    <p className="text-xs text-white/70">{item}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{item}</p>
                   </div>
                 ))}
               </div>
@@ -350,19 +348,19 @@ const RoomDetails = () => {
             <section className="space-y-4">
               {roomCommonData.map((spec, index) => (
                 <div key={index} className="flex items-start gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center shrink-0">
                     <img src={spec.icon} alt={`${spec.title}-icon`} className="w-5 h-5 opacity-70" />
                   </div>
                   <div>
-                    <p className="text-base text-white font-medium">{spec.title}</p>
-                    <p className="text-sm text-white/50">{spec.description}</p>
+                    <p className="text-base text-[var(--text)] font-medium">{spec.title}</p>
+                    <p className="text-sm text-[var(--text-muted)]">{spec.description}</p>
                   </div>
                 </div>
               ))}
             </section>
 
             {/* Description */}
-            <div className="border-y border-white/8 py-8 text-white/60">
+            <div className="border-y border-[var(--border)] py-8 text-[var(--text-muted)]">
               <p>Guests will be allocated on the ground floor according to availability. You get a comfortable two bedroom apartment with a true city feeling. The price quoted is for two guests; please mark the number of guests to get the exact price for groups.</p>
             </div>
 
@@ -372,43 +370,43 @@ const RoomDetails = () => {
                 <img
                   src={room.hotel?.owner?.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(room.hotel?.name || "H")}&background=0d1728&color=D4A85F&size=56`}
                   alt="Host"
-                  className="h-14 w-14 rounded-full object-cover border border-white/10"
+                  className="img-hairline h-14 w-14 rounded-full object-cover border border-[var(--border)]"
                   onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(room.hotel?.name || "H")}&background=0d1728&color=D4A85F&size=56`; }}
                 />
                 <div>
-                  <p className="text-lg text-white">Hosted by {room.hotel?.name}</p>
-                  <div className="flex items-center gap-2 mt-1 text-sm text-white/60">
+                  <p className="text-lg text-[var(--text)]">Hosted by {room.hotel?.name}</p>
+                  <div className="flex items-center gap-2 mt-1 text-sm text-[var(--text-muted)]">
                     <StarRating />
                     <span>200+ reviews</span>
                   </div>
                   {room.hotel?.address && (
-                    <p className="text-xs text-white/40 mt-1">{room.hotel.address}</p>
+                    <p className="text-xs text-[var(--text-subtle)] mt-1">{room.hotel.address}</p>
                   )}
                 </div>
               </div>
 
               <button
                 onClick={() => setShowContact(!showContact)}
-                className="mt-6 ghost-button px-6 py-2.5 text-sm"
+                className="press-scale mt-6 ghost-button px-6 py-2.5 text-sm"
               >
                 {showContact ? "Hide contact" : "Contact now"}
               </button>
 
               {showContact && (
-                <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-sm">
+                <div className="mt-4 pt-4 border-t border-[var(--border)] space-y-2 text-sm">
                   {room.hotel?.contact ? (
-                    <div className="flex items-center gap-2 text-white/70">
-                      <svg className="w-4 h-4 text-gold shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex items-center gap-2 text-[var(--text-muted)]">
+                      <svg className="w-4 h-4 text-[var(--accent)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                       </svg>
-                      <a href={`tel:${room.hotel.contact}`} className="hover:text-gold transition-colors">{room.hotel.contact}</a>
+                      <a href={`tel:${room.hotel.contact}`} className="hover:text-[var(--accent)] transition-colors">{room.hotel.contact}</a>
                     </div>
                   ) : (
-                    <p className="text-white/40">No contact information available.</p>
+                    <p className="text-[var(--text-subtle)]">No contact information available.</p>
                   )}
                   {room.hotel?.address && (
-                    <div className="flex items-center gap-2 text-white/70">
-                      <svg className="w-4 h-4 text-gold shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="flex items-center gap-2 text-[var(--text-muted)]">
+                      <svg className="w-4 h-4 text-[var(--accent)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
@@ -428,24 +426,24 @@ const RoomDetails = () => {
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <p className="luxury-kicker">{pricePreview ? "Dynamic price" : "Base price"}</p>
-                  <p className="text-3xl font-semibold text-white">
+                  <p className="tabular-nums text-3xl font-semibold text-[var(--text)]">
                     {pricePreview ? formatPrice(pricePreview.dynamicPricePerNight) : formatPrice(room.pricePerNight)}
                   </p>
                 </div>
-                <span className="text-sm text-white/50">per night</span>
+                <span className="text-sm text-[var(--text-muted)]">per night</span>
               </div>
 
               {pricePreview && (
-                <div className="mt-4 space-y-2 text-xs text-white/60 bg-white/5 rounded-2xl p-4 border border-white/10">
+                <div className="tabular-nums mt-4 space-y-2 text-xs text-[var(--text-muted)] bg-[var(--surface-sunken)] rounded-xl p-4 border border-[var(--border)]">
                   <div className="flex justify-between">
                     <span>Base rate</span>
-                    <span className="text-white">{formatPrice(pricePreview.basePricePerNight)} / night</span>
+                    <span className="text-[var(--text)]">{formatPrice(pricePreview.basePricePerNight)} / night</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Multiplier</span>
-                    <span className="text-white">{pricePreview.priceMultiplier.toFixed(2)}x</span>
+                    <span className="text-[var(--text)]">{pricePreview.priceMultiplier.toFixed(2)}x</span>
                   </div>
-                  <div className="flex justify-between font-medium text-ivory border-t border-white/10 pt-2 mt-2">
+                  <div className="flex justify-between font-semibold text-[var(--text)] border-t border-[var(--border)] pt-2 mt-2">
                     <span>{pricePreview.nights} {pricePreview.nights > 1 ? "nights" : "night"} total</span>
                     <span>{formatPrice(pricePreview.totalPrice)}</span>
                   </div>
@@ -453,25 +451,25 @@ const RoomDetails = () => {
               )}
 
               {priceLoading && (
-                <div className="mt-2 text-xs text-white/40 animate-pulse text-center">Calculating price...</div>
+                <div className="mt-2 text-xs text-[var(--text-subtle)] animate-pulse text-center">Calculating price...</div>
               )}
 
               {pricePreview && pricePreview.offerDiscountPercent > 0 && (
-                <div className="mt-3 rounded-2xl bg-green-900/20 border border-green-500/20 p-4">
-                  <div className="flex items-center gap-2 text-green-400 text-xs font-medium mb-2">
+                <div className="tabular-nums mt-3 rounded-xl bg-[var(--success-bg)] border border-[var(--success)]/30 p-4">
+                  <div className="flex items-center gap-2 text-[var(--success)] text-xs font-semibold mb-2">
                     <Tag className="w-3.5 h-3.5" />
                     Offer Applied
                   </div>
-                  <div className="space-y-1 text-xs text-white/70">
+                  <div className="space-y-1 text-xs text-[var(--text-muted)]">
                     <div className="flex justify-between">
                       <span>Original price</span>
-                      <span className="text-white/50 line-through">{formatPrice(pricePreview.originalPricePerNight)} / night</span>
+                      <span className="text-[var(--text-subtle)] line-through">{formatPrice(pricePreview.originalPricePerNight)} / night</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Discount</span>
-                      <span className="text-green-400">-{pricePreview.offerDiscountPercent}%</span>
+                      <span className="text-[var(--success)]">-{pricePreview.offerDiscountPercent}%</span>
                     </div>
-                    <div className="flex justify-between font-medium text-green-400 border-t border-green-500/20 pt-1 mt-1">
+                    <div className="flex justify-between font-semibold text-[var(--success)] border-t border-[var(--success)]/20 pt-1 mt-1">
                       <span>Discounted price</span>
                       <span>{formatPrice(pricePreview.dynamicPricePerNight)} / night</span>
                     </div>
@@ -483,11 +481,9 @@ const RoomDetails = () => {
                 <div className="mt-3 space-y-1.5">
                   {getCallouts(pricePreview).map((c, i) => (
                     <div key={i} className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full ${
-                      c.type === "saving"
-                        ? "bg-green-900/30 text-green-400"
-                        : c.type === "offer"
-                        ? "bg-green-900/30 text-green-400"
-                        : "bg-amber-900/30 text-amber-400"
+                      c.type === "saving" || c.type === "offer"
+                        ? "bg-[var(--success-bg)] text-[var(--success)]"
+                        : "bg-[var(--warning-bg)] text-[var(--warning)]"
                     }`}>
                       <span>{c.text}</span>
                     </div>
@@ -498,7 +494,7 @@ const RoomDetails = () => {
               {/* Room offers */}
               {roomOffers.length > 0 && !pricePreview?.offerDiscountPercent && (
                 <div className="mt-4 space-y-2">
-                  <p className="text-xs font-medium text-white/50 uppercase tracking-wider flex items-center gap-1.5">
+                  <p className="text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1.5">
                     <Tag className="w-3 h-3" />
                     Available Offers
                   </p>
@@ -507,18 +503,18 @@ const RoomDetails = () => {
                       key={offer._id}
                       type="button"
                       onClick={() => setSelectedOfferId(selectedOfferId === offer._id ? null : offer._id)}
-                      className={`w-full text-left rounded-xl border p-3 transition-colors ${
+                      className={`press-scale w-full text-left rounded-xl border p-3 ${
                         selectedOfferId === offer._id
-                          ? "border-green-500/40 bg-green-900/15"
-                          : "border-white/[0.06] bg-white/[0.04] hover:bg-white/[0.06]"
+                          ? "border-[var(--success)] bg-[var(--success-bg)]"
+                          : "border-[var(--border)] bg-[var(--surface-sunken)] hover:border-[var(--border-strong)]"
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-white/80 truncate">{offer.title}</p>
-                          <p className="text-xs text-white/40 mt-0.5 truncate">{offer.description}</p>
+                          <p className="text-sm text-[var(--text)] truncate">{offer.title}</p>
+                          <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">{offer.description}</p>
                         </div>
-                        <span className="text-sm font-bold text-green-400 shrink-0 ml-3">-{offer.discountPercent}%</span>
+                        <span className="tabular-nums text-sm font-bold text-[var(--success)] shrink-0 ml-3">-{offer.discountPercent}%</span>
                       </div>
                     </button>
                   ))}
@@ -533,7 +529,7 @@ const RoomDetails = () => {
                   onCheckOutChange={(value) => updateField("checkOutDate", value)}
                 />
                 <div>
-                  <label htmlFor="guests" className="text-sm font-medium text-white/70">Guests</label>
+                  <label htmlFor="guests" className="text-sm font-medium text-[var(--text-muted)]">Guests</label>
                   <input
                     type="number"
                     id="guests"
@@ -547,15 +543,15 @@ const RoomDetails = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="gold-button w-full py-3 text-sm uppercase tracking-[0.18em] disabled:opacity-70"
+                  className="press-scale w-full rounded-lg bg-[var(--action)] py-3 text-sm font-semibold uppercase tracking-[0.14em] text-[var(--action-text)] hover:bg-[var(--action-hover)] disabled:opacity-70"
                 >
                   {isAvailable ? "Book now" : "Check availability"}
                 </button>
               </form>
             </div>
 
-            <div className="luxury-card-soft p-5 text-sm text-white/60">
-              <p className="font-medium text-white">What you will love</p>
+            <div className="luxury-card-soft p-5 text-sm text-[var(--text-muted)]">
+              <p className="font-medium text-[var(--text)]">What you will love</p>
               <ul className="mt-3 space-y-2">
                 <li>Instant confirmation on select dates</li>
                 <li>Flexible check-in windows</li>
@@ -567,12 +563,12 @@ const RoomDetails = () => {
       </div>
 
       {/* Mobile sticky booking bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-ink/95 backdrop-blur-md px-4 py-3 pr-20 flex items-center justify-between gap-3">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border)] bg-[var(--surface-panel)]/95 backdrop-blur-md px-4 py-3 pr-20 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-white/50">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             {pricePreview ? `${pricePreview.nights} ${pricePreview.nights > 1 ? "nights" : "night"} total` : "Per night"}
           </p>
-          <p className="text-lg font-semibold text-white truncate">
+          <p className="tabular-nums text-lg font-semibold text-[var(--text)] truncate">
             {pricePreview
               ? `${formatPrice(pricePreview.totalPrice)} total`
               : `${formatPrice(room.pricePerNight)} / night`}

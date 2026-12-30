@@ -79,7 +79,7 @@ export const Modal = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain p-4 sm:p-6">
           <motion.div
             initial={false}
             animate={{ opacity: 1 }}
@@ -180,7 +180,7 @@ const Drawer = ({
               <CloseButton onClick={onClose} label="Close panel" />
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
           </motion.div>
         </div>
       )}

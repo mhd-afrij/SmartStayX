@@ -97,14 +97,14 @@ const Hero = () => {
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 to="/rooms"
-                className="inline-flex h-12 items-center gap-2.5 rounded-full bg-[#D6B36A] px-7 text-xs font-semibold uppercase tracking-[0.14em] text-[#121713] transition-colors hover:bg-[#E5C785]"
+                className="press-scale inline-flex h-12 items-center gap-2.5 rounded-full bg-[#D6B36A] px-7 text-xs font-semibold uppercase tracking-[0.14em] text-[#121713] hover:bg-[#E5C785]"
               >
                 <span>Explore Stays</span>
                 <img src={assets.arrowIcon} alt="" className="h-3.5 w-3.5 invert" />
               </Link>
               <Link
                 to="/trip-planner"
-                className="inline-flex h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#F4F0E6] backdrop-blur-md transition-colors hover:bg-white/20"
+                className="press-scale inline-flex h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#F4F0E6] backdrop-blur-md hover:bg-white/20"
               >
                 Plan a Luxury Trip
               </Link>
@@ -194,7 +194,7 @@ const Hero = () => {
           <button
             type="submit"
             aria-label="Search Hotels"
-            className="flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--action)] text-xs font-semibold uppercase tracking-[0.12em] text-[var(--action-text)] shadow-md transition-all hover:scale-[1.03] hover:bg-[var(--action-hover)] cursor-pointer md:h-13 md:w-13"
+            className="press-scale flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--action)] text-xs font-semibold uppercase tracking-[0.12em] text-[var(--action-text)] shadow-md hover:bg-[var(--action-hover)] cursor-pointer md:h-13 md:w-13"
           >
             <svg
               className="h-5 w-5"

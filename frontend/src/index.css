@@ -302,6 +302,13 @@ option {
               background var(--dur-fast) var(--ease);
 }
 
+.luxury-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 2.5rem;
+}
+
 textarea.luxury-input {
   height: auto;
   min-height: 96px;

@@ -37,8 +37,8 @@ const Experience = () => {
                     className="luxury-card-soft p-6"
                   >
                     <p className="font-space text-xs uppercase tracking-[0.24em] text-gold mb-3">{String(index + 1).padStart(2, '0')}</p>
-                    <h3 className="font-playfair text-xl text-white mb-3">{item.title}</h3>
-                    <p className="text-sm text-white/60 leading-relaxed">{item.text}</p>
+                    <h3 className="font-playfair text-xl text-adaptive mb-3">{item.title}</h3>
+                    <p className="text-sm text-muted leading-relaxed">{item.text}</p>
                   </motion.div>
                 ))}
               </div>
@@ -49,9 +49,9 @@ const Experience = () => {
                 <img src={assets.regImage} alt="Experience" className="w-full h-48 object-cover rounded-2xl" />
 
                 <div>
-                  <p className="font-space text-xs uppercase tracking-[0.24em] text-white/50 mb-3">Contact Us</p>
-                  <p className="text-sm text-white/70">Email: hello@smartstayx.com</p>
-                  <p className="text-sm text-white/70">Phone: +1 (555) 123-4567</p>
+                  <p className="font-space text-xs uppercase tracking-[0.24em] text-muted mb-3">Contact Us</p>
+                  <p className="text-sm text-adaptive/80">Email: hello@smartstayx.com</p>
+                  <p className="text-sm text-adaptive/80">Phone: +1 (555) 123-4567</p>
                 </div>
 
                 <div className="luxury-divider" />

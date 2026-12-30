@@ -8,7 +8,7 @@ import ServiceRequest from "../models/ServiceRequest.js";
 import Staff from "../models/Staff.js";
 import { v2 as cloudinary } from "cloudinary";
 import { syncRoleToClerk } from "./clerkWebhooks.js";
-import { isValidRole } from "../constants/roles.js";
+import { isValidRole, normalizeRole, ROLES } from "../constants/roles.js";
 import { invalidateCache } from "../utils/cache.js";
 
 // Hotel CRUD, search, and owner operations — includes cascading delete.
@@ -16,7 +16,61 @@ import { invalidateCache } from "../utils/cache.js";
 const escapeRegex = (value = "") =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Register a new hotel and promote the user to owner role
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const extractHotelMetadata = (body = {}) => {
+  const meta = {};
+  if (body.country !== undefined) meta.country = String(body.country).trim();
+  if (body.currency !== undefined && String(body.currency).trim()) {
+    meta.currency = String(body.currency).trim().toUpperCase().slice(0, 5);
+  }
+  if (body.starRating !== undefined && body.starRating !== "") {
+    const parsed = Math.round(Number(body.starRating));
+    if (!Number.isNaN(parsed)) meta.starRating = Math.min(5, Math.max(1, parsed));
+  }
+  const rawTypes = body.hotelTypes ?? body.category;
+  if (rawTypes !== undefined) {
+    let list = rawTypes;
+    if (typeof rawTypes === "string") {
+      try {
+        list = rawTypes.trim().startsWith("[") ? JSON.parse(rawTypes) : [rawTypes];
+      } catch {
+        list = [rawTypes];
+      }
+    }
+    if (Array.isArray(list)) {
+      meta.hotelTypes = list.map((t) => String(t).trim().toUpperCase()).filter(Boolean);
+    }
+  }
+  if (body.amenities !== undefined) {
+    let list = body.amenities;
+    if (typeof list === "string") {
+      try {
+        list = list.trim().startsWith("[") ? JSON.parse(list) : list.split(",");
+      } catch {
+        list = [];
+      }
+    }
+    if (Array.isArray(list)) {
+      meta.amenities = list.map((a) => String(a).trim()).filter(Boolean);
+    }
+  }
+  if (body.checkInTime !== undefined || body.checkOutTime !== undefined) {
+    meta.operationalSettings = {};
+    if (body.checkInTime && TIME_RE.test(String(body.checkInTime).trim())) {
+      meta.operationalSettings.checkInTime = String(body.checkInTime).trim();
+    }
+    if (body.checkOutTime && TIME_RE.test(String(body.checkOutTime).trim())) {
+      meta.operationalSettings.checkOutTime = String(body.checkOutTime).trim();
+    }
+  }
+  if (body.isActive !== undefined) {
+    meta.isActive = body.isActive === true || body.isActive === "true";
+  }
+  return meta;
+};
+
+// Register a new hotel (self-service onboarding requires admin approval before role promotion)
 export const registerHotel = async (req, res) => {
   try {
     const { name, address, contact, city, description } = req.body;
@@ -30,27 +84,81 @@ export const registerHotel = async (req, res) => {
       return res.json({ success: false, message: "All hotel fields are required" });
     }
 
-    await Hotel.create({
+    const callerRole = normalizeRole(req.user?.role);
+    const isAdmin = callerRole === ROLES.SUPER_ADMIN;
+    const approvalStatus = isAdmin ? "approved" : "pending";
+    const meta = extractHotelMetadata(req.body);
+    let image = "";
+    if (req.file) {
+      const uploadRes = await cloudinary.uploader.upload(req.file.path);
+      image = uploadRes.secure_url;
+    }
+
+    const hotel = await Hotel.create({
       name: String(name).trim(),
       address: String(address).trim(),
       contact: String(contact).trim(),
       city: String(city).trim(),
       description: description ? String(description).trim() : "",
       owner,
+      approvalStatus,
+      ...(image ? { image } : {}),
+      ...meta,
     });
 
-    if (!isValidRole("owner")) {
-      return res.status(500).json({ success: false, message: "Owner role is not configured" });
-    }
-    await User.findByIdAndUpdate(owner, { role: "owner" });
-
-    // Sync role to Clerk publicMetadata for immediate frontend access
-    await syncRoleToClerk(owner, "owner");
     await invalidateCache("cache:hotel-types:*", "cache:hotels:locations");
 
-    res.json({ success: true, message: "Hotel Registered Successfully" });
+    res.json({
+      success: true,
+      message: isAdmin
+        ? "Hotel Registered Successfully"
+        : "Hotel registration submitted for admin approval",
+      approvalStatus,
+      hotel,
+    });
   } catch (error) {
     res.json({ success: false, message: error.message });
+  }
+};
+
+// Approve or reject a self-service hotel registration (SUPER_ADMIN only)
+export const updateHotelApproval = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { approvalStatus } = req.body || {};
+
+    if (!["approved", "rejected"].includes(approvalStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "approvalStatus must be 'approved' or 'rejected'",
+      });
+    }
+
+    const hotel = await Hotel.findById(id);
+    if (!hotel) {
+      return res.status(404).json({ success: false, message: "Hotel not found" });
+    }
+
+    hotel.approvalStatus = approvalStatus;
+    await hotel.save();
+
+    if (approvalStatus === "approved" && hotel.owner) {
+      const ownerDoc = await User.findById(hotel.owner).select("role");
+      const ownerRole = normalizeRole(ownerDoc?.role);
+      if (ownerRole === ROLES.GUEST && isValidRole("owner")) {
+        await User.findByIdAndUpdate(hotel.owner, { role: "owner" });
+        await syncRoleToClerk(hotel.owner, "owner");
+      }
+    }
+
+    await invalidateCache("cache:hotel-types:*", "cache:hotels:locations");
+    return res.json({
+      success: true,
+      message: `Hotel ${approvalStatus}`,
+      hotel,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -75,10 +183,12 @@ export const getOwnerHotel = async (req, res) => {
   }
 };
 
-// Return all hotels (public listing)
+// Return all approved hotels (public listing)
 export const getAllHotels = async (_req, res) => {
   try {
-    const hotels = await Hotel.find({});
+    const hotels = await Hotel.find({
+      $or: [{ approvalStatus: "approved" }, { approvalStatus: { $exists: false } }],
+    });
     res.json({ success: true, hotels });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -109,7 +219,21 @@ export const updateOwnerHotel = async (req, res) => {
     if (address) hotel.address = String(address).trim();
     if (contact) hotel.contact = String(contact).trim();
     if (city) hotel.city = String(city).trim();
-    hotel.description = description ? String(description).trim() : "";
+    if (description !== undefined) hotel.description = description ? String(description).trim() : "";
+
+    const meta = extractHotelMetadata(req.body);
+    if (meta.country !== undefined) hotel.country = meta.country;
+    if (meta.currency !== undefined) hotel.currency = meta.currency;
+    if (meta.starRating !== undefined) hotel.starRating = meta.starRating;
+    if (meta.hotelTypes !== undefined) hotel.hotelTypes = meta.hotelTypes;
+    if (meta.amenities !== undefined) hotel.amenities = meta.amenities;
+    if (meta.isActive !== undefined) hotel.isActive = meta.isActive;
+    if (meta.operationalSettings) {
+      hotel.operationalSettings = {
+        ...(hotel.operationalSettings?.toObject?.() || hotel.operationalSettings || {}),
+        ...meta.operationalSettings,
+      };
+    }
 
     if (req.file) {
       const uploadRes = await cloudinary.uploader.upload(req.file.path);
@@ -144,7 +268,9 @@ export const getHotelById = async (req, res) => {
 export const searchHotels = async (req, res) => {
   try {
     const { query = "", city = "" } = req.query;
-    const filters = [];
+    const filters = [
+      { $or: [{ approvalStatus: "approved" }, { approvalStatus: { $exists: false } }] },
+    ];
 
     if (String(query).trim()) {
       const regex = new RegExp(escapeRegex(String(query).trim()), "i");

@@ -28,7 +28,12 @@ class ErrorBoundary extends React.Component {
               </svg>
             </div>
             <h1 className="font-playfair text-3xl text-adaptive mb-2">Something went wrong</h1>
-            <p className="text-sm text-adaptive/50 mb-8">An unexpected error occurred. Please try refreshing the page.</p>
+            <p className="text-sm text-adaptive/50 mb-6">An unexpected error occurred. Please try refreshing the page.</p>
+            {import.meta.env.DEV && this.state.error?.message && (
+              <p className="mb-6 rounded-lg border border-adaptive/15 bg-adaptive/5 px-3 py-2 text-left font-mono text-xs text-red-300 break-words">
+                {this.state.error.message}
+              </p>
+            )}
             <button
               onClick={() => window.location.reload()}
               className="gold-button px-8 py-3 text-sm uppercase tracking-[0.18em]"

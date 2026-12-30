@@ -224,8 +224,9 @@ const createGuestNotification = async ({ booking, type, title, message }) => {
 };
 
 // Notifies owner when a new booking is created
-export const notifyNewBooking = async (booking) => {
+export const notifyNewBooking = async (booking, deps = {}) => {
   if (!booking?.hotel) return;
+  const isPayAtHotel = booking?.paymentMethod === "Pay At Hotel";
   await createNotification({
     hotel: booking.hotel,
     type: "new_booking",
@@ -237,9 +238,24 @@ export const notifyNewBooking = async (booking) => {
   await createGuestNotification({
     booking,
     type: "new_booking",
-    title: "Booking Confirmed",
-    message: "Your reservation has been received. Complete payment to secure your stay.",
+    title: isPayAtHotel ? "Reservation Locked (Pay At Hotel)" : "Booking Confirmed",
+    message: isPayAtHotel
+      ? "Your reservation is locked. Please pay at the hotel on check-in and present your QR pass."
+      : "Your reservation has been received. Complete payment to secure your stay.",
   });
+
+  if (isPayAtHotel && booking?._id) {
+    await dispatchGuestEmail(
+      {
+        booking,
+        eventKey: `booking_hold:${booking._id}`,
+        subject: "Reservation Locked — Pay At Hotel · SmartStayX",
+        title: "Your Stay Is Reserved (Pay At Hotel)",
+        body: "Your room reservation is locked. Please present the QR Reservation Pass below at the front desk on your check-in date to settle payment and check in. Unpaid Pay At Hotel holds expire at the end of the check-in date.",
+      },
+      deps
+    );
+  }
 };
 
 // Notifies owner and guest when payment for a booking is received

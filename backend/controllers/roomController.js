@@ -3,6 +3,8 @@ import Hotel from "../models/Hotel.js";
 import { v2 as cloudinary } from "cloudinary";
 import Room from "../models/Room.js";
 import roomService from "../services/roomService.js";
+import { invalidateCache } from "../utils/cache.js";
+import { canAccessHotel } from "../utils/tenantAccess.js";
 
 // Room CRUD, listing, trending — both public and owner-scoped.
 // Extract authenticated user ID from Clerk auth
@@ -11,11 +13,16 @@ const getAuthUserId = (req) => {
   return auth?.userId;
 };
 
-// Check if the room belongs to one of the user's owned hotels
-const isRoomOwnedByUser = async (room, userId) => {
-  const ownerHotels = await Hotel.find({ owner: userId });
+// Check if the authenticated user can manage the room's hotel (tenant-isolated)
+const isRoomOwnedByUser = async (room, reqOrUserId) => {
+  if (!room?.hotel) return false;
+  const hotelId = room.hotel._id || room.hotel;
+  if (reqOrUserId && typeof reqOrUserId === "object") {
+    return canAccessHotel(reqOrUserId, hotelId);
+  }
+  const ownerHotels = await Hotel.find({ owner: reqOrUserId }).select("_id").lean();
   const ownerHotelIds = ownerHotels.map((h) => h._id.toString());
-  return ownerHotelIds.includes(room.hotel._id.toString());
+  return ownerHotelIds.includes(String(hotelId));
 };
 
 const INVENTORY_FIELDS = [
@@ -24,6 +31,20 @@ const INVENTORY_FIELDS = [
 const pickInventory = (body = {}) => Object.fromEntries(
   INVENTORY_FIELDS.filter((key) => body[key] !== undefined).map((key) => [key, body[key]])
 );
+
+const nextRoomNumberForHotel = async (hotelId) => {
+  const existing = await Room.find({ hotel: hotelId }).select("roomNumber").lean();
+  const used = new Set(existing.map((r) => String(r.roomNumber || "").trim()).filter(Boolean));
+  const numericMax = existing.reduce((max, r) => {
+    const n = Number.parseInt(String(r.roomNumber || "").trim(), 10);
+    return Number.isFinite(n) && n >= 100 ? Math.max(max, n) : max;
+  }, 100);
+  let candidate = Math.max(numericMax + 1, 100 + existing.length + 1);
+  while (used.has(String(candidate))) {
+    candidate += 1;
+  }
+  return String(candidate);
+};
 
 // Create a room for an owned hotel with Cloudinary image upload
 export const createRoom = async (req, res) => {
@@ -38,16 +59,32 @@ export const createRoom = async (req, res) => {
     const hotel = await Hotel.findById(hotelId);
     if (!hotel) return res.json({ success: false, message: "No Hotel Found" });
 
-    if (hotel.owner !== userId) {
-      return res.json({ success: false, message: "Not authorized to add room to this hotel" });
+    const allowed = req.user ? await canAccessHotel(req.user, hotel._id) : hotel.owner === userId;
+    if (!allowed) {
+      return res.status(403).json({ success: false, message: "Not authorized to add room to this hotel" });
     }
 
-    const uploadImages = req.files.map(async (file) => {
+    let parsedAmenities = [];
+    if (Array.isArray(amenities)) {
+      parsedAmenities = amenities;
+    } else if (typeof amenities === "string" && amenities.trim()) {
+      try {
+        parsedAmenities = JSON.parse(amenities);
+      } catch {
+        return res.status(400).json({ success: false, message: "Invalid amenities format" });
+      }
+    }
+
+    const uploadImages = (req.files || []).map(async (file) => {
       const response = await cloudinary.uploader.upload(file.path);
       return response.secure_url;
     });
 
     const images = await Promise.all(uploadImages);
+    const inventory = pickInventory(req.body);
+    if (!String(inventory.roomNumber || "").trim()) {
+      inventory.roomNumber = await nextRoomNumberForHotel(hotel._id);
+    }
 
     await Room.create({
       hotel: hotel._id,
@@ -56,11 +93,12 @@ export const createRoom = async (req, res) => {
       hotelCity: hotel.city,
       roomType,
       pricePerNight: +pricePerNight,
-      amenities: JSON.parse(amenities),
+      amenities: parsedAmenities,
       images,
-      ...pickInventory(req.body),
+      ...inventory,
     });
 
+    await invalidateCache("rooms:page:*", "rooms:trending");
     res.json({ success: true, message: "Room Created successfully" });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -125,11 +163,12 @@ export const deleteRoom = async (req, res) => {
       return res.json({ success: false, message: "Room not found" });
     }
 
-    if (!(await isRoomOwnedByUser(room, userId))) {
-      return res.json({ success: false, message: "Not authorized to delete this room" });
+    if (!(await isRoomOwnedByUser(room, req.user || userId))) {
+      return res.status(403).json({ success: false, message: "Not authorized to delete this room" });
     }
 
     await Room.findByIdAndDelete(id);
+    await invalidateCache("rooms:page:*", "rooms:trending");
     res.json({ success: true, message: "Room deleted" });
   } catch (error) {
     res.json({ success: false, message: error.message });
@@ -176,8 +215,8 @@ export const updateRoom = async (req, res) => {
       return res.json({ success: false, message: "Room not found" });
     }
 
-    if (!(await isRoomOwnedByUser(room, userId))) {
-      return res.json({ success: false, message: "Not authorized to edit this room" });
+    if (!(await isRoomOwnedByUser(room, req.user || userId))) {
+      return res.status(403).json({ success: false, message: "Not authorized to edit this room" });
     }
 
     if (roomType !== undefined) {
@@ -206,6 +245,7 @@ export const updateRoom = async (req, res) => {
     Object.assign(room, pickInventory(req.body));
 
     await room.save();
+    await invalidateCache("rooms:page:*", "rooms:trending");
     return res.json({ success: true, message: "Room updated successfully", room });
   } catch (error) {
     return res.json({ success: false, message: error.message });

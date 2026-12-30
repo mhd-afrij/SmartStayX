@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { useAppContext } from "../../context/useAppContext";
 import API_ENDPOINTS from "../../config/endpoints";
+import PageHeader from "../../components/dashboard/shared/PageHeader";
+import SectionCard from "../../components/dashboard/shared/SectionCard";
 import { KpiCard, EmptyState } from "../../components/ui";
 import DatePicker from "../../components/ui/DatePicker";
 import RevenueChart from "../../components/dashboard/RevenueChart";
@@ -46,14 +48,13 @@ const Analytics = () => {
   }, [load]);
 
   return (
-    <div className="luxury-section space-y-6 text-ivory">
-      <header>
-        <p className="luxury-kicker">Insights</p>
-        <h1 className="luxury-title">Operational Analytics</h1>
-        <p className="luxury-copy">Revenue trends, occupancy, rate performance and booking health.</p>
-      </header>
+    <div className="space-y-6 pb-8">
+      <PageHeader
+        title="Operational Analytics"
+        description="Revenue trends, occupancy, rate performance and booking health."
+      />
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/50 p-5 sm:flex-row">
+      <SectionCard bodyClassName="flex flex-col gap-3 p-4 sm:flex-row">
         <DatePicker
           label="From"
           value={from ? parseDate(from) : null}
@@ -66,7 +67,7 @@ const Analytics = () => {
           minValue={from ? parseDate(from) : null}
           onChange={(value) => setTo(value ? value.toString() : '')}
         />
-      </section>
+      </SectionCard>
 
       {!analytics && !loading ? (
         <EmptyState title="No analytics yet" description="Add bookings to see performance metrics." />
@@ -82,8 +83,7 @@ const Analytics = () => {
             <KpiCard title="Active revenue days" value={analytics?.revenueTrends?.length || 0} subtitle="Days with paid revenue" />
           </div>
 
-          <section className="rounded-2xl border border-line bg-panel/50 p-5">
-            <h2 className="mb-3 text-lg font-semibold">Revenue trend</h2>
+          <SectionCard title="Revenue trend">
             <RevenueChart
               revenueData={(analytics?.revenueTrends || []).map((point) => ({
                 ...point,
@@ -92,7 +92,7 @@ const Analytics = () => {
               formatPrice={formatPrice}
               revenue={null}
             />
-          </section>
+          </SectionCard>
         </>
       )}
     </div>

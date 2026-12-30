@@ -13,21 +13,21 @@ export const Button = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none';
+    'press-scale inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] focus-visible:ring-offset-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
   const variantClasses = {
     primary:
-      'bg-gold hover:bg-[var(--accent-hover)] text-on-accent shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
+      'bg-gold hover:bg-[var(--accent-hover)] text-on-accent shadow-sm focus-visible:ring-gold rounded-full',
     accent:
-      'bg-gold hover:bg-[var(--accent-hover)] text-on-accent font-semibold shadow-md hover:shadow-lg focus-visible:ring-gold rounded-full active:scale-[0.98]',
+      'bg-gold hover:bg-[var(--accent-hover)] text-on-accent font-semibold shadow-sm focus-visible:ring-gold rounded-full',
     secondary:
-      'bg-ivory hover:bg-ivory text-gold dark:bg-espresso dark:text-ivory rounded-full',
+      'bg-sunken hover:bg-raised text-adaptive border border-line rounded-full',
     ghost:
-      'bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-current border border-black/10 dark:border-white/10 rounded-full',
+      'bg-transparent hover:bg-sunken text-current border border-line rounded-full',
     danger:
-      'bg-alert hover:bg-alert text-on-accent shadow-sm focus-visible:ring-alert rounded-full',
+      'bg-alert hover:opacity-90 text-white shadow-sm focus-visible:ring-alert rounded-full',
     outline:
-      'border-2 border-gold text-gold hover:bg-gold hover:text-on-accent dark:border-gold dark:text-gold dark:hover:bg-gold dark:hover:text-on-accent rounded-full',
+      'border border-[color:var(--accent)] text-gold hover:bg-gold hover:text-on-accent rounded-full',
   };
 
   const sizeClasses = {
