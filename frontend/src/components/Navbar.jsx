@@ -75,7 +75,7 @@ const Navbar = () => {
   const themeLabel = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
   const isHome = location.pathname === "/";
   const isHeroOverlay = isHome && !isScrolled;
-  const shouldInvertLogo = theme === "light" && !isHeroOverlay;
+  const shouldUseDarkLogo = theme === "light" && !isHeroOverlay;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -155,10 +155,9 @@ const Navbar = () => {
           aria-label="SmartStayX home"
         >
           <img
-            src={assets.logo}
+            src={shouldUseDarkLogo ? assets.logoDark : assets.logoLight}
             alt="SmartStayX"
             className="h-9 w-auto object-contain sm:h-10"
-            style={{ filter: shouldInvertLogo ? "invert(1)" : "none" }}
           />
         </Link>
 

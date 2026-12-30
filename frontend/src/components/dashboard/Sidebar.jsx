@@ -5,9 +5,9 @@ import { useUser } from "@clerk/clerk-react";
 import {
   ChevronLeft,
   ChevronRight,
-  Hotel,
   X,
 } from "lucide-react";
+import { assets } from "../../assets/assets";
 import { useAppContext } from "../../context/useAppContext";
 import { getVisibleGroups } from "./navConfig";
 
@@ -47,15 +47,16 @@ const SidebarContent = ({ collapsed, onToggleCollapse, onNavigate }) => {
           className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
           aria-label="SmartStayX dashboard"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--action)] text-[var(--action-text)]">
-            <Hotel className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-raised)] shadow-[var(--shadow-sm)]">
+            <img src={assets.logoMarkDark} alt="" className="block h-5 w-5 object-contain dark:hidden" aria-hidden="true" />
+            <img src={assets.logoMarkLight} alt="" className="hidden h-5 w-5 object-contain dark:block" aria-hidden="true" />
           </span>
           {!collapsed && (
-            <span className="truncate">
-              <span className="block text-[15px] font-semibold leading-5 tracking-tight text-adaptive">
-                SmartStayX
+            <span className="min-w-0 truncate">
+              <span className="block text-[14px] font-semibold leading-4 tracking-[0.04em] text-adaptive">
+                SMARTSTAY<span className="text-[var(--accent)]">X</span>
               </span>
-              <span className="block text-[11px] leading-4 text-muted">Hotel operations</span>
+              <span className="mt-0.5 block text-[11px] leading-3.5 text-muted">Hotel operations</span>
             </span>
           )}
         </Link>
