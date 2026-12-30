@@ -547,7 +547,7 @@ const BookingModal = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+              <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
                 <div>
                   <span className="text-black/50 dark:text-white/50 block">Primary Guest</span>
                   <span className="font-semibold text-black dark:text-white">
@@ -774,7 +774,7 @@ const BookingModal = ({
               <span className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
                 Payment Method
               </span>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setPaymentChoice('stripe')}

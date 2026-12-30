@@ -117,6 +117,15 @@ const Navbar = () => {
     ? "border-white/25 bg-black/30 text-white hover:bg-black/40 hover:border-white/40"
     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)]";
 
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMenuOpen]);
+
   const navLinkClass = ({ isActive }) =>
     `nav-link text-[12px] font-medium uppercase tracking-[0.14em] whitespace-nowrap transition-colors ${
       isHeroOverlay
@@ -342,17 +351,17 @@ const Navbar = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden border-b border-[var(--border)] bg-[var(--surface-panel)]/98 backdrop-blur-xl px-6 py-6 shadow-[var(--shadow-lg)]"
+            className="lg:hidden max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-b border-[var(--border)] bg-[var(--surface-panel)]/98 backdrop-blur-xl px-4 sm:px-6 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-lg)]"
           >
             <nav aria-label="Mobile navigation">
-              <ul className="flex flex-col gap-3.5">
+              <ul className="flex flex-col gap-2">
                 {navLinks.map((link) => (
                   <li key={link.key}>
                     <NavLink
                       to={link.path}
                       end={link.end}
                       onClick={() => setIsMenuOpen(false)}
-                      className="nav-link inline-block text-sm font-medium uppercase tracking-[0.14em]"
+                      className="nav-link inline-block py-1.5 text-sm font-medium uppercase tracking-[0.14em]"
                     >
                       {translate(link.key)}
                     </NavLink>
@@ -361,12 +370,12 @@ const Navbar = () => {
               </ul>
 
               {/* Mobile locale selectors */}
-              <div className="mt-4 flex gap-2.5 border-t border-[var(--border)] pt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[var(--border)] pt-4">
                 <select
                   value={selectedLanguage}
                   onChange={(e) => setSelectedLanguage(e.target.value)}
                   aria-label="Language"
-                  className="luxury-select flex-1 text-xs uppercase tracking-[0.08em]"
+                  className="luxury-select min-w-[120px] flex-1 text-xs uppercase tracking-[0.08em]"
                 >
                   {languageOptions.map((lang) => (
                     <option key={lang.code} value={lang.code}>{lang.label}</option>
@@ -376,7 +385,7 @@ const Navbar = () => {
                   value={selectedCurrency}
                   onChange={(e) => setSelectedCurrency(e.target.value)}
                   aria-label="Currency"
-                  className="luxury-select flex-1 text-xs uppercase tracking-[0.08em]"
+                  className="luxury-select min-w-[120px] flex-1 text-xs uppercase tracking-[0.08em]"
                 >
                   {currencyOptions.map((cur) => (
                     <option key={cur.code} value={cur.code}>{cur.symbol} — {cur.label}</option>

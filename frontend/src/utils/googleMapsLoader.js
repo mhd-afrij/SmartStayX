@@ -13,16 +13,28 @@ export function loadGoogleMapsScript(apiKey) {
       existing.addEventListener('error', () => reject(new Error('Failed to load Google Maps')));
       return;
     }
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
-    script.async = true;
-    script.defer = true;
-    script.dataset.smartstayxGmaps = 'true';
-    script.onload = () => {
+    const callbackName = '__smartstayxGMapsReady';
+    const cleanup = () => {
+      try {
+        delete window[callbackName];
+      } catch {
+        window[callbackName] = undefined;
+      }
+    };
+    window[callbackName] = () => {
+      cleanup();
       if (window.google?.maps) resolve(window.google.maps);
       else reject(new Error('Google Maps unavailable'));
     };
-    script.onerror = () => reject(new Error('Failed to load Google Maps'));
+    const script = document.createElement('script');
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&callback=${callbackName}`;
+    script.async = true;
+    script.defer = true;
+    script.dataset.smartstayxGmaps = 'true';
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Failed to load Google Maps'));
+    };
     document.head.appendChild(script);
   });
 

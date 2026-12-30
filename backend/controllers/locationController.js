@@ -1,5 +1,10 @@
 import Hotel from "../models/Hotel.js";
 
+const APPROVED_HOTEL_FIELDS = "_id name country city destination image location approvalStatus";
+
+const fetchApprovedHotels = () =>
+  Hotel.find({ approvalStatus: "approved" }).select(APPROVED_HOTEL_FIELDS).lean();
+
 /**
  * GET /api/locations/overview
  * Public endpoint returning approved hotel locations with valid GeoJSON coordinates.
@@ -7,23 +12,7 @@ import Hotel from "../models/Hotel.js";
  */
 export const getLocationsOverview = async (req, res, next) => {
   try {
-    const docs = await Hotel.collection
-      .find(
-        { approvalStatus: "approved" },
-        {
-          projection: {
-            _id: 1,
-            name: 1,
-            country: 1,
-            city: 1,
-            destination: 1,
-            image: 1,
-            location: 1,
-            approvalStatus: 1,
-          },
-        }
-      )
-      .toArray();
+    const docs = await fetchApprovedHotels();
 
     const locations = [];
     for (const doc of docs) {
@@ -103,23 +92,7 @@ export const getNearbyLocations = async (req, res, next) => {
       ? Math.min(Math.max(Math.floor(rawLimit), 1), 50)
       : 10;
 
-    const docs = await Hotel.collection
-      .find(
-        { approvalStatus: "approved" },
-        {
-          projection: {
-            _id: 1,
-            name: 1,
-            country: 1,
-            city: 1,
-            destination: 1,
-            image: 1,
-            location: 1,
-            approvalStatus: 1,
-          },
-        }
-      )
-      .toArray();
+    const docs = await fetchApprovedHotels();
 
     const nearby = [];
     for (const doc of docs) {

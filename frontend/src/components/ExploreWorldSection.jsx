@@ -225,24 +225,24 @@ const ExploreWorldSection = () => {
           </p>
 
           {/* Compact Statistics */}
-          <div className="grid grid-cols-3 gap-3 pt-2">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
-              <p className="text-xl font-semibold text-[#D6B36A]">
+          <div className="grid grid-cols-3 gap-2 pt-2 sm:gap-3">
+            <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3.5">
+              <p className="text-lg font-semibold text-[#D6B36A] sm:text-xl">
                 {formatStat(stats.countries)}
               </p>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">Countries</p>
+              <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] sm:text-xs">Countries</p>
             </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
-              <p className="text-xl font-semibold text-[var(--text)]">
+            <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3.5">
+              <p className="text-lg font-semibold text-[var(--text)] sm:text-xl">
                 {formatStat(stats.hotels)}
               </p>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">Hotels</p>
+              <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] sm:text-xs">Hotels</p>
             </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
-              <p className="text-xl font-semibold text-[var(--text)]">
+            <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3.5">
+              <p className="text-lg font-semibold text-[var(--text)] sm:text-xl">
                 {formatStat(stats.destinations)}
               </p>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">Destinations</p>
+              <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] sm:text-xs">Destinations</p>
             </div>
           </div>
 
