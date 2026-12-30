@@ -6,39 +6,66 @@ import BackToTop from './components/BackToTop';
 import ChatBot from './components/ChatBot';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
-const AllRooms = lazy(() => import('./pages/AllRooms'));
-const RoomDetails = lazy(() => import('./pages/RoomDetails'));
-const MyBookings = lazy(() => import('./pages/MyBookings'));
-const About = lazy(() => import('./pages/About'));
-const Experience = lazy(() => import('./pages/Experience'));
-const HotelReg = lazy(() => import('./components/HotelReg'));
-const Layout = lazy(() => import('./owner/pages/Layout.jsx'));
-const Dashboard = lazy(() => import('./owner/pages/Dashboard'));
-const HotelManagement = lazy(() => import('./owner/pages/HotelManagement'));
-const AddRoom = lazy(() => import('./owner/pages/rooms/AddRoom'));
-const ListRoom = lazy(() => import('./owner/pages/rooms/ListRoom'));
-const ManageOffers = lazy(() => import('./owner/pages/ManageOffers'));
-const PaymentManagement = lazy(() => import('./owner/pages/PaymentManagement'));
-const StaffManagement = lazy(() => import('./owner/pages/StaffManagement'));
-const ServiceManagement = lazy(() => import('./owner/pages/ServiceManagement'));
-const ReviewsManagement = lazy(() => import('./owner/pages/ReviewsManagement'));
-const TestimonialsManagement = lazy(() => import('./owner/pages/TestimonialsManagement'));
-const DestinationManagement = lazy(() => import('./owner/pages/DestinationManagement'));
-const FrontDesk = lazy(() => import('./owner/pages/FrontDesk'));
-const ReservationCalendar = lazy(() => import('./owner/pages/ReservationCalendar'));
-const Housekeeping = lazy(() => import('./owner/pages/Housekeeping'));
-const Pricing = lazy(() => import('./owner/pages/Pricing'));
-const Reports = lazy(() => import('./owner/pages/Reports'));
-const Analytics = lazy(() => import('./owner/pages/Analytics'));
+const CHUNK_RELOAD_KEY = 'smartstayx-chunk-reload';
+
+const isChunkLoadError = (err) => {
+  const msg = String(err?.message || err || '');
+  return (
+    err?.name === 'ChunkLoadError' ||
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed')
+  );
+};
+
+const lazyWithRetry = (importer) =>
+  lazy(() =>
+    importer().catch((err) => {
+      if (typeof window !== 'undefined' && isChunkLoadError(err)) {
+        const alreadyReloaded = sessionStorage.getItem(CHUNK_RELOAD_KEY);
+        if (!alreadyReloaded) {
+          sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+          window.location.reload();
+          return new Promise(() => {});
+        }
+        sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+      }
+      throw err;
+    })
+  );
+
+const AllRooms = lazyWithRetry(() => import('./pages/AllRooms'));
+const RoomDetails = lazyWithRetry(() => import('./pages/RoomDetails'));
+const MyBookings = lazyWithRetry(() => import('./pages/MyBookings'));
+const About = lazyWithRetry(() => import('./pages/About'));
+const Experience = lazyWithRetry(() => import('./pages/Experience'));
+const HotelReg = lazyWithRetry(() => import('./components/HotelReg'));
+const Layout = lazyWithRetry(() => import('./owner/pages/Layout.jsx'));
+const Dashboard = lazyWithRetry(() => import('./owner/pages/Dashboard'));
+const HotelManagement = lazyWithRetry(() => import('./owner/pages/HotelManagement'));
+const AddRoom = lazyWithRetry(() => import('./owner/pages/rooms/AddRoom'));
+const ListRoom = lazyWithRetry(() => import('./owner/pages/rooms/ListRoom'));
+const ManageOffers = lazyWithRetry(() => import('./owner/pages/ManageOffers'));
+const PaymentManagement = lazyWithRetry(() => import('./owner/pages/PaymentManagement'));
+const StaffManagement = lazyWithRetry(() => import('./owner/pages/StaffManagement'));
+const ServiceManagement = lazyWithRetry(() => import('./owner/pages/ServiceManagement'));
+const ReviewsManagement = lazyWithRetry(() => import('./owner/pages/ReviewsManagement'));
+const TestimonialsManagement = lazyWithRetry(() => import('./owner/pages/TestimonialsManagement'));
+const DestinationManagement = lazyWithRetry(() => import('./owner/pages/DestinationManagement'));
+const FrontDesk = lazyWithRetry(() => import('./owner/pages/FrontDesk'));
+const ReservationCalendar = lazyWithRetry(() => import('./owner/pages/ReservationCalendar'));
+const Housekeeping = lazyWithRetry(() => import('./owner/pages/Housekeeping'));
+const Pricing = lazyWithRetry(() => import('./owner/pages/Pricing'));
+const Reports = lazyWithRetry(() => import('./owner/pages/Reports'));
+const Analytics = lazyWithRetry(() => import('./owner/pages/Analytics'));
 import { Toaster } from 'react-hot-toast';
 import { useAppContext } from "./context/useAppContext";
 import { motion } from 'framer-motion';
 
-const TripPlanner = lazy(() => import('./pages/TripPlanner'));
-const Blog = lazy(() => import('./pages/Blog'));
-const GuestHub = lazy(() => import('./pages/GuestHub'));
-const HotelTypes = lazy(() => import('./pages/HotelTypes'));
-const AdminCatalog = lazy(() => import('./pages/AdminCatalog'));
+const TripPlanner = lazyWithRetry(() => import('./pages/TripPlanner'));
+const Blog = lazyWithRetry(() => import('./pages/Blog'));
+const GuestHub = lazyWithRetry(() => import('./pages/GuestHub'));
+const HotelTypes = lazyWithRetry(() => import('./pages/HotelTypes'));
+const AdminCatalog = lazyWithRetry(() => import('./pages/AdminCatalog'));
 
 const RouteLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-ink">
