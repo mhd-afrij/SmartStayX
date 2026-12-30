@@ -46,6 +46,8 @@ async def get_guest_bookings() -> str:
         return tool_ok({"bookings": trimmed})
     except AppError as exc:
         return tool_error(exc.user_message)
+    except Exception:  # noqa: BLE001 - never leak raw tracebacks across MCP
+        return tool_error("Unable to retrieve your bookings right now.")
 
 
 @tool(args_schema=BookingLookupInput)
@@ -71,6 +73,8 @@ async def get_booking_status(booking_id: str) -> str:
         )
     except AppError as exc:
         return tool_error(exc.user_message)
+    except Exception:  # noqa: BLE001 - never leak raw tracebacks across MCP
+        return tool_error("Unable to check booking status right now.")
 
 
 @tool(args_schema=ServiceRequestInput)
@@ -92,3 +96,5 @@ async def request_hotel_service(booking_id: str, service_type: str, notes: str =
         return tool_ok({"requested": True, "serviceType": normalized, "response": payload.get("message") or "Submitted"})
     except AppError as exc:
         return tool_error(exc.user_message)
+    except Exception:  # noqa: BLE001 - never leak raw tracebacks across MCP
+        return tool_error("Unable to submit your service request right now.")

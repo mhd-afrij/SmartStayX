@@ -102,7 +102,7 @@ class BackendClient:
         return await self._request(
             "POST",
             "bookings/check-availability",
-            json={"room": room_id, "checkInDate": check_in, "checkOutDate": check_out},
+            json={"room": _safe_id(room_id), "checkInDate": check_in, "checkOutDate": check_out},
         )
 
     async def calculate_price(
@@ -115,13 +115,13 @@ class BackendClient:
         offer_id: str | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {
-            "roomId": room_id,
+            "roomId": _safe_id(room_id),
             "checkInDate": check_in,
             "checkOutDate": check_out,
             "guests": guests,
         }
         if offer_id:
-            body["offerId"] = offer_id
+            body["offerId"] = _safe_id(offer_id)
         return await self._request("POST", "bookings/calculate-price", json=body)
 
     async def generate_itinerary(self, *, body: dict[str, Any], token: str) -> dict[str, Any]:
