@@ -155,7 +155,7 @@ if (clerkEnabled) {
 // ---------------------------------------------------------------------------
 
 app.get('/', (req, res) => res.send('API is Working'))
-app.get('/health', (req, res) => res.json({ ok: true, status: 'ok', service: 'backend' }))
+app.get(['/health', '/api/health'], (req, res) => res.json({ ok: true, status: 'ok', service: 'backend' }))
 
 // ---------------------------------------------------------------------------
 // API routes — mount all resource routers under /api

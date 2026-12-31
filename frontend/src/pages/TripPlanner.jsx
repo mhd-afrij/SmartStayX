@@ -145,11 +145,21 @@ export default function TripPlanner() {
     toast.success(`Selected ${dest.name}`);
   };
 
-  const handleBookStay = (hotel) => {
-    const dest = hotel?.city || planner.brief.destination || '';
-    navigate(
-      `/rooms?destination=${encodeURIComponent(dest)}&guests=${planner.brief.travelers || 2}`
-    );
+  const handleBookStay = (hotelOrPlace) => {
+    const dest = hotelOrPlace?.city || planner.brief.destination || '';
+    const rawPlaceId = String(hotelOrPlace?.placeId || '');
+    const hotelId =
+      hotelOrPlace?._id ||
+      hotelOrPlace?.hotelId ||
+      (rawPlaceId.startsWith('hotel:') ? rawPlaceId.slice(6) : '');
+    const qp = new URLSearchParams();
+    if (dest) qp.set('destination', dest);
+    if (hotelId) {
+      qp.set('hotelId', hotelId);
+      if (hotelOrPlace?.name) qp.set('hotelName', hotelOrPlace.name);
+    }
+    qp.set('guests', String(planner.brief.travelers || 2));
+    navigate(`/rooms?${qp.toString()}`);
   };
 
   return (
@@ -176,7 +186,7 @@ export default function TripPlanner() {
           onSelectItem={planner.setSelectedId}
           onSelectPlace={planner.setSelectedPlace}
           onAddPlace={(place) => planner.addCandidateToDay(place, 1)}
-          onBookStay={() => handleBookStay()}
+          onBookStay={(place) => handleBookStay(place)}
           onToggleFullscreen={handleToggleFullscreen}
           isFullscreen={isFullscreen}
           readOnly={planner.readOnly}

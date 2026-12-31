@@ -187,9 +187,35 @@ export const getOwnerHotel = async (req, res) => {
 export const getAllHotels = async (_req, res) => {
   try {
     const hotels = await Hotel.find({
+      isActive: { $ne: false },
       $or: [{ approvalStatus: "approved" }, { approvalStatus: { $exists: false } }],
+    }).lean();
+
+    const hotelIds = hotels.map((h) => h._id);
+    const roomSummaries = hotelIds.length
+      ? await Room.aggregate([
+          { $match: { hotel: { $in: hotelIds }, isAvailable: true } },
+          {
+            $group: {
+              _id: "$hotel",
+              availableRooms: { $sum: 1 },
+              minPrice: { $min: "$pricePerNight" },
+            },
+          },
+        ])
+      : [];
+    const summaryMap = new Map(roomSummaries.map((s) => [String(s._id), s]));
+
+    const enrichedHotels = hotels.map((h) => {
+      const summary = summaryMap.get(String(h._id));
+      return {
+        ...h,
+        availableRooms: summary?.availableRooms ?? 0,
+        minPrice: summary?.minPrice ?? null,
+      };
     });
-    res.json({ success: true, hotels });
+
+    res.json({ success: true, hotels: enrichedHotels });
   } catch (error) {
     res.json({ success: false, message: error.message });
   }

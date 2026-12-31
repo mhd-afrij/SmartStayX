@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense, lazy } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
@@ -71,6 +71,20 @@ const RouteLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-ink">
     <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
   </div>
+);
+
+const NotFound = () => (
+  <section className="flex min-h-[70dvh] flex-col items-center justify-center px-6 py-24 text-center">
+    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">404</p>
+    <h1 className="mt-3 font-serif text-3xl font-medium sm:text-4xl">Page not found</h1>
+    <p className="mt-2 max-w-md text-sm text-[var(--muted)]">
+      The page you requested does not exist or may have moved.
+    </p>
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+      <Link to="/" className="gold-button px-5 py-2.5 text-sm">Back to Home</Link>
+      <Link to="/rooms" className="ghost-button px-5 py-2.5 text-sm">Browse Rooms</Link>
+    </div>
+  </section>
 );
 
 // App — Root layout with navbar, routes, footer, chatbot, and scroll progress bar
@@ -175,6 +189,7 @@ const App = () => {
           </Route>
           <Route path="/hotel-types" element={<Suspense fallback={null}><HotelTypes /></Suspense>} />
           <Route path="/admin/catalog" element={<Suspense fallback={null}><AdminCatalog /></Suspense>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
         </ErrorBoundary>

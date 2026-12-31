@@ -295,6 +295,10 @@ export default function TripBrief({
                     <p className="truncate text-xs font-medium text-[var(--text)]">{hotel.name}</p>
                     <p className="truncate text-[10px] text-[var(--text-muted)]">
                       {hotel.city}{hotel.country ? `, ${hotel.country}` : ''}
+                      {hotel.availableRooms !== undefined
+                        ? ` · ${hotel.availableRooms} ${hotel.availableRooms === 1 ? 'room' : 'rooms'}`
+                        : ''}
+                      {Number(hotel.minPrice) > 0 ? ` · from $${hotel.minPrice}/nt` : ''}
                     </p>
                   </div>
                 </div>

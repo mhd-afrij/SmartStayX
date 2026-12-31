@@ -137,6 +137,8 @@ const AllRooms = () => {
   const handleSortChange = (sortOption) => setSelectedSort(sortOption);
 
   const searchDestination = searchParams.get("destination");
+  const searchHotelId = searchParams.get("hotelId");
+  const searchHotelName = searchParams.get("hotelName");
   const searchCheckIn = searchParams.get("checkIn");
   const searchCheckOut = searchParams.get("checkOut");
   const searchGuests = searchParams.get("guests");
@@ -197,6 +199,11 @@ const AllRooms = () => {
         }
       }
 
+      if (searchHotelId) {
+        const roomHotelId = String(room.hotel?._id || room.hotelId || "");
+        if (roomHotelId !== searchHotelId) return false;
+      }
+
       const destination = searchParams.get("destination");
       if (!destination) return true;
       const query = destination.trim().toLowerCase();
@@ -236,7 +243,7 @@ const AllRooms = () => {
     return rooms.filter((room) =>
       matchRoomType(room) && matchesPriceRange(room) && matchesRating(room) && filterDestination(room)
     ).sort(sortRooms);
-  }, [rooms, selectedFilters, priceRanges, selectedSort, searchParams]);
+  }, [rooms, selectedFilters, priceRanges, selectedSort, searchParams, searchHotelId]);
 
   const filteredRooms = allFiltered.slice(0, visibleCount);
   const hasMore = allFiltered.length > visibleCount;
@@ -276,13 +283,28 @@ const AllRooms = () => {
               {pageLoading ? 'Loading rooms...' : `Showing ${Math.min(visibleCount, filteredCount)} of ${filteredCount} rooms`}
             </p>
             <AnimatePresence>
-              {(searchCheckIn || searchCheckOut) && (
+              {(searchCheckIn || searchCheckOut || searchHotelId) && (
                 <motion.div
                   initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   className="mt-4 flex flex-wrap gap-2 text-xs text-adaptive/70"
                 >
+                  {searchHotelId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const params = new URLSearchParams(searchParams);
+                        params.delete("hotelId");
+                        params.delete("hotelName");
+                        setSearchParams(params);
+                      }}
+                      className="luxury-card-soft inline-flex items-center gap-1.5 px-3 py-2 hover:border-[var(--accent)] cursor-pointer"
+                    >
+                      <span>Hotel: {searchHotelName || "Selected stay"}</span>
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  )}
                   {searchCheckIn && (
                     <span className="luxury-card-soft px-3 py-2">
                       Check-in: {formatSearchDate(searchCheckIn)}

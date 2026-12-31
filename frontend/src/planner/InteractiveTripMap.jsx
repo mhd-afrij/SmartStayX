@@ -135,13 +135,26 @@ export default function InteractiveTripMap({
     if (center?.lat && center?.lng) {
       return { lat: Number(center.lat), lng: Number(center.lng) };
     }
+    const hotelWithCoords = hotels.find(
+      (h) =>
+        Array.isArray(h.location?.coordinates) &&
+        h.location.coordinates.length === 2 &&
+        Number.isFinite(Number(h.location.coordinates[1])) &&
+        Number.isFinite(Number(h.location.coordinates[0]))
+    );
+    if (hotelWithCoords) {
+      return {
+        lat: Number(hotelWithCoords.location.coordinates[1]),
+        lng: Number(hotelWithCoords.location.coordinates[0]),
+      };
+    }
     return (
       DESTINATION_COORDS[String(destination || '').toLowerCase().trim()] || {
         lat: 6.9271,
         lng: 79.8612,
       }
     );
-  }, [center, destination]);
+  }, [center, hotels, destination]);
 
   useEffect(() => {
     if (!apiKey) return;
@@ -233,10 +246,14 @@ export default function InteractiveTripMap({
       marker.addListener('click', () => {
         onSelectPlaceRef.current?.({
           placeId: `hotel:${hotel._id}`,
+          hotelId: hotel._id,
+          city: hotel.city || '',
           name: hotel.name,
           address: hotel.address || `${hotel.city || ''}${hotel.country ? `, ${hotel.country}` : ''}`,
           photoUrl: hotel.image,
           rating: hotel.rating,
+          availableRooms: hotel.availableRooms,
+          minPrice: hotel.minPrice,
           durationMinutes: 60,
           lat: pos.lat,
           lng: pos.lng,
