@@ -46,9 +46,14 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
         const safeDests = Array.isArray(destRows) ? destRows : [];
         setHotels(safeHotels);
 
-        // Aggregate real SmartStayX hotels by city/area
+        // Aggregate real SmartStayX hotels by city/area (prefer hotels with available rooms)
+        const activeInventoryHotels = safeHotels.some((h) => h.availableRooms !== undefined)
+          ? safeHotels.filter((h) => Number(h.availableRooms) > 0)
+          : safeHotels;
+        const areaSource = activeInventoryHotels.length > 0 ? activeInventoryHotels : safeHotels;
+
         const areaMap = new Map();
-        safeHotels.forEach((h) => {
+        areaSource.forEach((h) => {
           const cityName = String(h.city || h.destination || '').trim();
           if (!cityName) return;
           const key = cityName.toLowerCase();
@@ -57,6 +62,8 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
           const lat = Array.isArray(coords) && coords.length === 2 ? Number(coords[1]) : undefined;
           const lng = Array.isArray(coords) && coords.length === 2 ? Number(coords[0]) : undefined;
           const ratingVal = Number(h.rating);
+          const roomsVal = Number(h.availableRooms) || 0;
+          const minPriceVal = Number(h.minPrice);
           const firstType = Array.isArray(h.hotelTypes) && h.hotelTypes[0]
             ? String(h.hotelTypes[0]).replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
             : '';
@@ -68,6 +75,8 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
               country: h.country || '',
               hotelCount: '1 hotel',
               _count: 1,
+              roomCount: roomsVal,
+              minPrice: Number.isFinite(minPriceVal) && minPriceVal > 0 ? minPriceVal : null,
               _ratingSum: Number.isFinite(ratingVal) && ratingVal > 0 ? ratingVal : 0,
               _ratingCount: Number.isFinite(ratingVal) && ratingVal > 0 ? 1 : 0,
               rating: Number.isFinite(ratingVal) && ratingVal > 0 ? Math.round(ratingVal * 10) / 10 : null,
@@ -80,6 +89,10 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
           } else {
             existing._count += 1;
             existing.hotelCount = `${existing._count} hotels`;
+            existing.roomCount += roomsVal;
+            if (Number.isFinite(minPriceVal) && minPriceVal > 0) {
+              existing.minPrice = existing.minPrice ? Math.min(existing.minPrice, minPriceVal) : minPriceVal;
+            }
             if (Number.isFinite(ratingVal) && ratingVal > 0) {
               existing._ratingSum += ratingVal;
               existing._ratingCount += 1;
@@ -258,13 +271,48 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
       const msg =
         err?.response?.data?.message ||
         (err?.code === 'ERR_NETWORK'
-          ? 'Backend server is not running on port 3000.'
+          ? 'Could not reach the trip planner service. Please try again.'
           : 'Could not generate itinerary right now.');
       setError(msg);
       return null;
     } finally {
       setLoading(false);
     }
+  };
+
+  const quickFillItinerary = () => {
+    if (readOnly || !candidates.length) return 0;
+    const totalDays = Math.max(1, Math.min(14, Number(brief.days) || 3));
+    const perDay = brief.pace === 'relaxed' ? 2 : brief.pace === 'packed' || brief.pace === 'fast-paced' ? 4 : 3;
+    const timeSlots = ['09:30', '12:30', '15:30', '18:30'];
+    const next = [];
+    let idx = 0;
+    for (let d = 1; d <= totalDays; d += 1) {
+      for (let slot = 0; slot < perDay && idx < candidates.length; slot += 1) {
+        const place = candidates[idx++];
+        next.push({
+          _id: `tmp-${Date.now()}-${d}-${slot}-${Math.random().toString(36).slice(2, 6)}`,
+          day: d,
+          order: slot,
+          placeId: place.placeId,
+          title: place.name,
+          address: place.address || '',
+          type: place.category === 'restaurant' || place.category === 'food' ? 'restaurant' : 'attraction',
+          time: timeSlots[slot % timeSlots.length],
+          durationMinutes: 90,
+          lat: place.lat,
+          lng: place.lng,
+          photoUrl: place.photoUrl || '',
+          rating: Number(place.rating) || 0,
+          source: 'user',
+        });
+      }
+    }
+    if (!next.length) return 0;
+    setItems(next);
+    setActiveDay('all');
+    scheduleAutosave(next);
+    return next.length;
   };
 
   const addCandidateToDay = (place, day = 1) => {
@@ -402,11 +450,33 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
   ).slice(0, 6);
 
   const activeDestLower = String(brief.destination || '').toLowerCase().trim();
+  const destTokens = activeDestLower
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+
   const areaHotels = hotels.filter((h) => {
+    if (h.availableRooms !== undefined && Number(h.availableRooms) <= 0) return false;
     if (!activeDestLower) return true;
-    return [h.city, h.destination, h.country].some((field) =>
-      String(field || '').toLowerCase().includes(activeDestLower)
-    );
+    const haystack = [
+      h.city,
+      h.destination,
+      h.country,
+      h.name,
+      h.city && h.country ? `${h.city}, ${h.country}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    if (activeDestLower === 'bali' && (haystack.includes('indonesia') || haystack.includes('ubud') || haystack.includes('seminyak') || haystack.includes('nusa dua'))) {
+      return true;
+    }
+    if ((activeDestLower === 'uae' || activeDestLower === 'emirates') && haystack.includes('united arab emirates')) {
+      return true;
+    }
+    if (haystack.includes(activeDestLower)) return true;
+    return destTokens.length > 1 && destTokens.some((tok) => tok.length >= 3 && haystack.includes(tok));
   });
 
   return {
@@ -415,7 +485,7 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
     recommendedDestinations, destinationsLoading, questions,
     saveState, loading, error, selectedId, setSelectedId, hoveredId, setHoveredId,
     selectedPlace, setSelectedPlace, activeDay, setActiveDay,
-    readOnly, generateFromPrompt, addCandidateToDay, moveItem, editItem, reorderItem,
+    readOnly, generateFromPrompt, quickFillItinerary, addCandidateToDay, moveItem, editItem, reorderItem,
     removeItem, regenerateDay, shareCurrentTrip, savePlanNow, loadMorePlaces,
   };
 }

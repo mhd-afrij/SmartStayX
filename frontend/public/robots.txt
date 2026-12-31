@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /Owner/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://smartstayx.vercel.app/sitemap.xml

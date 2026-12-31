@@ -58,8 +58,26 @@ export default function TripBrief({
   onAddPlace,
   onBookStay,
   onCollapse,
+  panelTab = 'plan',
+  onChangePanelTab,
+  targetDay = 1,
+  onChangeTargetDay,
 }) {
   const [prompt, setPrompt] = useState('');
+  const [placeFilter, setPlaceFilter] = useState('');
+  const [internalTab, setInternalTab] = useState(panelTab);
+  const activeTab = onChangePanelTab ? panelTab : internalTab;
+  const setActiveTab = onChangePanelTab || setInternalTab;
+  const showConfig = activeTab === 'plan' || activeTab === 'configure';
+  const showPlaces = activeTab === 'places';
+  const totalDays = Math.max(1, Math.min(14, Number(brief.days) || 3));
+  const filteredCandidates = placeFilter.trim()
+    ? candidates.filter((c) =>
+        `${c.name || ''} ${c.category || ''} ${c.address || ''}`
+          .toLowerCase()
+          .includes(placeFilter.trim().toLowerCase())
+      )
+    : candidates;
 
   const toggleInterest = (tag) => {
     if (readOnly) return;
@@ -72,26 +90,44 @@ export default function TripBrief({
   };
 
   return (
-    <aside className="trip-floating-glass rounded-2xl p-4 space-y-3.5">
+    <aside className="trip-floating-glass rounded-2xl p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-[var(--text)]">Plan Your Trip</h2>
-        <div className="flex items-center gap-1.5">
-          <span className="rounded-full border border-[var(--border)] bg-[var(--surface-sunken)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent)]">
-            AI Assistant
-          </span>
-          {onCollapse && (
-            <button
-              type="button"
-              aria-label="Collapse configuration panel"
-              onClick={onCollapse}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        {onCollapse && (
+          <button
+            type="button"
+            aria-label="Collapse configuration panel"
+            onClick={onCollapse}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:text-[var(--text)]"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
+      {/* Panel View Switcher */}
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-sunken)] p-1">
+        {[
+          { id: 'plan', label: 'Plan' },
+          { id: 'places', label: `Places (${candidates.length})` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+              activeTab === tab.id
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
+                : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {showConfig && (
+        <>
       {/* Trip Description + AI Generate */}
       <div className="space-y-2">
         <label className="block text-xs font-semibold text-[var(--text)]">
@@ -149,7 +185,7 @@ export default function TripBrief({
       )}
 
       {/* Destination Search */}
-      <div className="pt-3 border-t border-[var(--border)]">
+      <div className="pt-2.5 border-t border-[var(--border)]">
         <DestinationPicker
           axios={axios}
           value={brief.destination}
@@ -166,7 +202,7 @@ export default function TripBrief({
       </div>
 
       {/* Trip Configuration */}
-      <div className="space-y-2.5 pt-3 border-t border-[var(--border)]">
+      <div className="space-y-2 pt-2.5 border-t border-[var(--border)]">
         <div className="grid grid-cols-2 gap-2">
           <label className="text-[11px] font-medium text-[var(--text-muted)] space-y-1">
             <span>Days</span>
@@ -233,7 +269,7 @@ export default function TripBrief({
       </div>
 
       {/* Travel Interests */}
-      <div className="space-y-2 pt-3 border-t border-[var(--border)]">
+      <div className="space-y-1.5 pt-2.5 border-t border-[var(--border)]">
         <span className="block text-xs font-semibold text-[var(--text)]">Travel interests</span>
         <div className="flex flex-wrap gap-1.5">
           {INTERESTS.map(({ id, label, icon: Icon }) => {
@@ -246,7 +282,7 @@ export default function TripBrief({
                 onClick={() => toggleInterest(id)}
                 className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-medium border transition ${
                   active
-                    ? 'bg-[var(--accent)] text-[#172033] border-[var(--accent)] font-semibold'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] font-semibold'
                     : 'bg-[var(--surface-sunken)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--accent)]/50 hover:text-[var(--text)]'
                 }`}
               >
@@ -257,7 +293,11 @@ export default function TripBrief({
           })}
         </div>
       </div>
+        </>
+      )}
 
+      {showPlaces && (
+        <>
       {/* SmartStayX Hotels in Selected Area */}
       <div className="pt-3 border-t border-[var(--border)] space-y-2">
         <div className="flex items-center justify-between">
@@ -295,6 +335,10 @@ export default function TripBrief({
                     <p className="truncate text-xs font-medium text-[var(--text)]">{hotel.name}</p>
                     <p className="truncate text-[10px] text-[var(--text-muted)]">
                       {hotel.city}{hotel.country ? `, ${hotel.country}` : ''}
+                      {hotel.availableRooms !== undefined
+                        ? ` · ${hotel.availableRooms} ${hotel.availableRooms === 1 ? 'room' : 'rooms'}`
+                        : ''}
+                      {Number(hotel.minPrice) > 0 ? ` · from $${hotel.minPrice}/nt` : ''}
                     </p>
                   </div>
                 </div>
@@ -302,7 +346,7 @@ export default function TripBrief({
                   <button
                     type="button"
                     onClick={() => onBookStay(hotel)}
-                    className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[#172033] hover:bg-[var(--accent-hover)] shrink-0"
+                    className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)] shrink-0"
                   >
                     Stay
                   </button>
@@ -320,16 +364,43 @@ export default function TripBrief({
       {/* Popular Places */}
       {!readOnly && (
         <div className="pt-3 border-t border-[var(--border)] space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--text)]">Popular places</span>
-            <button
-              type="button"
-              onClick={onSearchManual}
-              className="text-[11px] font-medium text-[var(--accent)] hover:underline"
-            >
-              Refresh
-            </button>
+            <div className="flex items-center gap-2">
+              {onChangeTargetDay && (
+                <select
+                  aria-label="Target day for adding places"
+                  value={targetDay}
+                  onChange={(e) => onChangeTargetDay(Number(e.target.value) || 1)}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface-sunken)] px-2 py-0.5 text-[11px] font-medium text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                >
+                  {Array.from({ length: totalDays }, (_, i) => i + 1).map((d) => (
+                    <option key={d} value={d}>
+                      Add to Day {d}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={onSearchManual}
+                className="text-[11px] font-medium text-[var(--accent)] hover:underline"
+              >
+                Refresh
+              </button>
+            </div>
           </div>
+
+          {candidates.length > 3 && (
+            <input
+              type="search"
+              value={placeFilter}
+              onChange={(e) => setPlaceFilter(e.target.value)}
+              placeholder="Filter sights or restaurants..."
+              aria-label="Filter popular places"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-sunken)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          )}
 
           <div>
             {placesLoading ? (
@@ -338,9 +409,9 @@ export default function TripBrief({
                   <div key={n} className="h-11 animate-pulse rounded-xl bg-[var(--surface-sunken)]" />
                 ))}
               </div>
-            ) : candidates.length > 0 ? (
-              <div className="max-h-44 overflow-y-auto space-y-1.5 pr-0.5">
-                {candidates.slice(0, 10).map((c) => (
+            ) : filteredCandidates.length > 0 ? (
+              <div className="max-h-72 overflow-y-auto space-y-1.5 pr-0.5">
+                {filteredCandidates.slice(0, 10).map((c) => (
                   <div
                     key={c.placeId}
                     className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-sunken)] p-2 transition hover:border-[var(--accent)]/40"
@@ -393,6 +464,8 @@ export default function TripBrief({
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </aside>
   );

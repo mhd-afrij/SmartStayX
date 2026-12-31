@@ -49,7 +49,7 @@ const HotelReg = () => {
   return (
     <div onClick={()=>setShowHotelReg(false)} className="fixed top-0 bottom-0 left-0 right-0 z-100 flex items-center justify-center bg-black/70">
 
-      <form onSubmit={onSubmitHandler} onClick={(e)=>e.stopPropagation()} className="flex rounded-2xl md:max-w-4xl max-md:mx-2 overflow-hidden border border-white/[0.06] bg-white/[0.04] backdrop-blur-xl">
+      <form onSubmit={onSubmitHandler} onClick={(e)=>e.stopPropagation()} className="flex rounded-2xl md:max-w-4xl max-md:mx-2 overflow-hidden border border-line bg-panel shadow-2xl">
         <img
           src={assets.regImage}
           alt="reg-Image"
@@ -59,31 +59,31 @@ const HotelReg = () => {
           <img
             src={assets.closeIcon}
             alt="close-icon"
-            className="absolute top-4 right-4 h-4 w-4 cursor-pointer opacity-60 hover:opacity-100 transition-opacity" onClick={()=>setShowHotelReg(false)}/>
-          <p className="text-2xl font-bold text-white tracking-tight mt-6">Register your Hotel</p>
+            className="absolute top-4 right-4 h-4 w-4 cursor-pointer opacity-60 hover:opacity-100 dark:invert transition-opacity" onClick={()=>setShowHotelReg(false)}/>
+          <p className="text-2xl font-bold text-ivory tracking-tight mt-6">Register your Hotel</p>
 
           <div className='w-full mt-6 space-y-4'>
             <div>
-              <label htmlFor='name' className='text-sm font-medium text-white/60'>Hotel Name</label>
-              <input type="text" id='name' onChange={(e)=>setName(e.target.value)} value={name} placeholder="Type here" className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-gold/30 transition-colors mt-1.5" required/>
+              <label htmlFor='name' className='text-sm font-medium text-muted'>Hotel Name</label>
+              <input type="text" id='name' onChange={(e)=>setName(e.target.value)} value={name} placeholder="Type here" className="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-sunken text-ivory placeholder:text-muted outline-none focus:border-gold transition-colors mt-1.5" required/>
             </div>
 
             <div>
-              <label htmlFor='contact' className='text-sm font-medium text-white/60'>Phone</label>
-              <input id='contact' onChange={(e)=>setContact(e.target.value)} value={contact} type="text" placeholder="Type here" className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-gold/30 transition-colors mt-1.5" required/>
+              <label htmlFor='contact' className='text-sm font-medium text-muted'>Phone</label>
+              <input id='contact' onChange={(e)=>setContact(e.target.value)} value={contact} type="text" placeholder="Type here" className="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-sunken text-ivory placeholder:text-muted outline-none focus:border-gold transition-colors mt-1.5" required/>
             </div>
 
             <div>
-              <label htmlFor='address' className='text-sm font-medium text-white/60'>Address</label>
-              <input id='address' onChange={(e)=>setAddress(e.target.value)} value={address} type="text" placeholder="Type here" className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 placeholder:text-white/30 outline-none focus:border-gold/30 transition-colors mt-1.5" required/>
+              <label htmlFor='address' className='text-sm font-medium text-muted'>Address</label>
+              <input id='address' onChange={(e)=>setAddress(e.target.value)} value={address} type="text" placeholder="Type here" className="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-sunken text-ivory placeholder:text-muted outline-none focus:border-gold transition-colors mt-1.5" required/>
             </div>
 
             <div>
-              <label htmlFor="city" className='text-sm font-medium text-white/60'>Destination</label>
-              <select onChange={(e)=>setCity(e.target.value)} value={city} id="city" className="w-full px-3 py-2.5 text-sm rounded-xl border border-white/[0.06] bg-white/[0.04] text-white/70 outline-none focus:border-gold/30 transition-colors mt-1.5 cursor-pointer" required>
-                <option value="" className="bg-ink">Select Destination</option>
+              <label htmlFor="city" className='text-sm font-medium text-muted'>Destination</label>
+              <select onChange={(e)=>setCity(e.target.value)} value={city} id="city" className="w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-sunken text-ivory outline-none focus:border-gold transition-colors mt-1.5 cursor-pointer" required>
+                <option value="" className="bg-panel text-ivory">Select Destination</option>
                 {cities.map((city)=>(
-                    <option key={city} value={city} className="bg-ink">{city}</option>
+                    <option key={city} value={city} className="bg-panel text-ivory">{city}</option>
                 ))}
               </select>
             </div>

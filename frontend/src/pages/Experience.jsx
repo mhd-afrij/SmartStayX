@@ -57,8 +57,8 @@ const Experience = () => {
                 <div className="luxury-divider" />
 
                 <div>
-                  <p className="font-space text-xs uppercase tracking-[0.24em] text-white/50 mb-3">Boutique Bliss</p>
-                  <p className="text-sm text-white/60">Experience handpicked retreats crafted for the discerning traveller.</p>
+                  <p className="font-space text-xs uppercase tracking-[0.24em] text-muted mb-3">Boutique Bliss</p>
+                  <p className="text-sm text-muted">Experience handpicked retreats crafted for the discerning traveller.</p>
                 </div>
               </div>
             </aside>

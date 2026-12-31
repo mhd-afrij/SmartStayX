@@ -76,6 +76,11 @@
   --z-drawer: 60;
   --z-modal: 70;
   --z-toast: 80;
+
+  /* Legacy semantic aliases */
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --panel: var(--surface);
 }
 
 /* ============ Light theme (default) ============ */
@@ -148,7 +153,6 @@ html.light {
   --primary-foreground: var(--action-text);
   --secondary: var(--bg-subtle);
   --secondary-foreground: var(--text);
-  --muted: var(--bg-subtle);
   --muted-foreground: var(--text-muted);
   --accent-foreground: var(--on-accent);
   --destructive: var(--danger);
@@ -282,7 +286,6 @@ html:not(.light) .owner-shell {
   --primary-foreground: var(--action-text);
   --secondary: var(--surface-raised);
   --secondary-foreground: var(--text);
-  --muted: var(--surface-sunken);
   --muted-foreground: var(--text-muted);
 }
 
@@ -359,7 +362,6 @@ html.dark,
   --primary-foreground: var(--action-text);
   --secondary: var(--surface-raised);
   --secondary-foreground: var(--text);
-  --muted: var(--surface-sunken);
   --muted-foreground: var(--text-muted);
   --accent-foreground: var(--on-accent);
   --destructive: var(--danger);
@@ -492,6 +494,5 @@ html:not(.light) .owner-shell {
   --primary-foreground: var(--action-text);
   --secondary: var(--surface-raised);
   --secondary-foreground: var(--text);
-  --muted: var(--surface-sunken);
   --muted-foreground: var(--text-muted);
 }

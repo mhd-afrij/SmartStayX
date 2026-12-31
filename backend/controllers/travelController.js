@@ -7,6 +7,7 @@ import Booking from '../models/Booking.js';
 import TravelConversation from '../models/TravelConversation.js';
 import { fetchPlaces } from './placesController.js';
 import { buildItineraryItems, toStoredItem } from '../services/itineraryPlanner.js';
+import { publicBaseUrl } from '../utils/publicUrl.js';
 
 const cleanText = (v, max = 120) => String(v || '').trim().replace(/[^\p{L}\p{N}\s,.'-]/gu, '').slice(0, max);
 const escapeRegex = (v) => String(v || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

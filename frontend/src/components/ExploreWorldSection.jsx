@@ -216,7 +216,7 @@ const ExploreWorldSection = () => {
         >
           <h2 className="font-playfair text-3xl font-normal leading-tight text-[var(--text)] sm:text-4xl">
             Explore the World, Stay Somewhere{" "}
-            <span className="italic text-[#D6B36A]">Extraordinary.</span>
+            <span className="italic text-[var(--accent)]">Extraordinary.</span>
           </h2>
 
           <p className="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
@@ -227,7 +227,7 @@ const ExploreWorldSection = () => {
           {/* Compact Statistics */}
           <div className="grid grid-cols-3 gap-2 pt-2 sm:gap-3">
             <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2.5 sm:p-3.5">
-              <p className="text-lg font-semibold text-[#D6B36A] sm:text-xl">
+              <p className="text-lg font-semibold text-[var(--accent)] sm:text-xl">
                 {formatStat(stats.countries)}
               </p>
               <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] sm:text-xs">Countries</p>
@@ -255,8 +255,8 @@ const ExploreWorldSection = () => {
                   onClick={() => handleSelectCountry("ALL")}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                     selectedCountry === "ALL"
-                      ? "border-[#D6B36A] bg-[#D6B36A] text-[#121713]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[#D6B36A]/60 hover:text-[var(--text)]"
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-on-accent"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)]/60 hover:text-[var(--text)]"
                   }`}
                 >
                   All ({locations.length})
@@ -268,8 +268,8 @@ const ExploreWorldSection = () => {
                     onClick={() => handleSelectCountry(country)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                       selectedCountry.toLowerCase() === country.toLowerCase()
-                        ? "border-[#D6B36A] bg-[#D6B36A] text-[#121713]"
-                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[#D6B36A]/60 hover:text-[var(--text)]"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-on-accent"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:border-[var(--accent)]/60 hover:text-[var(--text)]"
                     }`}
                   >
                     {country} ({count})
@@ -287,8 +287,8 @@ const ExploreWorldSection = () => {
                       onClick={() => handleViewHotelOnGlobe(loc)}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] transition ${
                         selectedHotel?.hotelId === loc.hotelId
-                          ? "border-[#D6B36A] bg-[#D6B36A]/15 text-[#D6B36A]"
-                          : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:border-[#D6B36A]/50 hover:text-[var(--text)]"
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                          : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:border-[var(--accent)]/50 hover:text-[var(--text)]"
                       }`}
                     >
                       <MapPin className="h-3 w-3 shrink-0" />
@@ -311,7 +311,7 @@ const ExploreWorldSection = () => {
                     className="h-11 w-11 shrink-0 rounded-xl object-cover"
                   />
                 ) : (
-                  <MapPin className="h-4 w-4 shrink-0 text-[#D6B36A]" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-[var(--text)]">
@@ -329,7 +329,7 @@ const ExploreWorldSection = () => {
                 onClick={() =>
                   navigate(`/rooms?destination=${encodeURIComponent(selectedHotel.city || selectedHotel.country || "")}`)
                 }
-                className="shrink-0 rounded-full bg-[#D6B36A] px-3.5 py-1.5 text-[11px] font-semibold text-[#121713] transition hover:bg-[#E5C785]"
+                className="shrink-0 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[11px] font-semibold text-on-accent transition hover:bg-[var(--accent-hover)]"
               >
                 View Rooms
               </button>
@@ -367,7 +367,7 @@ const ExploreWorldSection = () => {
                 type="button"
                 onClick={handleLocate}
                 disabled={isLocatingOrLoading}
-                className="inline-flex items-center gap-2 rounded-full bg-[#D6B36A] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#121713] transition hover:bg-[#E5C785] disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-on-accent transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
               >
                 {isLocatingOrLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -403,7 +403,7 @@ const ExploreWorldSection = () => {
             </div>
 
             {errorMessage && (
-              <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
                 {errorMessage}
               </p>
             )}
@@ -455,7 +455,7 @@ const ExploreWorldSection = () => {
           className="space-y-3 lg:col-span-7"
         >
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D6B36A]">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
               {mapMode === "normal" ? "2D Map View" : "3D Earth View"}
             </span>
             <MapModeToggle mapMode={mapMode} onChange={setMapMode} />
@@ -464,8 +464,8 @@ const ExploreWorldSection = () => {
           {shouldLoadGlobe ? (
             <Suspense
               fallback={
-                <div className="flex h-[460px] items-center justify-center rounded-2xl border border-white/10 bg-[#101827]/70 sm:h-[540px] lg:h-[600px]">
-                  <p className="text-sm text-white/70">
+                <div className="flex h-[460px] items-center justify-center rounded-2xl border border-line bg-panel sm:h-[540px] lg:h-[600px]">
+                  <p className="text-sm text-muted">
                     {mapMode === "normal"
                       ? "Loading interactive 2D Map..."
                       : "Loading interactive 3D Earth..."}
@@ -492,9 +492,9 @@ const ExploreWorldSection = () => {
               )}
             </Suspense>
           ) : (
-            <div className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#101827]/70 sm:h-[540px] lg:h-[600px]">
-              <Globe className="h-10 w-10 animate-pulse text-[#42D9F5]" />
-              <p className="text-sm text-white/70">
+            <div className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-panel sm:h-[540px] lg:h-[600px]">
+              <Globe className="h-10 w-10 animate-pulse text-[var(--accent)]" />
+              <p className="text-sm text-muted">
                 {mapMode === "normal" ? "Preparing 2D Map..." : "Preparing 3D Earth..."}
               </p>
             </div>
@@ -527,7 +527,7 @@ const ExploreWorldSection = () => {
                       className="h-16 w-16 shrink-0 rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[#D6B36A]">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[var(--accent)]">
                       <MapPin className="h-6 w-6" />
                     </div>
                   )}
@@ -536,7 +536,7 @@ const ExploreWorldSection = () => {
                       <p className="truncate text-sm font-semibold text-[var(--text)]">
                         {hotel.name}
                       </p>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium uppercase text-emerald-400">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium uppercase text-emerald-700 dark:text-emerald-400">
                         <CheckCircle2 className="h-3 w-3" />
                         {hotel.approvalStatus}
                       </span>
@@ -544,7 +544,7 @@ const ExploreWorldSection = () => {
                     <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
                       {[hotel.city, hotel.country].filter(Boolean).join(", ")}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-[#D6B36A]">
+                    <p className="mt-1 text-xs font-medium text-[var(--accent)]">
                       {hotel.distanceKm} km away
                     </p>
                   </div>
@@ -554,7 +554,7 @@ const ExploreWorldSection = () => {
                   <button
                     type="button"
                     onClick={() => handleViewHotelOnGlobe(hotel)}
-                    className="flex-1 rounded-xl border border-[var(--border)] py-2 text-xs font-medium text-[var(--text)] transition hover:border-[#D6B36A]"
+                    className="flex-1 rounded-xl border border-[var(--border)] py-2 text-xs font-medium text-[var(--text)] transition hover:border-[var(--accent)]"
                   >
                     View Hotel
                   </button>
@@ -563,7 +563,7 @@ const ExploreWorldSection = () => {
                     onClick={() =>
                       navigate(`/rooms?destination=${encodeURIComponent(hotel.city)}`)
                     }
-                    className="flex-1 rounded-xl bg-[#D6B36A] py-2 text-xs font-semibold text-[#121713] transition hover:bg-[#E5C785]"
+                    className="flex-1 rounded-xl bg-[var(--accent)] py-2 text-xs font-semibold text-on-accent transition hover:bg-[var(--accent-hover)]"
                   >
                     View Rooms
                   </button>

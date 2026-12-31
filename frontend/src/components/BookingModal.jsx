@@ -520,16 +520,16 @@ const BookingModal = ({
 
     return (
       <motion.div initial={false} animate={{ opacity: 1, scale: 1 }} className="space-y-5">
-        <div className="rounded-2xl border border-gold/40 bg-white dark:bg-espresso/90 p-5 sm:p-6 shadow-xl">
+        <div className="rounded-2xl border border-gold/40 bg-panel p-5 sm:p-6 shadow-xl">
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
             {/* Left: Reservation Details */}
             <div className="min-w-0 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/10 dark:border-white/10 pb-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3.5">
                 <div className="min-w-0">
-                  <h3 className="font-playfair text-xl font-bold text-black dark:text-white truncate">
+                  <h3 className="font-playfair text-xl font-bold text-ivory truncate">
                     {displayHotel}
                   </h3>
-                  <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {displayRoom}
                   </p>
                 </div>
@@ -549,33 +549,33 @@ const BookingModal = ({
 
               <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-xs sm:grid-cols-2">
                 <div>
-                  <span className="text-black/50 dark:text-white/50 block">Primary Guest</span>
-                  <span className="font-semibold text-black dark:text-white">
+                  <span className="text-muted block">Primary Guest</span>
+                  <span className="font-semibold text-ivory">
                     {bookingResult.guestDisplayName || guestDetails.name || 'Guest'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-black/50 dark:text-white/50 block">Guests &amp; Nights</span>
-                  <span className="font-semibold text-black dark:text-white">
+                  <span className="text-muted block">Guests &amp; Nights</span>
+                  <span className="font-semibold text-ivory">
                     {displayGuests} Guests · {displayNights} Night{displayNights !== 1 ? 's' : ''}
                   </span>
                 </div>
                 <div>
-                  <span className="text-black/50 dark:text-white/50 block">Check-in</span>
-                  <span className="font-semibold font-space text-black dark:text-white">{displayCheckIn}</span>
+                  <span className="text-muted block">Check-in</span>
+                  <span className="font-semibold font-space text-ivory">{displayCheckIn}</span>
                 </div>
                 <div>
-                  <span className="text-black/50 dark:text-white/50 block">Check-out</span>
-                  <span className="font-semibold font-space text-black dark:text-white">{displayCheckOut}</span>
+                  <span className="text-muted block">Check-out</span>
+                  <span className="font-semibold font-space text-ivory">{displayCheckOut}</span>
                 </div>
                 <div>
-                  <span className="text-black/50 dark:text-white/50 block">Payment</span>
+                  <span className="text-muted block">Payment</span>
                   <span className={`font-semibold uppercase ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-300'}`}>
                     {paymentLabel}
                   </span>
                 </div>
                 <div>
-                  <span className="text-black/50 dark:text-white/50 block">Total</span>
+                  <span className="text-muted block">Total</span>
                   <span className="text-base font-bold font-space text-gold">
                     {formatPrice(displayTotal)}
                   </span>
@@ -590,10 +590,10 @@ const BookingModal = ({
             </div>
 
             {/* Right: Scannable QR Pass Stub */}
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-black/10 dark:border-white/15 bg-ivory/70 dark:bg-ink/60 p-4 text-center md:w-48">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-sunken p-4 text-center md:w-48">
               <div
                 ref={qrContainerRef}
-                className="rounded-xl bg-white p-2.5 shadow-sm border border-black/5"
+                className="rounded-xl bg-white p-2.5 shadow-sm border border-line"
               >
                 <QRCodeSVG
                   value={qrPayload}
@@ -603,13 +603,13 @@ const BookingModal = ({
                   fgColor="#121713"
                 />
               </div>
-              <span className="mt-2.5 text-[10px] uppercase tracking-widest text-black/50 dark:text-white/50">
+              <span className="mt-2.5 text-[10px] uppercase tracking-widest text-muted">
                 Reference Code
               </span>
               <span className="mt-0.5 max-w-full truncate font-mono text-[11px] font-semibold text-gold">
                 {referenceCode}
               </span>
-              <span className="mt-1 text-[11px] text-black/60 dark:text-white/60">
+              <span className="mt-1 text-[11px] text-muted">
                 Show QR at Front Desk
               </span>
             </div>
@@ -651,10 +651,10 @@ const BookingModal = ({
         <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-playfair text-xl font-semibold text-black dark:text-white">
+              <h3 className="font-playfair text-xl font-semibold text-ivory">
                 Complete Secure Payment
               </h3>
-              <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {hotelName} · {initialRoom?.roomType || 'Deluxe Sanctuary'} · {formatPrice(chargedTotal)}
               </p>
             </div>
@@ -678,14 +678,14 @@ const BookingModal = ({
           )}
 
           {isConfirmingPayment ? (
-            <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-ivory/60 dark:bg-espresso/70 p-10 text-center space-y-2">
+            <div className="rounded-2xl border border-line bg-sunken p-10 text-center space-y-2">
               <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-gold border-t-transparent" />
-              <p className="text-sm font-medium text-black dark:text-white">
+              <p className="text-sm font-medium text-ivory">
                 Verifying your payment and issuing reservation pass...
               </p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-black/10 dark:border-white/10 bg-white p-2">
+            <div className="overflow-hidden rounded-2xl border border-line bg-white p-2">
               <EmbeddedCheckoutProvider stripe={stripePromise} options={embeddedOptions}>
                 <EmbeddedCheckout />
               </EmbeddedCheckoutProvider>
@@ -698,10 +698,10 @@ const BookingModal = ({
     return (
       <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-5">
         <div>
-          <h3 className="font-playfair text-xl font-semibold text-black dark:text-white">
+          <h3 className="font-playfair text-xl font-semibold text-ivory">
             Primary Guest Contact & Payment
           </h3>
-          <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+          <p className="text-xs text-muted mt-0.5">
             Your reservation confirmation will be sent to this contact.
           </p>
         </div>
@@ -716,7 +716,7 @@ const BookingModal = ({
           {/* LEFT COLUMN: Guest Information & Payment Choice */}
           <div className="space-y-3.5">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+              <label className="block text-xs font-semibold tracking-wider uppercase text-muted">
                 Full Name *
               </label>
               <input
@@ -730,7 +730,7 @@ const BookingModal = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+              <label className="block text-xs font-semibold tracking-wider uppercase text-muted">
                 Email Address *
               </label>
               <input
@@ -744,7 +744,7 @@ const BookingModal = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+              <label className="block text-xs font-semibold tracking-wider uppercase text-muted">
                 Mobile Phone Number *
               </label>
               <div className="grid grid-cols-[8.25rem_minmax(0,1fr)] gap-2">
@@ -771,7 +771,7 @@ const BookingModal = ({
             </div>
 
             <div className="space-y-1.5 pt-1">
-              <span className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
+              <span className="block text-xs font-semibold tracking-wider uppercase text-muted">
                 Payment Method
               </span>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -781,7 +781,7 @@ const BookingModal = ({
                   className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                     isStripe
                       ? 'border-gold bg-gold/15 text-gold'
-                      : 'border-black/10 dark:border-white/10 text-black/70 dark:text-white/70 hover:border-gold/40'
+                      : 'border-line text-muted hover:text-ivory hover:border-gold/40'
                   }`}
                 >
                   <CreditCard className="h-3.5 w-3.5 shrink-0" />
@@ -793,7 +793,7 @@ const BookingModal = ({
                   className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                     isPayAtHotel
                       ? 'border-gold bg-gold/15 text-gold'
-                      : 'border-black/10 dark:border-white/10 text-black/70 dark:text-white/70 hover:border-gold/40'
+                      : 'border-line text-muted hover:text-ivory hover:border-gold/40'
                   }`}
                 >
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
@@ -804,47 +804,47 @@ const BookingModal = ({
           </div>
 
           {/* RIGHT COLUMN: Booking Summary */}
-          <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-ivory/60 dark:bg-espresso/70 p-5">
-            <h4 className="font-playfair text-lg font-semibold text-gold mb-4">
+          <div className="rounded-2xl border border-line bg-sunken p-5">
+            <h4 className="font-playfair text-lg font-semibold text-ivory mb-4">
               Booking Summary
             </h4>
 
             <dl className="space-y-2.5 text-sm">
               <div className="flex items-start justify-between gap-4">
-                <dt className="text-black/60 dark:text-white/60 shrink-0">Hotel</dt>
-                <dd className="font-semibold text-black dark:text-white text-right">{hotelName}</dd>
+                <dt className="text-muted shrink-0">Hotel</dt>
+                <dd className="font-semibold text-ivory text-right max-w-[210px] leading-snug">{hotelName}</dd>
               </div>
               <div className="flex items-start justify-between gap-4">
-                <dt className="text-black/60 dark:text-white/60 shrink-0">Room</dt>
-                <dd className="font-semibold text-black dark:text-white text-right">
+                <dt className="text-muted shrink-0">Room</dt>
+                <dd className="font-semibold text-ivory text-right">
                   {initialRoom?.roomType || 'Deluxe Sanctuary'}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-black/60 dark:text-white/60 shrink-0">Check-in</dt>
-                <dd className="font-medium font-space text-black dark:text-white">{checkInDate}</dd>
+                <dt className="text-muted shrink-0">Check-in</dt>
+                <dd className="font-medium font-space tabular-nums text-ivory">{checkInDate}</dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-black/60 dark:text-white/60 shrink-0">Check-out</dt>
-                <dd className="font-medium font-space text-black dark:text-white">{checkOutDate}</dd>
+                <dt className="text-muted shrink-0">Check-out</dt>
+                <dd className="font-medium font-space tabular-nums text-ivory">{checkOutDate}</dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-black/60 dark:text-white/60 shrink-0">Guests</dt>
-                <dd className="font-medium text-black dark:text-white">
+                <dt className="text-muted shrink-0">Guests</dt>
+                <dd className="font-medium tabular-nums text-ivory">
                   {guests} {guests === 1 ? 'Person' : 'Persons'}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-black/60 dark:text-white/60 shrink-0">Nights</dt>
-                <dd className="font-medium font-space text-black dark:text-white">{nights}</dd>
+                <dt className="text-muted shrink-0">Nights</dt>
+                <dd className="font-medium font-space tabular-nums text-ivory">{nights}</dd>
               </div>
             </dl>
 
-            <div className="mt-4 pt-3.5 border-t border-black/10 dark:border-white/10 flex items-baseline justify-between gap-4">
-              <span className="text-xs font-semibold uppercase tracking-wider text-black/60 dark:text-white/60">
+            <div className="mt-4 pt-3.5 border-t border-line flex items-baseline justify-between gap-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {isServerPriced ? 'Confirmed Total' : 'Estimated Total'}
               </span>
-              <span className="text-xl font-bold font-space text-gold">
+              <span className="text-xl font-bold font-space tabular-nums text-gold">
                 {formatPrice(chargedTotal)}
               </span>
             </div>
@@ -880,8 +880,8 @@ const BookingModal = ({
   const step1 = () => (
     <motion.div initial={false} animate={{ opacity: 1 }} className="space-y-4">
       {/* Hotel & Room Preview Card */}
-      <div className="flex flex-col sm:flex-row gap-3.5 rounded-xl border border-black/10 dark:border-white/10 bg-ivory/60 dark:bg-espresso/70 p-3">
-        <div className="relative h-24 w-full sm:h-20 sm:w-32 shrink-0 overflow-hidden rounded-lg bg-black/10 dark:bg-white/5">
+      <div className="flex flex-col sm:flex-row gap-3.5 rounded-xl border border-line bg-sunken p-3">
+        <div className="relative h-24 w-full sm:h-20 sm:w-32 shrink-0 overflow-hidden rounded-lg bg-panel ring-1 ring-inset ring-black/10 dark:ring-white/10">
           {previewImage ? (
             <img
               src={previewImage}
@@ -897,10 +897,10 @@ const BookingModal = ({
         <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="truncate font-playfair text-base font-semibold text-black dark:text-white">
+              <h3 className="truncate font-playfair text-base font-semibold text-ivory">
                 {initialRoom?.roomType || 'Deluxe Sanctuary'}
               </h3>
-              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-black/60 dark:text-white/60">
+              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-gold" />
                 <span className="truncate">
                   {hotelName}{hotelCity ? ` · ${hotelCity}` : ''}
@@ -911,7 +911,7 @@ const BookingModal = ({
               <span className="font-space text-base font-bold text-gold">
                 {formatPrice(basePricePerNight)}
               </span>
-              <span className="block text-[11px] text-black/50 dark:text-white/50">per night</span>
+              <span className="block text-[11px] text-muted">per night</span>
             </div>
           </div>
 
@@ -920,7 +920,7 @@ const BookingModal = ({
               {amenitiesPreview.map((amenity) => (
                 <span
                   key={amenity}
-                  className="rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-black/70 dark:text-white/70"
+                  className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11px] text-muted"
                 >
                   {amenity}
                 </span>
@@ -931,28 +931,28 @@ const BookingModal = ({
       </div>
 
       <div>
-        <h3 className="font-playfair text-lg font-semibold text-black dark:text-white">
+        <h3 className="font-playfair text-lg font-semibold text-ivory">
           Select Dates & Occupancy
         </h3>
-        <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
+        <p className="text-xs text-muted mt-0.5">
           Pick your check-in and check-out range to verify live availability and rate.
         </p>
       </div>
 
-      <DateRangePicker
-        mode="range"
-        label="Check-in & Check-out Dates"
-        checkIn={checkInDate}
-        checkOut={checkOutDate}
-        onCheckInChange={setCheckInDate}
-        onCheckOutChange={setCheckOutDate}
-        disabled={isVerifyingAvailability}
-      />
+      <div className="grid grid-cols-1 sm:grid-cols-[1.45fr_0.55fr] gap-3.5 items-end">
+        <DateRangePicker
+          mode="range"
+          label="Check-in & Check-out Dates"
+          checkIn={checkInDate}
+          checkOut={checkOutDate}
+          onCheckInChange={setCheckInDate}
+          onCheckOutChange={setCheckOutDate}
+          disabled={isVerifyingAvailability}
+        />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold tracking-wider uppercase text-black/70 dark:text-white/70">
-            Number of Guests
+          <label className="block text-xs font-semibold tracking-wider uppercase text-muted">
+            Guests
           </label>
           <select
             value={guests}
@@ -967,30 +967,28 @@ const BookingModal = ({
             ))}
           </select>
         </div>
-
-        <div className="h-11 rounded-xl border border-black/10 dark:border-white/10 bg-ivory/70 dark:bg-espresso px-4 flex items-center justify-between">
-          <div className="flex items-baseline gap-2">
-            <span className="text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55">Stay</span>
-            <span className="text-sm font-bold font-space text-gold">
-              {nights} Night{nights !== 1 ? 's' : ''}
-            </span>
-          </div>
-          <div className="flex items-baseline gap-2 text-right">
-            <span className="text-[11px] uppercase tracking-wider text-black/55 dark:text-white/55">Est.</span>
-            <span className="text-sm font-bold font-space text-black dark:text-white">
-              {formatPrice(roomTotal)}
-            </span>
-          </div>
-        </div>
       </div>
 
       {availabilityStatus === 'unavailable' && (
-        <div className="pt-3 p-4 rounded-2xl bg-white/90 dark:bg-espresso/80 border border-red-500/20 text-sm text-red-600 dark:text-red-400">
+        <div className="p-3.5 rounded-xl bg-sunken border border-red-500/25 text-sm text-alert">
           <strong>Room unavailable</strong> for the selected dates. Please choose different dates.
         </div>
       )}
 
-      <div className="pt-4 flex justify-end">
+      <div className="pt-3.5 border-t border-line flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3 text-sm">
+          <span className="font-semibold font-space tabular-nums text-gold">
+            {nights} Night{nights !== 1 ? 's' : ''}
+          </span>
+          <span className="text-muted">·</span>
+          <span className="text-muted">
+            Est.{' '}
+            <strong className="font-space tabular-nums text-ivory">
+              {formatPrice(roomTotal)}
+            </strong>
+          </span>
+        </div>
+
         <Button
           variant="primary"
           size="lg"
@@ -1022,26 +1020,29 @@ return (
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96, y: 15 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full max-w-3xl bg-panel dark:bg-ink border border-ivory dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden my-6"
+      className="relative w-full max-w-3xl bg-panel border border-line rounded-2xl shadow-2xl overflow-hidden my-6"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Modal Top Banner */}
-      <div className="bg-gold text-on-accent px-6 py-3.5 flex items-center justify-between border-b border-gold">
-        <h2 className="font-playfair text-lg sm:text-xl font-semibold leading-tight truncate pr-4">
-          {initialRoom?.roomType || 'Deluxe Sanctuary'} — {hotelName}
-        </h2>
+      {/* Modal Top Header */}
+      <div className="bg-panel px-6 py-4 flex items-center justify-between gap-4 border-b border-line">
+        <div className="min-w-0">
+          <h2 className="font-playfair text-lg sm:text-xl font-semibold leading-tight text-ivory truncate">
+            {initialRoom?.roomType || 'Deluxe Sanctuary'}
+          </h2>
+          <p className="text-xs text-muted truncate mt-0.5">{hotelName}</p>
+        </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close booking modal"
-          className="p-1.5 rounded-full hover:bg-black/10 text-on-accent/80 hover:text-on-accent transition-colors shrink-0"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-sunken text-muted hover:text-ivory hover:border-gold/50 transition-colors shrink-0"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Step Progression Bar */}
-      <div className="px-6 py-3 bg-ivory/50 dark:bg-ink border-b border-ivory dark:border-white/10 flex items-center justify-between overflow-x-auto text-xs">
+      <div className="px-6 py-2.5 bg-sunken border-b border-line grid grid-cols-3 gap-2 text-xs">
         {[
           { id: 1, label: '1. Dates & Rate' },
           { id: 2, label: '2. Guest & Payment' },
@@ -1049,12 +1050,12 @@ return (
         ].map((st) => (
           <div
             key={st.id}
-            className={`flex items-center gap-1.5 whitespace-nowrap px-2 py-1 rounded-full font-medium ${
+            className={`flex items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
               step === st.id
-                ? 'bg-gold text-on-accent shadow-xs'
+                ? 'bg-panel border border-gold/50 text-gold shadow-xs'
                 : step > st.id
-                ? 'text-emerald-700 dark:text-emerald-400'
-                : 'text-black/40 dark:text-white/40'
+                ? 'text-ok'
+                : 'text-muted'
             }`}
           >
             <span>{st.label}</span>
@@ -1063,7 +1064,7 @@ return (
       </div>
 
       {/* Dynamic Wizard Body */}
-      <div className="p-6 md:p-8 max-h-[75vh] overflow-y-auto">
+      <div className="p-5 sm:p-6 max-h-[72dvh] overflow-y-auto overscroll-contain">
         {steps[step - 1]()}
       </div>
     </motion.div>

@@ -99,6 +99,7 @@ export default function RecommendedTrips({
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] tabular-nums">
                       <Building2 className="h-3.5 w-3.5 text-[var(--accent)]" />
                       {dest.hotelCount || 'SmartStayX stays'}
+                      {Number(dest.roomCount) > 0 ? ` · ${dest.roomCount} rooms` : ''}
                     </span>
 
                     <button

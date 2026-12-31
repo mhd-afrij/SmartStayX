@@ -67,7 +67,7 @@ export default function DayCard({
           </h3>
         </button>
 
-        {!readOnly && onRegenerateDay && (
+        {!readOnly && onRegenerateDay && items.length > 0 && (
           <button
             type="button"
             disabled={loading}
@@ -90,7 +90,7 @@ export default function DayCard({
                 onClick={() => onAddPlaceClick(day)}
                 className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)] hover:border-[var(--accent)] shrink-0"
               >
-                <Plus className="h-3 w-3" /> Add Place
+                <Plus className="h-3 w-3" /> Add to Day {day}
               </button>
             )}
           </div>

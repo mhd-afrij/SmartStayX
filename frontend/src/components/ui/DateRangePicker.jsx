@@ -42,7 +42,7 @@ const DateRangePicker = ({
       <div ref={containerRef} className={`w-full min-w-0 ${className}`}>
         <HeroDateRangePicker
           aria-label={label}
-          className="w-full"
+          className="w-full outline-none focus-within:outline-none"
           value={rangeValue}
           minValue={toDateValue(min)}
           isDisabled={disabled}
@@ -52,13 +52,13 @@ const DateRangePicker = ({
           }}
         >
           {label ? (
-            <Label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-black/70 dark:text-white/70">
+            <Label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">
               {label}
             </Label>
           ) : null}
           <DateField.Group
             fullWidth
-            className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-3.5 text-sm text-[var(--text)] shadow-none focus-within:border-[var(--accent)]"
+            className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] px-3 text-sm tabular-nums text-[var(--text)] shadow-none outline-none ring-0 focus-within:border-[var(--accent)] focus-within:outline-none focus-within:ring-0"
           >
             <DateField.Input slot="start" className="min-w-0 text-sm text-[var(--text)]">
               {(segment) => (

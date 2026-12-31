@@ -40,7 +40,7 @@ const EmptyState = ({ title, message }) => (
 
 const ErrorState = ({ message, onRetry }) => (
   <div className="luxury-card p-8 text-center" role="alert">
-    <p className="text-sm text-red-400">{message || 'Something went wrong. Please try again.'}</p>
+    <p className="text-sm text-alert">{message || 'Something went wrong. Please try again.'}</p>
     {onRetry && (
       <button type="button" onClick={onRetry} className="ghost-button mt-4 px-5 py-2 text-xs uppercase tracking-widest">
         Try again
@@ -51,9 +51,9 @@ const ErrorState = ({ message, onRetry }) => (
 
 const Field = ({ label, children, hint }) => (
   <label className="block space-y-2">
-    <span className="block text-xs uppercase tracking-wider text-white/60">{label}</span>
+    <span className="block text-xs uppercase tracking-wider text-muted">{label}</span>
     {children}
-    {hint && <span className="block text-[11px] text-white/50">{hint}</span>}
+    {hint && <span className="block text-[11px] text-muted">{hint}</span>}
   </label>
 )
 
@@ -362,10 +362,10 @@ const GuestHub = () => {
             ) : profileForm ? (
               <form onSubmit={saveProfile} className="luxury-card grid gap-5 p-5 md:grid-cols-2 md:p-8">
                 <div className="flex items-center gap-4 md:col-span-2">
-                  <img src={profileForm.image || assets.logo} alt="Profile preview" className="h-16 w-16 rounded-full border border-white/10 object-cover" />
+                  <img src={profileForm.image || assets.logo} alt="Profile preview" className="h-16 w-16 rounded-full border border-line object-cover" />
                   <div>
-                    <p className="font-playfair text-xl text-white">{profileForm.name || 'Guest'}</p>
-                    <p className="text-sm text-white/60">{profileForm.email}</p>
+                    <p className="font-playfair text-xl text-ivory">{profileForm.name || 'Guest'}</p>
+                    <p className="text-sm text-muted">{profileForm.email}</p>
                   </div>
                 </div>
                 <Field label="Profile image URL">
@@ -410,7 +410,7 @@ const GuestHub = () => {
               {RESERVATION_TABS.map((item) => (
                 <button key={item.id} type="button" role="tab" aria-selected={reservationTab === item.id}
                   onClick={() => setReservationTab(item.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs transition ${reservationTab === item.id ? 'bg-gold text-on-accent' : 'text-white/60 hover:bg-white/5'}`}>
+                  className={`rounded-xl px-3 py-1.5 text-xs transition ${reservationTab === item.id ? 'bg-gold text-on-accent' : 'text-muted hover:bg-sunken hover:text-ivory'}`}>
                   {item.label} ({groups[item.id].length})
                 </button>
               ))}
@@ -428,9 +428,9 @@ const GuestHub = () => {
                   <article key={booking._id} className="luxury-card flex flex-col gap-4 p-5 md:flex-row md:items-center md:p-6">
                     <img src={booking.room?.images?.[0] || placeholderImage} alt="" className="h-28 w-full rounded-xl object-cover md:w-40" />
                     <div className="min-w-0 flex-1">
-                      <p className="font-playfair text-lg text-white">{booking.hotel?.name || 'Hotel'}</p>
-                      <p className="text-sm text-white/60">{booking.room?.roomType || 'Room'} · {booking.guests} guests · {pricing.nights} nights</p>
-                      <p className="mt-1 text-sm text-white/60">{new Date(booking.checkInDate).toDateString()} → {new Date(booking.checkOutDate).toDateString()}</p>
+                      <p className="font-playfair text-lg text-ivory">{booking.hotel?.name || 'Hotel'}</p>
+                      <p className="text-sm text-muted">{booking.room?.roomType || 'Room'} · {booking.guests} guests · {pricing.nights} nights</p>
+                      <p className="mt-1 text-sm text-muted">{new Date(booking.checkInDate).toDateString()} → {new Date(booking.checkOutDate).toDateString()}</p>
                       <p className="mt-1 text-sm text-ivory">{formatPrice(booking.totalPrice)} · {booking.isPaid ? 'Paid' : 'Awaiting payment'}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -457,33 +457,33 @@ const GuestHub = () => {
             ) : loyalty ? (
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="luxury-card p-6">
-                  <p className="text-xs uppercase tracking-widest text-white/50">Returning guest benefit</p>
+                  <p className="text-xs uppercase tracking-widest text-muted">Returning guest benefit</p>
                   <p className="mt-2 font-playfair text-3xl text-ivory">{loyalty.repeatGuest.discountPercent}%</p>
-                  <p className="mt-1 text-sm text-white/60">
+                  <p className="mt-1 text-sm text-muted">
                     {loyalty.repeatGuest.eligible
                       ? `Applied automatically to eligible bookings after ${loyalty.completedStays} prior stay${loyalty.completedStays === 1 ? '' : 's'}.`
                       : `Complete your first stay to qualify. ${loyalty.completedStays} qualifying stay${loyalty.completedStays === 1 ? '' : 's'} so far.`}
                   </p>
-                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-sunken">
                     <div className="h-full rounded-full bg-gold" style={{ width: loyalty.repeatGuest.eligible ? '100%' : '0%' }} />
                   </div>
                 </div>
                 <div className="luxury-card p-6">
-                  <p className="text-xs uppercase tracking-widest text-white/50">Longer stay savings</p>
-                  <p className="mt-2 text-sm text-white/60">Applied by the booking engine when a stay reaches these lengths.</p>
+                  <p className="text-xs uppercase tracking-widest text-muted">Longer stay savings</p>
+                  <p className="mt-2 text-sm text-muted">Applied by the booking engine when a stay reaches these lengths.</p>
                   <ul className="mt-4 space-y-3">
                     {loyalty.lengthOfStay.map((tier) => (
                       <li key={tier.minNights} className="flex items-center justify-between text-sm">
-                        <span className="text-white/70">{tier.minNights}+ nights</span>
+                        <span className="text-muted">{tier.minNights}+ nights</span>
                         <span className="text-ivory">{tier.discountPercent}% off</span>
                       </li>
                     ))}
                   </ul>
                 </div>
                 <div className="luxury-card p-6 md:col-span-2">
-                  <p className="text-xs uppercase tracking-widest text-white/50">Booking history</p>
-                  <p className="mt-2 font-playfair text-2xl text-white">{loyalty.completedStays}</p>
-                  <p className="text-sm text-white/60">Confirmed, in-progress and completed stays with SmartStayX.</p>
+                  <p className="text-xs uppercase tracking-widest text-muted">Booking history</p>
+                  <p className="mt-2 font-playfair text-2xl text-ivory">{loyalty.completedStays}</p>
+                  <p className="text-sm text-muted">Confirmed, in-progress and completed stays with SmartStayX.</p>
                 </div>
               </div>
             ) : null}
@@ -493,7 +493,7 @@ const GuestHub = () => {
         {tab === 'notifications' && (
           <section className="mt-8" aria-label="Notifications">
             <div className="mb-4 flex items-center justify-between">
-              <p className="text-sm text-white/60">{unreadCount} unread</p>
+              <p className="text-sm text-muted">{unreadCount} unread</p>
               {unreadCount > 0 && (
                 <button type="button" onClick={markAllRead} className="ghost-button px-4 py-2 text-xs">Mark all as read</button>
               )}
@@ -510,16 +510,16 @@ const GuestHub = () => {
                   <article key={notification._id} className={`luxury-card p-5 ${notification.isRead ? 'opacity-70' : 'border-gold/30'}`}>
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="font-playfair text-lg text-white">{notification.title}</p>
-                        <p className="mt-1 text-sm text-white/60">{notification.message}</p>
-                        <p className="mt-2 text-xs text-white/50">{new Date(notification.createdAt).toLocaleString()}</p>
+                        <p className="font-playfair text-lg text-ivory">{notification.title}</p>
+                        <p className="mt-1 text-sm text-muted">{notification.message}</p>
+                        <p className="mt-2 text-xs text-muted">{new Date(notification.createdAt).toLocaleString()}</p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-2">
                         {!notification.isRead && (
                           <button type="button" onClick={() => markRead(notification._id)} className="gold-button px-3 py-1.5 text-[11px]">Mark read</button>
                         )}
                         {notification.booking && (
-                          <button type="button" onClick={() => setDetail(notification.booking)} className="text-xs text-white/50 underline">View reservation</button>
+                          <button type="button" onClick={() => setDetail(notification.booking)} className="text-xs text-muted hover:text-ivory underline">View reservation</button>
                         )}
                       </div>
                     </div>
@@ -534,16 +534,16 @@ const GuestHub = () => {
       <Modal isOpen={Boolean(detail)} onClose={() => setDetail(null)} title="Reservation details" subtitle={detail?.hotel?.name}>
         {detail && (
           <div className="space-y-4 text-sm">
-            <p className="text-white/60">{detail.room?.roomType || 'Room'} · Reference {detail._id}</p>
+            <p className="text-muted">{detail.room?.roomType || 'Room'} · Reference {detail._id}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <p><span className="text-white/50">Check-in: </span>{new Date(detail.checkInDate).toDateString()}</p>
-              <p><span className="text-white/50">Check-out: </span>{new Date(detail.checkOutDate).toDateString()}</p>
-              <p><span className="text-white/50">Guests: </span>{detail.guests}</p>
-              <p><span className="text-white/50">Status: </span>{detail.status}</p>
-              <p><span className="text-white/50">Payment: </span>{detail.isPaid ? 'Paid' : 'Unpaid'}</p>
-              <p><span className="text-white/50">Method: </span>{detail.paymentMethod || 'Pay At Hotel'}</p>
+              <p><span className="text-muted">Check-in: </span>{new Date(detail.checkInDate).toDateString()}</p>
+              <p><span className="text-muted">Check-out: </span>{new Date(detail.checkOutDate).toDateString()}</p>
+              <p><span className="text-muted">Guests: </span>{detail.guests}</p>
+              <p><span className="text-muted">Status: </span>{detail.status}</p>
+              <p><span className="text-muted">Payment: </span>{detail.isPaid ? 'Paid' : 'Unpaid'}</p>
+              <p><span className="text-muted">Method: </span>{detail.paymentMethod || 'Pay At Hotel'}</p>
             </div>
-            <div className="rounded-xl border border-white/10 p-4">
+            <div className="rounded-xl border border-line p-4">
               <p>Base rate: {formatPrice(getPricing(detail).baseTotal)}</p>
               <p>Adjustment: {formatPrice(getPricing(detail).surgeAmount)}</p>
               <p className="mt-2 font-medium text-ivory">Total: {formatPrice(detail.totalPrice)}</p>
@@ -574,20 +574,20 @@ const GuestHub = () => {
             <button type="button" onClick={previewModify} disabled={previewing} className="ghost-button px-5 py-2 text-xs">
               {previewing ? 'Checking…' : 'Check availability & price'}
             </button>
-            {modifyPreview?.error && <p className="text-sm text-red-400" role="alert">{modifyPreview.error}</p>}
+            {modifyPreview?.error && <p className="text-sm text-alert" role="alert">{modifyPreview.error}</p>}
             {modifyPreview?.pricing && (
               <div className="rounded-xl border border-gold/20 p-4 text-sm">
                 <p>{modifyPreview.pricing.nights} nights · {formatPrice(modifyPreview.pricing.dynamicPerNight)} per night</p>
                 <p>New total: <span className="text-ivory">{formatPrice(modifyPreview.pricing.totalPrice)}</span></p>
                 <p>{modifyPreview.label}: <span className="text-ivory">{formatPrice(Math.abs(modifyPreview.difference))}</span></p>
-                <p className="mt-2 text-xs text-white/50">No extra fee is charged; this is the difference from your current total.</p>
+                <p className="mt-2 text-xs text-muted">No extra fee is charged; this is the difference from your current total.</p>
               </div>
             )}
             <div className="flex gap-3">
               <button type="button" onClick={confirmModify} disabled={!modifyPreview?.pricing || modifying} className="gold-button px-6 py-2 text-xs disabled:opacity-50">
                 {modifying ? 'Updating…' : 'Confirm changes'}
               </button>
-              <button type="button" onClick={() => setModify(null)} className="text-sm text-white/60">Cancel</button>
+              <button type="button" onClick={() => setModify(null)} className="text-sm text-muted hover:text-ivory">Cancel</button>
             </div>
           </div>
         )}

@@ -252,7 +252,7 @@ const AddRoom = ({ embedded = false, onViewRooms, onCreated } = {}) => {
                     type="number"
                     min={0}
                     placeholder="0"
-                    className="w-full rounded-lg border border-line bg-sunken px-3 py-2.5 text-sm text-adaptive placeholder:text-subtle outline-none transition-colors focus:border-[color:var(--accent)] tabular-nums"
+                    className="w-full rounded-lg border border-line bg-sunken px-3 py-2.5 text-sm text-adaptive placeholder:text-muted outline-none transition-colors focus:border-[color:var(--accent)] tabular-nums"
                     value={inputs.pricePerNight}
                     onChange={(e) => setInputs({ ...inputs, pricePerNight: e.target.value })}
                   />
@@ -271,7 +271,7 @@ const AddRoom = ({ embedded = false, onViewRooms, onCreated } = {}) => {
                       placeholder="Auto (e.g. 101)"
                       value={inputs.roomNumber}
                       onChange={(e) => setInputs({ ...inputs, roomNumber: e.target.value })}
-                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-subtle outline-none focus:border-[color:var(--accent)]"
+                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-muted outline-none focus:border-[color:var(--accent)]"
                     />
                   </div>
                   <div>
@@ -297,7 +297,7 @@ const AddRoom = ({ embedded = false, onViewRooms, onCreated } = {}) => {
                       placeholder="2"
                       value={inputs.maxGuests}
                       onChange={(e) => setInputs({ ...inputs, maxGuests: e.target.value })}
-                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-subtle outline-none focus:border-[color:var(--accent)] tabular-nums"
+                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-muted outline-none focus:border-[color:var(--accent)] tabular-nums"
                     />
                   </div>
                   <div>
@@ -307,7 +307,7 @@ const AddRoom = ({ embedded = false, onViewRooms, onCreated } = {}) => {
                       placeholder="1"
                       value={inputs.floor}
                       onChange={(e) => setInputs({ ...inputs, floor: e.target.value })}
-                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-subtle outline-none focus:border-[color:var(--accent)] tabular-nums"
+                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-muted outline-none focus:border-[color:var(--accent)] tabular-nums"
                     />
                   </div>
                   <div>
@@ -318,7 +318,7 @@ const AddRoom = ({ embedded = false, onViewRooms, onCreated } = {}) => {
                       placeholder="350"
                       value={inputs.sizeSqFt}
                       onChange={(e) => setInputs({ ...inputs, sizeSqFt: e.target.value })}
-                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-subtle outline-none focus:border-[color:var(--accent)] tabular-nums"
+                      className="w-full rounded-lg border border-line bg-sunken px-3 py-2 text-sm text-adaptive placeholder:text-muted outline-none focus:border-[color:var(--accent)] tabular-nums"
                     />
                   </div>
                 </div>

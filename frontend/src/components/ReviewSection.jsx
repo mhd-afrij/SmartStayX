@@ -13,11 +13,11 @@ const SATISFACTION_OPTIONS = [
 ];
 
 const SATISFACTION_STYLES = {
-  very_satisfied: "bg-green-900/30 text-green-400 border-green-700/30",
-  satisfied: "bg-emerald-900/30 text-emerald-400 border-emerald-700/30",
-  neutral: "bg-yellow-900/30 text-yellow-400 border-yellow-700/30",
-  dissatisfied: "bg-orange-900/30 text-orange-400 border-orange-700/30",
-  very_dissatisfied: "bg-red-900/30 text-red-400 border-red-700/30",
+  very_satisfied: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  satisfied: "bg-green-500/15 text-green-700 dark:text-green-300 border-green-500/30",
+  neutral: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  dissatisfied: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30",
+  very_dissatisfied: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 // Interactive star rating input component
@@ -31,7 +31,7 @@ const StarInput = ({ value, onChange }) => (
         className="p-0.5 transition-transform hover:scale-110"
       >
         <svg
-          className={`w-6 h-6 ${star <= value ? "text-ivory" : "text-white/20"}`}
+          className={`w-6 h-6 ${star <= value ? "text-gold" : "text-muted/30"}`}
           fill="currentColor"
           viewBox="0 0 20 20"
         >
@@ -129,9 +129,9 @@ export default function ReviewSection({ roomId }) {
   return (
     <section className="space-y-6">
       <div className="flex items-center gap-3">
-        <h2 className="text-2xl md:text-3xl font-playfair text-white">Reviews</h2>
+        <h2 className="text-2xl md:text-3xl font-playfair text-ivory">Reviews</h2>
         {!loading && totalReviews > 0 && (
-          <span className="text-sm text-white/50">({totalReviews})</span>
+          <span className="text-sm text-muted">({totalReviews})</span>
         )}
       </div>
 
@@ -143,18 +143,18 @@ export default function ReviewSection({ roomId }) {
         </div>
       ) : reviews.length === 0 ? (
         <div className="luxury-card p-8 text-center">
-          <p className="text-white/50">No reviews yet. Be the first to share your experience!</p>
+          <p className="text-muted">No reviews yet. Be the first to share your experience!</p>
         </div>
       ) : (
         <div className="space-y-4">
           {satisfactionBreakdown && totalReviews > 0 && (
             <div className="luxury-card-soft p-4 flex flex-wrap gap-4 text-xs">
-              <span className="text-white/60">
+              <span className="text-muted">
                 Average: <span className="text-ivory font-semibold">{averageRating.toFixed(1)}</span> / 5
               </span>
               {SATISFACTION_OPTIONS.map((opt) => (
-                <span key={opt.value} className="text-white/40">
-                  {opt.label}: <span className="text-white/70">{satisfactionBreakdown[opt.value] || 0}</span>
+                <span key={opt.value} className="text-muted">
+                  {opt.label}: <span className="text-ivory font-medium">{satisfactionBreakdown[opt.value] || 0}</span>
                 </span>
               ))}
             </div>
@@ -166,20 +166,20 @@ export default function ReviewSection({ roomId }) {
                   <img
                     src={review.user?.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(review.guestName)}&background=0d1728&color=D4A85F&size=40`}
                     alt={review.guestName}
-                    className="h-10 w-10 rounded-full object-cover border border-white/10"
+                    className="h-10 w-10 rounded-full object-cover border border-line"
                     onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(review.guestName)}&background=0d1728&color=D4A85F&size=40`; }}
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-white">{review.guestName}</span>
-                      <span className="text-[10px] text-white/40">{formatDate(review.createdAt)}</span>
+                      <span className="text-sm font-medium text-ivory">{review.guestName}</span>
+                      <span className="text-[10px] text-muted">{formatDate(review.createdAt)}</span>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <div className="flex items-center gap-0.5">
                         {[1, 2, 3, 4, 5].map((s) => (
                           <svg
                             key={s}
-                            className={`w-3 h-3 ${s <= review.rating ? "text-ivory" : "text-white/20"}`}
+                            className={`w-3 h-3 ${s <= review.rating ? "text-gold" : "text-muted/30"}`}
                             fill="currentColor"
                             viewBox="0 0 20 20"
                           >
@@ -188,13 +188,13 @@ export default function ReviewSection({ roomId }) {
                         ))}
                       </div>
                       {review.satisfaction && (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${SATISFACTION_STYLES[review.satisfaction] || "bg-white/5 text-white/50"}`}>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${SATISFACTION_STYLES[review.satisfaction] || "bg-sunken text-muted border-line"}`}>
                           {SATISFACTION_OPTIONS.find((o) => o.value === review.satisfaction)?.label || review.satisfaction}
                         </span>
                       )}
                     </div>
                     {review.comment && (
-                      <p className="text-sm text-white/70 mt-2 leading-relaxed">{review.comment}</p>
+                      <p className="text-sm text-ivory/85 mt-2 leading-relaxed">{review.comment}</p>
                     )}
                   </div>
                 </div>
@@ -206,14 +206,14 @@ export default function ReviewSection({ roomId }) {
 
       {user && (
         <div className="luxury-card p-6">
-          <h3 className="text-lg font-playfair text-white mb-4">Write a Review</h3>
+          <h3 className="text-lg font-playfair text-ivory mb-4">Write a Review</h3>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-2">Rating</label>
+              <label className="block text-sm font-medium text-ivory/80 mb-2">Rating</label>
               <StarInput value={form.rating} onChange={(val) => setForm((p) => ({ ...p, rating: val }))} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-2">Satisfaction</label>
+              <label className="block text-sm font-medium text-ivory/80 mb-2">Satisfaction</label>
               <select
                 value={form.satisfaction}
                 onChange={(e) => setForm((p) => ({ ...p, satisfaction: e.target.value }))}
@@ -226,8 +226,8 @@ export default function ReviewSection({ roomId }) {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-2">
-                Comment <span className="text-white/30 font-normal">({500 - form.comment.length} characters left)</span>
+              <label className="block text-sm font-medium text-ivory/80 mb-2">
+                Comment <span className="text-muted font-normal">({500 - form.comment.length} characters left)</span>
               </label>
               <textarea
                 value={form.comment}

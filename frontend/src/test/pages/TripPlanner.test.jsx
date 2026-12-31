@@ -72,6 +72,7 @@ describe('TripPlanner Redesigned UI', () => {
     expect(screen.getByText(/Best Route/i)).toBeInTheDocument();
     expect(screen.getByText(/Your 3-Day Itinerary/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /Places/i }));
     await waitFor(() => {
       expect(screen.getByText('Kinkaku-ji')).toBeInTheDocument();
     });
@@ -87,6 +88,7 @@ describe('TripPlanner Redesigned UI', () => {
   it('adds a popular place into Day 1 itinerary and updates stop count', async () => {
     renderPlanner();
 
+    fireEvent.click(screen.getByRole('button', { name: /Places/i }));
     await waitFor(() => {
       expect(screen.getByLabelText('Add Kinkaku-ji')).toBeInTheDocument();
     });
