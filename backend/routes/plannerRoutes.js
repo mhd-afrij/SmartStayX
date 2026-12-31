@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { protect } from '../middleware/authMiddleware.js';
 import TripItinerary from '../models/TripItinerary.js';
+import { publicBaseUrl } from '../utils/publicUrl.js';
 import {
   autocompleteDestinations,
   createOrGetShareToken,

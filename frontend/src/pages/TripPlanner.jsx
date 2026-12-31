@@ -31,6 +31,8 @@ export default function TripPlanner() {
 
   const [leftOpen, setLeftOpen] = useState(() => !isMobileViewport);
   const [rightOpen, setRightOpen] = useState(() => !isMobileViewport);
+  const [leftTab, setLeftTab] = useState('plan');
+  const [targetDay, setTargetDay] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const planner = usePlanner({ axios, getToken, user, tripIdParam: tripId, shareToken });
@@ -221,9 +223,13 @@ export default function TripPlanner() {
               onGenerate={handleGenerate}
               onSearchManual={handleLoadManualPlaces}
               onLoadMore={planner.loadMorePlaces}
-              onAddPlace={(place) => planner.addCandidateToDay(place, 1)}
+              onAddPlace={(place) => planner.addCandidateToDay(place, targetDay)}
               onBookStay={handleBookStay}
               onCollapse={() => setLeftOpen(false)}
+              panelTab={leftTab}
+              onChangePanelTab={setLeftTab}
+              targetDay={targetDay}
+              onChangeTargetDay={setTargetDay}
             />
           </div>
         ) : (
@@ -266,7 +272,7 @@ export default function TripPlanner() {
                 <button
                   type="button"
                   onClick={() => handleBookStay()}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-[#172033] hover:bg-[var(--accent-hover)]"
+                  className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)]"
                 >
                   <Hotel className="h-3.5 w-3.5" /> Book Stay
                 </button>
@@ -281,7 +287,20 @@ export default function TripPlanner() {
               </div>
             </div>
 
-            {!planner.readOnly && (
+            {!planner.readOnly && planner.items.length === 0 && planner.candidates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const count = planner.quickFillItinerary();
+                  if (count > 0) toast.success(`Added ${count} stops across ${planner.brief.days || 3} days`);
+                }}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1F4A3B] px-3 py-2 text-xs font-semibold text-[#F9F7F0] hover:bg-[#173A2E] transition"
+              >
+                Quick Fill {planner.brief.days || 3}-Day Plan ({planner.candidates.length} places)
+              </button>
+            )}
+
+            {!planner.readOnly && planner.items.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
@@ -349,12 +368,12 @@ export default function TripPlanner() {
                   onRemove={planner.removeItem}
                   onDropItem={planner.reorderItem}
                   onRegenerateDay={planner.regenerateDay}
-                  onAddPlaceClick={(targetDay) => {
-                    planner.setActiveDay(targetDay);
-                    if (planner.candidates[0]) {
-                      planner.addCandidateToDay(planner.candidates[0], targetDay);
-                    } else {
-                      setLeftOpen(true);
+                  onAddPlaceClick={(dayNum) => {
+                    setTargetDay(dayNum);
+                    setLeftTab('places');
+                    setLeftOpen(true);
+                    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                      setRightOpen(false);
                     }
                   }}
                 />
@@ -379,7 +398,7 @@ export default function TripPlanner() {
             onClick={toggleLeftPanel}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition ${
               leftOpen
-                ? 'bg-[var(--accent)] text-[#172033]'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                 : 'trip-floating-glass text-[var(--text)]'
             }`}
           >
@@ -391,7 +410,7 @@ export default function TripPlanner() {
             onClick={toggleRightPanel}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition ${
               rightOpen
-                ? 'bg-[var(--accent)] text-[#172033]'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                 : 'trip-floating-glass text-[var(--text)]'
             }`}
           >

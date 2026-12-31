@@ -658,9 +658,9 @@ const FrontDesk = () => {
 
       <Modal isOpen={scannerOpen} onClose={() => setScannerOpen(false)} title="Scan Reservation QR" subtitle="Point your camera at the guest's QR Reservation Pass.">
         <div className="space-y-4">
-          <div id="frontdesk-qr-reader" className="w-full overflow-hidden rounded-xl border border-line bg-black/40 min-h-[260px]" />
+          <div id="frontdesk-qr-reader" className="w-full overflow-hidden rounded-xl border border-line bg-sunken min-h-[260px]" />
           {scannerError && (
-            <p className="text-xs text-amber-300">{scannerError}</p>
+            <p className="text-xs text-warn">{scannerError}</p>
           )}
           <div className="flex justify-end">
             <Button type="button" variant="ghost" onClick={() => setScannerOpen(false)}>Close</Button>

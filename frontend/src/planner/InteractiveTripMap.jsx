@@ -452,33 +452,35 @@ export default function InteractiveTripMap({
           )}
         </div>
 
-        <div className="pointer-events-auto trip-floating-glass hidden sm:flex items-center gap-1 rounded-xl p-1">
-          <button
-            type="button"
-            onClick={() => onChangeDay?.('all')}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-              activeDay === 'all'
-                ? 'bg-[var(--accent)] text-[#172033] font-semibold'
-                : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-            }`}
-          >
-            All Days
-          </button>
-          {Array.from({ length: Math.max(1, daysCount) }, (_, idx) => idx + 1).map((d) => (
+        {items.length > 0 && (
+          <div className="pointer-events-auto trip-floating-glass hidden sm:flex items-center gap-1 rounded-xl p-1">
             <button
-              key={d}
               type="button"
-              onClick={() => onChangeDay?.(d)}
+              onClick={() => onChangeDay?.('all')}
               className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-                Number(activeDay) === d
-                  ? 'bg-[var(--accent)] text-[#172033] font-semibold'
+                activeDay === 'all'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
-              Day {d}
+              All Days
             </button>
-          ))}
-        </div>
+            {Array.from({ length: Math.max(1, daysCount) }, (_, idx) => idx + 1).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => onChangeDay?.(d)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                  Number(activeDay) === d
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                Day {d}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Bottom-Center Floating Map Controls Dock */}
@@ -490,7 +492,7 @@ export default function InteractiveTripMap({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => mapRef.current?.setZoom((mapRef.current.getZoom() || 12) + 1)}
-                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-white/10"
+                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-sunken"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -498,7 +500,7 @@ export default function InteractiveTripMap({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => mapRef.current?.setZoom((mapRef.current.getZoom() || 12) - 1)}
-                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-white/10"
+                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-sunken"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -507,7 +509,7 @@ export default function InteractiveTripMap({
                 aria-label="Use current location"
                 onClick={handleLocateMe}
                 disabled={locating}
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--accent)] hover:bg-white/10 disabled:opacity-50"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--accent)] hover:bg-sunken disabled:opacity-50"
               >
                 <LocateFixed className="h-4 w-4" />
               </button>
@@ -515,7 +517,7 @@ export default function InteractiveTripMap({
                 type="button"
                 aria-label="Show all itinerary stops"
                 onClick={handleFitBounds}
-                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-white/10"
+                className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-sunken"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
@@ -524,7 +526,7 @@ export default function InteractiveTripMap({
                 aria-label={showRoute ? 'Hide route' : 'Show route'}
                 onClick={() => setShowRoute((v) => !v)}
                 className={`inline-flex items-center gap-1 rounded-xl px-2.5 h-8 text-[11px] font-medium transition ${
-                  showRoute ? 'bg-[#1F4A3B] text-white' : 'text-[var(--text-muted)] hover:bg-white/10'
+                  showRoute ? 'bg-[var(--action)] text-[var(--action-text)]' : 'text-[var(--text-muted)] hover:bg-sunken'
                 }`}
               >
                 {showRoute ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -541,7 +543,7 @@ export default function InteractiveTripMap({
               onClick={() => setMapType(cfg.key)}
               className={`rounded-xl px-2.5 h-8 text-[11px] font-medium transition ${
                 mapType === cfg.key
-                  ? 'bg-[var(--accent)] text-[#172033] font-semibold'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
@@ -554,7 +556,7 @@ export default function InteractiveTripMap({
               type="button"
               aria-label={isFullscreen ? 'Exit fullscreen map' : 'Fullscreen map'}
               onClick={onToggleFullscreen}
-              className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-white/10"
+              className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-sunken"
             >
               {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </button>
@@ -573,7 +575,7 @@ export default function InteractiveTripMap({
                 className="h-16 w-16 shrink-0 rounded-xl object-cover bg-[var(--surface-sunken)]"
               />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#1F4A3B] text-[var(--accent)]">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                 <MapPin className="h-6 w-6" />
               </div>
             )}
@@ -589,7 +591,7 @@ export default function InteractiveTripMap({
                         : 'Attraction'}
                   </span>
                   {selectedPlace.inItinerary && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#1F4A3B] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--action)] px-2 py-0.5 text-[10px] font-semibold text-[var(--action-text)]">
                       <Calendar className="h-2.5 w-2.5" />
                       Day {selectedPlace.day || 1}
                       {selectedPlace.time ? ` · ${selectedPlace.time}` : ''}
@@ -600,7 +602,7 @@ export default function InteractiveTripMap({
                   type="button"
                   aria-label="Close place details"
                   onClick={() => onSelectPlace?.(null)}
-                  className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-white/10 hover:text-[var(--text)] shrink-0"
+                  className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-sunken hover:text-[var(--text)] shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -645,7 +647,7 @@ export default function InteractiveTripMap({
                   onAddPlace?.(selectedPlace);
                   onSelectPlace?.({ ...selectedPlace, inItinerary: true });
                 }}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1F4A3B] px-3 py-2 text-xs font-semibold text-[#F9F7F0] transition hover:bg-[#173A2E]"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--action)] px-3 py-2 text-xs font-semibold text-[var(--action-text)] transition hover:bg-[var(--action-hover)]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add to Itinerary
@@ -656,7 +658,7 @@ export default function InteractiveTripMap({
               <button
                 type="button"
                 onClick={() => onBookStay(selectedPlace)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[#172033] transition hover:bg-[var(--accent-hover)]"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-on-accent transition hover:bg-[var(--accent-hover)]"
               >
                 <Hotel className="h-3.5 w-3.5" />
                 Book Stay

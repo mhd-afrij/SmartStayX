@@ -230,10 +230,10 @@ const MyBookings = () => {
             <div className="min-h-screen bg-ink">
                 <div className="mx-auto max-w-6xl px-4 md:px-8 lg:px-10 pt-32 pb-16">
                     <div className="animate-pulse space-y-6">
-                        <div className="h-6 w-48 rounded bg-white/5" />
-                        <div className="h-4 w-64 rounded bg-white/5" />
+                        <div className="h-6 w-48 rounded bg-sunken" />
+                        <div className="h-4 w-64 rounded bg-sunken" />
                         {[1, 2, 3].map((i) => (
-                            <div key={i} className="h-32 rounded-2xl bg-white/5" />
+                            <div key={i} className="h-32 rounded-2xl bg-sunken" />
                         ))}
                     </div>
                 </div>
@@ -250,7 +250,7 @@ const MyBookings = () => {
                     <Title title={translate('myBookings')} subtitle={translate('myBookingsSubtitle')} />
                     
                     {/* Tab Selection */}
-                    <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10 text-xs">
+                    <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-panel border border-line text-xs">
                         {[
                             { id: 'all', label: 'All Stays', count: bookings.length },
                             { id: 'upcoming', label: 'Upcoming', count: upcomingBookings.length },
@@ -263,7 +263,7 @@ const MyBookings = () => {
                                 className={`px-3.5 py-1.5 rounded-xl font-medium transition-all ${
                                     activeTab === tab.id
                                         ? 'bg-gold text-on-accent shadow-xs'
-                                        : 'text-white/60 hover:text-white hover:bg-white/5'
+                                        : 'text-muted hover:text-ivory hover:bg-sunken'
                                 }`}
                             >
                                 {tab.label} ({tab.count})
@@ -274,7 +274,7 @@ const MyBookings = () => {
 
                 {displayedBookings.length === 0 && !loading && (
                     <div className="text-center py-16 luxury-card mt-8 p-8">
-                        <p className="text-white/60 text-sm">No reservations found in this view.</p>
+                        <p className="text-muted text-sm">No reservations found in this view.</p>
                     </div>
                 )}
 
@@ -340,15 +340,15 @@ const MyBookings = () => {
                                     {/* Actions */}
                                     <div className="flex flex-col items-start gap-2 shrink-0">
                                         {booking.status === BOOKING_STATUS.CANCELLED && (
-                                            <p className="text-xs text-red-400 font-medium">{translate('bookingCancelled')}</p>
+                                            <p className="text-xs text-alert font-medium">{translate('bookingCancelled')}</p>
                                         )}
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <div className={`h-2.5 w-2.5 rounded-full ${booking.isPaid ? "bg-green-500" : "bg-red-500"}`} />
-                                            <p className={`text-xs ${booking.isPaid ? "text-green-400" : "text-red-400"}`}>
+                                            <div className={`h-2.5 w-2.5 rounded-full ${booking.isPaid ? "bg-ok" : "bg-alert"}`} />
+                                            <p className={`text-xs ${booking.isPaid ? "text-ok" : "text-alert"}`}>
                                                 {booking.isPaid ? translate('paid') : translate('unpaid')}
                                             </p>
                                         </div>
-                                        <p className="text-xs text-white/40">{translate('method')}: {booking.paymentMethod || "Pay At Hotel"}</p>
+                                        <p className="text-xs text-muted">{translate('method')}: {booking.paymentMethod || "Pay At Hotel"}</p>
 
                                         <div className="flex flex-col gap-1.5 mt-2">
                                             {!booking.isPaid && booking.status !== BOOKING_STATUS.CANCELLED && (
@@ -364,7 +364,7 @@ const MyBookings = () => {
                                                 <button
                                                     onClick={() => handleCancelBooking(booking._id)}
                                                     disabled={cancelingId === booking._id}
-                                                    className="text-xs px-4 py-2 rounded-full border border-red-500/30 text-red-400 hover:bg-red-500/10 transition disabled:opacity-60"
+                                                    className="text-xs px-4 py-2 rounded-full border border-red-500/30 text-alert hover:bg-red-500/10 transition disabled:opacity-60"
                                                 >
                                                     {cancelingId === booking._id ? translate('cancelling') : translate('cancelBooking')}
                                                 </button>
@@ -392,23 +392,23 @@ const MyBookings = () => {
                                                 <button
                                                     onClick={() => handleRefundRequest(booking._id)}
                                                     disabled={refundingId === booking._id}
-                                                    className="text-xs px-4 py-2 rounded-full border border-orange-500/30 text-orange-400 hover:bg-orange-500/10 transition disabled:opacity-60"
+                                                    className="text-xs px-4 py-2 rounded-full border border-orange-500/30 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 transition disabled:opacity-60"
                                                 >
                                                     {refundingId === booking._id ? "Requesting..." : "Request Refund"}
                                                 </button>
                                             )}
                                             {booking.refundStatus === "pending" && (
-                                                <span className="text-[10px] text-yellow-400 px-2 py-1 rounded-full border border-yellow-500/30 bg-yellow-500/10 text-center">
+                                                <span className="text-[10px] text-amber-700 dark:text-amber-300 px-2 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-center">
                                                     Refund Pending
                                                 </span>
                                             )}
                                             {booking.refundStatus === "approved" && (
-                                                <span className="text-[10px] text-green-400 px-2 py-1 rounded-full border border-green-500/30 bg-green-500/10 text-center">
+                                                <span className="text-[10px] text-emerald-700 dark:text-emerald-300 px-2 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-center">
                                                     Refund Approved
                                                 </span>
                                             )}
                                             {booking.refundStatus === "denied" && (
-                                                <span className="text-[10px] text-red-400 px-2 py-1 rounded-full border border-red-500/30 bg-red-500/10 text-center">
+                                                <span className="text-[10px] text-red-700 dark:text-red-300 px-2 py-1 rounded-full border border-red-500/30 bg-red-500/10 text-center">
                                                     Refund Denied
                                                 </span>
                                             )}
@@ -432,7 +432,7 @@ const MyBookings = () => {
             {reviewModal.open && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setReviewModal({ open: false, booking: null })}>
                     <div className="luxury-card w-full max-w-lg p-6 space-y-5" onClick={(e) => e.stopPropagation()}>
-                        <h3 className="text-lg font-playfair text-white">Write a Review</h3>
+                        <h3 className="text-lg font-playfair text-ivory">Write a Review</h3>
                         <form onSubmit={async (e) => {
                             e.preventDefault()
                             if (reviewForm.rating < 1) { toast.error("Please select a rating"); return }
@@ -462,11 +462,11 @@ const MyBookings = () => {
                             }
                         }} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-white/70 mb-2">Rating</label>
+                                <label className="block text-sm font-medium text-ivory/80 mb-2">Rating</label>
                                 <StarInput value={reviewForm.rating} onChange={(val) => setReviewForm((p) => ({ ...p, rating: val }))} />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-white/70 mb-2">Satisfaction</label>
+                                <label className="block text-sm font-medium text-ivory/80 mb-2">Satisfaction</label>
                                 <select
                                     value={reviewForm.satisfaction}
                                     onChange={(e) => setReviewForm((p) => ({ ...p, satisfaction: e.target.value }))}
@@ -479,8 +479,8 @@ const MyBookings = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-white/70 mb-2">
-                                    Comment <span className="text-white/30 font-normal">({500 - reviewForm.comment.length} characters left)</span>
+                                <label className="block text-sm font-medium text-ivory/80 mb-2">
+                                    Comment <span className="text-muted font-normal">({500 - reviewForm.comment.length} characters left)</span>
                                 </label>
                                 <textarea
                                     value={reviewForm.comment}
@@ -495,7 +495,7 @@ const MyBookings = () => {
                                 <button type="submit" disabled={reviewSubmitting} className="gold-button px-8 py-2.5 text-sm uppercase tracking-[0.18em] disabled:opacity-70">
                                     {reviewSubmitting ? "Submitting..." : "Submit Review"}
                                 </button>
-                                <button type="button" onClick={() => setReviewModal({ open: false, booking: null })} className="text-sm text-white/50 hover:text-white transition">
+                                <button type="button" onClick={() => setReviewModal({ open: false, booking: null })} className="text-sm text-muted hover:text-ivory transition">
                                     Cancel
                                 </button>
                             </div>

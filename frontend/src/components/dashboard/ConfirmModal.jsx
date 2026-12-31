@@ -27,8 +27,8 @@ const ConfirmModal = ({
 
   const confirmStyle =
     variant === "danger"
-      ? "bg-alert text-white hover:opacity-90"
-      : "bg-warn text-[#101713] hover:opacity-90";
+      ? "bg-alert text-on-accent hover:opacity-90"
+      : "bg-warn text-on-accent hover:opacity-90";
 
   return (
     <AnimatePresence initial={false}>

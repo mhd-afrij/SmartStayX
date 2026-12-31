@@ -185,7 +185,7 @@ export const searchPlaces = async ({ destination = '', category = 'attraction', 
   if (cached) return { results: cached, cached: true };
 
   let results = [];
-  if (process.env.GOOGLE_PLACES_API_KEY && destination) {
+  if ((process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_API_KEY) && destination) {
     const type = category === 'food' || category === 'restaurant' ? 'restaurant' : 'tourist_attraction';
     const payload = await fetchPlaces({
       type,

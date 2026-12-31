@@ -1,0 +1,15 @@
+{
+  "name": "SmartStayX — Luxury Hotel & Sanctuary Stays",
+  "short_name": "SmartStayX",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0D0F",
+  "theme_color": "#D6B36A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

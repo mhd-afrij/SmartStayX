@@ -271,13 +271,48 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
       const msg =
         err?.response?.data?.message ||
         (err?.code === 'ERR_NETWORK'
-          ? 'Backend server is not running on port 3000.'
+          ? 'Could not reach the trip planner service. Please try again.'
           : 'Could not generate itinerary right now.');
       setError(msg);
       return null;
     } finally {
       setLoading(false);
     }
+  };
+
+  const quickFillItinerary = () => {
+    if (readOnly || !candidates.length) return 0;
+    const totalDays = Math.max(1, Math.min(14, Number(brief.days) || 3));
+    const perDay = brief.pace === 'relaxed' ? 2 : brief.pace === 'packed' || brief.pace === 'fast-paced' ? 4 : 3;
+    const timeSlots = ['09:30', '12:30', '15:30', '18:30'];
+    const next = [];
+    let idx = 0;
+    for (let d = 1; d <= totalDays; d += 1) {
+      for (let slot = 0; slot < perDay && idx < candidates.length; slot += 1) {
+        const place = candidates[idx++];
+        next.push({
+          _id: `tmp-${Date.now()}-${d}-${slot}-${Math.random().toString(36).slice(2, 6)}`,
+          day: d,
+          order: slot,
+          placeId: place.placeId,
+          title: place.name,
+          address: place.address || '',
+          type: place.category === 'restaurant' || place.category === 'food' ? 'restaurant' : 'attraction',
+          time: timeSlots[slot % timeSlots.length],
+          durationMinutes: 90,
+          lat: place.lat,
+          lng: place.lng,
+          photoUrl: place.photoUrl || '',
+          rating: Number(place.rating) || 0,
+          source: 'user',
+        });
+      }
+    }
+    if (!next.length) return 0;
+    setItems(next);
+    setActiveDay('all');
+    scheduleAutosave(next);
+    return next.length;
   };
 
   const addCandidateToDay = (place, day = 1) => {
@@ -450,7 +485,7 @@ export function usePlanner({ axios, getToken, user, tripIdParam, shareToken }) {
     recommendedDestinations, destinationsLoading, questions,
     saveState, loading, error, selectedId, setSelectedId, hoveredId, setHoveredId,
     selectedPlace, setSelectedPlace, activeDay, setActiveDay,
-    readOnly, generateFromPrompt, addCandidateToDay, moveItem, editItem, reorderItem,
+    readOnly, generateFromPrompt, quickFillItinerary, addCandidateToDay, moveItem, editItem, reorderItem,
     removeItem, regenerateDay, shareCurrentTrip, savePlanNow, loadMorePlaces,
   };
 }

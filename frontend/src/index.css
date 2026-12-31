@@ -133,6 +133,28 @@ p { color: var(--text-muted); max-width: var(--container-text); text-wrap: prett
 a { color: var(--accent); text-underline-offset: 3px; }
 a:hover { color: var(--accent-hover); }
 img { filter: var(--img-filter); }
+
+input, select, textarea {
+  caret-color: var(--accent);
+  accent-color: var(--action);
+}
+
+option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 }
 
 /* Tabular figures for money, dates, and counts */
@@ -169,16 +191,6 @@ img { filter: var(--img-filter); }
   border: 3px solid transparent;
   background-clip: content-box;
   border-radius: var(--radius-pill);
-}
-
-input, select, textarea {
-  caret-color: var(--accent);
-  accent-color: var(--action);
-}
-
-option {
-  background-color: var(--surface);
-  color: var(--text);
 }
 
 /* Scrollbar utility */
@@ -319,9 +331,7 @@ textarea.luxury-input {
 }
 
 .luxury-input::placeholder,
-.luxury-select::placeholder,
-input::placeholder,
-textarea::placeholder {
+.luxury-select::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
@@ -430,7 +440,6 @@ textarea::placeholder {
   color: var(--text);
 }
 
-button:disabled,
 .btn-primary:disabled,
 .gold-button:disabled,
 .ghost-button:disabled {
@@ -550,11 +559,11 @@ button:disabled,
 }
 
 .trip-floating-glass {
-  background: rgba(16, 26, 21, 0.88);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(214, 179, 106, 0.22);
-  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.65);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.45);
 }
 
 .trip-config-panel {
@@ -566,17 +575,21 @@ button:disabled,
   max-width: calc(100vw - 32px);
   z-index: 20;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 
 .trip-itinerary-panel {
   position: absolute;
   top: 16px;
   right: 16px;
-  bottom: 16px;
-  width: 390px;
+  bottom: 84px;
+  width: 380px;
   max-width: calc(100vw - 32px);
   z-index: 20;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {

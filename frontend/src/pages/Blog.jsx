@@ -105,7 +105,7 @@ const Blog = () => {
               <button
                 key={d}
                 onClick={() => navigate(`/blog?destination=${encodeURIComponent(d)}`)}
-                className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-adaptive/70 transition-all hover:border-gold/40 hover:text-gold backdrop-blur-xl"
+                className="rounded-full border border-line bg-panel/85 px-4 py-1.5 text-sm text-ivory/80 transition-all hover:border-gold/40 hover:text-gold backdrop-blur-xl"
               >
                 {d}
               </button>

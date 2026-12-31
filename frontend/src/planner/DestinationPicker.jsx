@@ -72,7 +72,7 @@ export default function DestinationPicker({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
         {shortcuts.map((city) => {
           const active = value === city;
           return (
@@ -81,9 +81,9 @@ export default function DestinationPicker({
               type="button"
               disabled={disabled}
               onClick={() => pick({ name: city })}
-              className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                 active
-                  ? 'bg-[var(--accent)] text-[#172033] font-semibold'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
                   : 'border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--text-muted)] hover:border-[var(--accent)]/50 hover:text-[var(--text)]'
               }`}
             >

@@ -66,6 +66,9 @@ const Blog = lazyWithRetry(() => import('./pages/Blog'));
 const GuestHub = lazyWithRetry(() => import('./pages/GuestHub'));
 const HotelTypes = lazyWithRetry(() => import('./pages/HotelTypes'));
 const AdminCatalog = lazyWithRetry(() => import('./pages/AdminCatalog'));
+const PrivacyPolicy = lazyWithRetry(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazyWithRetry(() => import('./pages/TermsOfService'));
+const Contact = lazyWithRetry(() => import('./pages/Contact'));
 
 const RouteLoader = () => (
   <div className="flex min-h-screen items-center justify-center bg-ink">
@@ -189,6 +192,9 @@ const App = () => {
           </Route>
           <Route path="/hotel-types" element={<Suspense fallback={null}><HotelTypes /></Suspense>} />
           <Route path="/admin/catalog" element={<Suspense fallback={null}><AdminCatalog /></Suspense>} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

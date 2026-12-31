@@ -21,11 +21,11 @@ export const Button = ({
     accent:
       'bg-gold hover:bg-[var(--accent-hover)] text-on-accent font-semibold shadow-sm focus-visible:ring-gold rounded-full',
     secondary:
-      'bg-sunken hover:bg-raised text-adaptive border border-line rounded-full',
+      'bg-sunken hover:bg-[var(--surface-raised)] text-adaptive border border-line rounded-full',
     ghost:
       'bg-transparent hover:bg-sunken text-current border border-line rounded-full',
     danger:
-      'bg-alert hover:opacity-90 text-white shadow-sm focus-visible:ring-alert rounded-full',
+      'bg-alert hover:opacity-90 text-on-accent shadow-sm focus-visible:ring-alert rounded-full',
     outline:
       'border border-[color:var(--accent)] text-gold hover:bg-gold hover:text-on-accent rounded-full',
   };
