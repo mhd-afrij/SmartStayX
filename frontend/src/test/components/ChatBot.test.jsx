@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import ChatBot from '../../components/ChatBot';
 
 const { axiosMock, getTokenMock } = vi.hoisted(() => ({
-  axiosMock: { post: vi.fn() },
+  axiosMock: { post: vi.fn(), get: vi.fn() },
   getTokenMock: vi.fn().mockResolvedValue('mock-token'),
 }));
 
@@ -105,5 +105,55 @@ describe('AI concierge drawer', () => {
     } finally {
       delete window.SpeechRecognition;
     }
+  });
+
+  it('sends a persistent conversationId and resets it on New conversation', async () => {
+    axiosMock.post.mockResolvedValue({
+      data: { success: true, reply: 'Here are our stays.', source: 'ai', data: { stays: [] } },
+    });
+
+    const user = await openAndAsk('Show available hotels');
+    const firstCid = axiosMock.post.mock.calls[0][1].conversationId;
+    expect(typeof firstCid).toBe('string');
+    expect(firstCid.length).toBeGreaterThan(5);
+
+    await user.click(screen.getByRole('button', { name: 'New conversation' }));
+    await user.type(screen.getByLabelText('Ask the concierge a question'), 'Which one is cheapest?');
+    await user.click(screen.getByRole('button', { name: 'Send message' }));
+    const secondCid = axiosMock.post.mock.calls[1][1].conversationId;
+    expect(secondCid).not.toBe(firstCid);
+  });
+
+  it('shows Retry and Live Support buttons on error and retries the failed query', async () => {
+    axiosMock.post
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({
+        data: { success: true, reply: 'Recovered reply.', source: 'ai', data: { stays: [] } },
+      });
+
+    const user = await openAndAsk('Check my booking');
+    const retryBtn = await screen.findByRole('button', { name: /Retry/i });
+    expect(screen.getByRole('button', { name: /Live Support/i })).toBeInTheDocument();
+
+    await user.click(retryBtn);
+    expect(await screen.findByText('Recovered reply.')).toBeInTheDocument();
+  });
+
+  it('loads previous chat history for authenticated guests', async () => {
+    axiosMock.get.mockResolvedValue({
+      data: {
+        success: true,
+        logs: [{ message: 'Past question', reply: 'Past answer', createdAt: new Date().toISOString() }],
+      },
+    });
+
+    const user = userEvent.setup();
+    render(<ChatBot />);
+    await user.click(screen.getByRole('button', { name: 'Open AI concierge' }));
+    await user.click(screen.getByRole('button', { name: 'Load chat history' }));
+
+    expect(axiosMock.get).toHaveBeenCalledWith('/api/chat/history', expect.any(Object));
+    expect(await screen.findByText('Past question')).toBeInTheDocument();
+    expect(await screen.findByText('Past answer')).toBeInTheDocument();
   });
 });

@@ -971,3 +971,37 @@ export const getHotelBookings = async (req, res) => {
     res.json({ success: false, message: BOOKING_ERRORS.FAILED_FETCH });
   }
 };
+
+// Get a single booking by ID (guest owner or authorized hotel staff/owner)
+export const getBookingById = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+      return res.status(400).json({ success: false, message: "Invalid booking ID" });
+    }
+
+    const booking = await Booking.findById(bookingId)
+      .populate("room", "roomType pricePerNight images")
+      .populate("hotel", "name address city owner")
+      .lean();
+
+    if (!booking) {
+      return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const userId = String(req.user._id);
+    const isGuestOwner = String(booking.user) === userId;
+    const isHotelOwner = booking.hotel && String(booking.hotel.owner) === userId;
+    const assignedHotels = Array.isArray(req.user.assignedHotels) ? req.user.assignedHotels.map(String) : [];
+    const isAssignedStaff = booking.hotel && assignedHotels.includes(String(booking.hotel._id));
+    const isSuperAdmin = req.user.role === ROLES.SUPER_ADMIN;
+
+    if (!isGuestOwner && !isHotelOwner && !isAssignedStaff && !isSuperAdmin) {
+      return res.status(403).json({ success: false, message: "Not authorized to view this booking" });
+    }
+
+    res.json({ success: true, booking });
+  } catch (error) {
+    res.status(500).json({ success: false, message: BOOKING_ERRORS.FAILED_FETCH });
+  }
+};

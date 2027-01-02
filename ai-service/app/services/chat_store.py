@@ -32,6 +32,22 @@ def _get_db():
         return None, None
 
 
+_INDEXES_ENSURED = False
+
+
+def _ensure_indexes(db) -> None:
+    global _INDEXES_ENSURED
+    if _INDEXES_ENSURED:
+        return
+    try:
+        db["chat_sessions"].create_index("session_id", unique=True)
+        db["chat_sessions"].create_index("expires_at", expireAfterSeconds=0)
+        db["chat_messages"].create_index([("session_id", 1), ("created_at", 1)])
+        _INDEXES_ENSURED = True
+    except Exception as exc:  # noqa: BLE001 - best-effort index creation
+        logger.warning("Index creation skipped: %s", type(exc).__name__)
+
+
 def _is_expired(session_doc: dict[str, Any], now: datetime | None = None) -> bool:
     expires_at = session_doc.get("expires_at")
     if not isinstance(expires_at, datetime):
@@ -39,6 +55,15 @@ def _is_expired(session_doc: dict[str, Any], now: datetime | None = None) -> boo
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     return expires_at <= (now or datetime.now(timezone.utc))
+
+
+def _owner_matches(session_doc: dict[str, Any], user_id: str | None) -> bool:
+    owner = session_doc.get("user_id")
+    uid = _sanitize_id(user_id) or None
+    if owner is not None:
+        return uid is not None and owner == uid
+    # Anonymous sessions (owner is None) cannot be read/hijacked by an authenticated user.
+    return uid is None
 
 
 def load_conversation_history(
@@ -55,18 +80,16 @@ def load_conversation_history(
     if db is None:
         return []
     try:
+        _ensure_indexes(db)
         session = db["chat_sessions"].find_one({"session_id": sid})
         if not session or _is_expired(session):
             return []
-        owner = session.get("user_id")
-        if owner and user_id and owner != _sanitize_id(user_id):
-            return []
-        if owner and not user_id:
+        if not _owner_matches(session, user_id):
             return []
         rows = list(
             db["chat_messages"]
             .find({"session_id": sid}, {"role": 1, "content": 1, "_id": 0})
-            .sort("created_at", -1)
+            .sort([("created_at", -1), ("_id", -1)])
             .limit(max(1, min(limit, 20)))
         )
         rows.reverse()
@@ -102,8 +125,9 @@ def save_conversation_turn(
     ttl = timedelta(hours=get_settings().session_ttl_hours)
     uid = _sanitize_id(user_id) or None
     try:
+        _ensure_indexes(db)
         session = db["chat_sessions"].find_one({"session_id": sid})
-        if session and session.get("user_id") and session.get("user_id") != uid:
+        if session and not _owner_matches(session, uid):
             return
         db["chat_sessions"].update_one(
             {"session_id": sid},
@@ -116,7 +140,12 @@ def save_conversation_turn(
         db["chat_messages"].insert_many(
             [
                 {"session_id": sid, "role": "user", "content": user_message[:1000], "created_at": now},
-                {"session_id": sid, "role": "assistant", "content": assistant_reply[:4000], "created_at": now},
+                {
+                    "session_id": sid,
+                    "role": "assistant",
+                    "content": assistant_reply[:4000],
+                    "created_at": now + timedelta(milliseconds=1),
+                },
             ]
         )
     except Exception as exc:  # noqa: BLE001

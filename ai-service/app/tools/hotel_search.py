@@ -54,7 +54,14 @@ async def search_hotels(
         }
         for item in hotels_payload.get("hotels") or []
     ]
-    rooms = [compact_room(room) for room in rooms_payload.get("rooms") or []]
+    matched_hotel_ids = {h["hotelId"] for h in hotels if h["hotelId"]}
+    raw_rooms = rooms_payload.get("rooms") or []
+    if hotel_name.strip() and matched_hotel_ids:
+        raw_rooms = [
+            r for r in raw_rooms
+            if str((r.get("hotel") or {}).get("_id") if isinstance(r.get("hotel"), dict) else r.get("hotel") or "") in matched_hotel_ids
+        ]
+    rooms = [compact_room(room) for room in raw_rooms]
 
     if not hotels and not rooms:
         return tool_ok(

@@ -16,15 +16,25 @@ import {
 ;
 
 const buildContext = async (userId) => {
-  if (!userId) return { upcomingCount: 0, recentCount: 0 };
-  // Only booking counts are used for LLM context; guest names, emails and IDs never leave the server.
-  const upcomingCount = await Booking.countDocuments({
+  if (!userId) return { upcoming: [], upcomingCount: 0, recentCount: 0 };
+  // Only non-PII booking summaries are used for rule/LLM context; guest names, emails and IDs never leave the server.
+  const upcomingFilter = {
     user: userId,
     status: { $in: [BOOKING_STATUS.PENDING, BOOKING_STATUS.CONFIRMED] },
     checkOutDate: { $gte: new Date() },
-  });
-  const recentCount = await Booking.countDocuments({ user: userId });
-  return { upcomingCount, recentCount };
+  };
+  const [upcoming, upcomingCount, recentCount] = await Promise.all([
+    Booking.find(upcomingFilter)
+      .sort({ checkInDate: 1 })
+      .limit(5)
+      .select('checkInDate checkOutDate status hotel room')
+      .populate('hotel', 'name')
+      .populate('room', 'roomType')
+      .lean(),
+    Booking.countDocuments(upcomingFilter),
+    Booking.countDocuments({ user: userId }),
+  ]);
+  return { upcoming, upcomingCount, recentCount };
 };
 
 const buildLlmContext = ({ context, stays, hotels }) => {
@@ -131,6 +141,7 @@ export const sendChatMessage = async (req, res) => {
       reply,
       source,
       locale: language,
+      conversationId: conversationId || null,
       bookingAware: intent === 'booking_status',
       quickActions: getCopy(language).quickActions || ['Check my bookings', 'Cancel policy', 'Connect live support'],
       data: { stays, criteria },

@@ -109,3 +109,49 @@ export const reportMaintenance = async (req, res) => {
     return res.json({ success: false, message: error.message })
   }
 }
+
+export const getMaintenanceBoard = async (req, res) => {
+  try {
+    if (!req.user?._id) return res.status(401).json({ success: false, message: 'Not authorized' })
+    const hotelIds = await resolveHotelFilter(req.user, req.query.hotelId)
+    const rooms = await Room.find({
+      hotel: { $in: hotelIds },
+      $or: [
+        { maintenanceStatus: 'out_of_service' },
+        { operationalStatus: 'maintenance' },
+      ],
+    })
+      .select('roomNumber roomType maintenanceStatus operationalStatus maintenanceReason isAvailable updatedAt')
+      .sort({ updatedAt: -1 })
+      .lean()
+
+    return res.json({ success: true, maintenanceRooms: rooms })
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message })
+  }
+}
+
+export const resolveMaintenance = async (req, res) => {
+  try {
+    if (!req.user?._id) return res.status(401).json({ success: false, message: 'Not authorized' })
+    const { roomId } = req.params
+    const room = await ownsRoom(req.user, roomId)
+    if (!room) return res.status(404).json({ success: false, message: 'Room not found or unauthorized' })
+
+    const updated = await Room.findByIdAndUpdate(
+      roomId,
+      {
+        $set: {
+          maintenanceStatus: 'operational',
+          operationalStatus: 'operational',
+          maintenanceReason: '',
+          isAvailable: true,
+        },
+      },
+      { new: true }
+    )
+    return res.json({ success: true, room: present(updated) })
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message })
+  }
+}

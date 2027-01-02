@@ -30,6 +30,17 @@ const supportConversationSchema = new mongoose.Schema(
       enum: ["open", "resolved", "closed"],
       default: "open",
     }, // Current conversation status
+    category: {
+      type: String,
+      enum: ["inquiry", "complaint", "handover", "other"],
+      default: "inquiry",
+    },
+    priority: {
+      type: String,
+      enum: ["low", "medium", "high", "urgent"],
+      default: "medium",
+    },
+    escalated: { type: Boolean, default: false },
     subject: { type: String, default: "Guest Support" }, // Subject/heading of the conversation
     messages: [supportMessageSchema], // Array of messages in the conversation
     lastMessageAt: { type: Date, default: Date.now }, // Timestamp of the most recent message

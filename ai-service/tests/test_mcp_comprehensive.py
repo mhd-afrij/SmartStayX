@@ -112,7 +112,7 @@ async def test_all_10_mcp_tools_via_mcp_server(monkeypatch):
         if path.endswith("/bookings/bk-1001"):
             assert auth == "Bearer guest-jwt-1"
             return httpx.Response(200, json={"success": True, "booking": {"_id": "bk-1001", "status": "confirmed", "isPaid": True}})
-        if path.endswith("/services"):
+        if path.endswith("/services/request"):
             assert auth == "Bearer guest-jwt-1"
             return httpx.Response(201, json={"success": True, "message": "Housekeeping scheduled"})
         return httpx.Response(404, json={"success": False, "message": "Not found"})

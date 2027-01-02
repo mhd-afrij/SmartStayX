@@ -77,10 +77,11 @@ export const searchGuests = async (req, res) => {
 
     const hotelIds = await resolveHotelFilter(ownerId, req.query.hotelId)
     const term = extractBookingCode(req.query.q)
+    const safeTerm = String(term || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const orFilters = [
-      { guestDisplayName: { $regex: term, $options: 'i' } },
-      { guestEmail: { $regex: term, $options: 'i' } },
-      { idempotencyKey: { $regex: term, $options: 'i' } },
+      { guestDisplayName: { $regex: safeTerm, $options: 'i' } },
+      { guestEmail: { $regex: safeTerm, $options: 'i' } },
+      { idempotencyKey: { $regex: safeTerm, $options: 'i' } },
     ]
     if (mongoose.Types.ObjectId.isValid(term)) {
       orFilters.push({ _id: term })

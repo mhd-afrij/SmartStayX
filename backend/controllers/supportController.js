@@ -17,7 +17,7 @@ const canAccessConversation = async (conversation, userId) => {
 // Create a new support conversation for a guest
 export const createSupportConversation = async (req, res) => {
   try {
-    const { bookingId, subject } = req.body;
+    const { bookingId, subject, category, priority, escalated } = req.body;
     const guestId = req.user._id;
 
     const booking = await Booking.findOne({ _id: bookingId, user: guestId });
@@ -25,11 +25,17 @@ export const createSupportConversation = async (req, res) => {
       return res.json({ success: false, message: "A booking of your own is required" });
     }
 
+    const validCategories = ["inquiry", "complaint", "handover", "other"];
+    const validPriorities = ["low", "medium", "high", "urgent"];
+
     const conversation = await SupportConversation.create({
       guest: guestId,
       booking: booking._id,
       hotel: booking.hotel,
       subject: subject || "Guest Support",
+      category: validCategories.includes(category) ? category : "inquiry",
+      priority: validPriorities.includes(priority) ? priority : "medium",
+      escalated: Boolean(escalated),
       status: "open",
     });
 

@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 import { protect, requireActiveAccount, requireHotelOwner } from "../middleware/authMiddleware.js";
 import validateRequest from "../middleware/validateRequest.js";
 import bookingValidators from "../validators/bookingValidators.js";
-import { checkAvailabilityAPI, createBooking, createCheckoutSession, confirmCheckoutSession, cancelBooking, requestRefund, handleRefund, modifyBooking, setPaymentMethod, getUserBookings, getHotelBookings, deleteOwnerBooking, updateOwnerBookingPayment, updateOwnerBookingStatus, calculatePrice } from "../controllers/bookingController.js";
+import { checkAvailabilityAPI, createBooking, createCheckoutSession, confirmCheckoutSession, cancelBooking, requestRefund, handleRefund, modifyBooking, setPaymentMethod, getUserBookings, getHotelBookings, getBookingById, deleteOwnerBooking, updateOwnerBookingPayment, updateOwnerBookingStatus, calculatePrice } from "../controllers/bookingController.js";
 
 // Booking API routes.
 const bookingRouter = express.Router();
@@ -42,6 +42,8 @@ bookingRouter.post("/payment-method", protect, requireActiveAccount, validateReq
 bookingRouter.get("/user", protect, requireActiveAccount, getUserBookings);
 // GET /hotel — Get all bookings for the owner's hotel (auth required)
 bookingRouter.get("/hotel", protect, requireActiveAccount, requireHotelOwner, getHotelBookings);
+// GET /:bookingId — Get a single booking by ID (guest owner or authorized hotel staff)
+bookingRouter.get("/:bookingId", protect, requireActiveAccount, getBookingById);
 // DELETE /owner/:bookingId — Delete a booking (owner only)
 bookingRouter.delete("/owner/:bookingId", protect, requireActiveAccount, requireHotelOwner, deleteOwnerBooking);
 // POST /owner/update-payment — Update payment details for a booking (owner only)

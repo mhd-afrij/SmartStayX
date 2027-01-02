@@ -85,13 +85,20 @@ def _resolve_mcp_auth_token(mcp: MCPServer) -> str | None:
     return env_token or None
 
 
-def _wrap_tool_with_auth_scope(fn: Callable[..., Any], mcp: MCPServer) -> Callable[..., Any]:
+def _wrap_tool_with_auth_scope(fn: Callable[..., Any], mcp: MCPServer, tool_name: str = "") -> Callable[..., Any]:
     """Bind auth_token strictly to the current async task / tool call and reset on exit."""
+    requires_auth = tool_name in GUEST_AUTH_TOOL_NAMES
+
     if inspect.iscoroutinefunction(fn):
 
         @functools.wraps(fn)
         async def _async_wrapper(*args: Any, **kwargs: Any) -> Any:
-            handle = auth_token.set(_resolve_mcp_auth_token(mcp))
+            token = _resolve_mcp_auth_token(mcp)
+            if requires_auth and not token:
+                from app.tools.common import tool_error
+
+                return tool_error("Authentication required. Please sign in to SmartStayX to use this tool.")
+            handle = auth_token.set(token)
             try:
                 return await fn(*args, **kwargs)
             finally:
@@ -101,7 +108,12 @@ def _wrap_tool_with_auth_scope(fn: Callable[..., Any], mcp: MCPServer) -> Callab
 
     @functools.wraps(fn)
     def _sync_wrapper(*args: Any, **kwargs: Any) -> Any:
-        handle = auth_token.set(_resolve_mcp_auth_token(mcp))
+        token = _resolve_mcp_auth_token(mcp)
+        if requires_auth and not token:
+            from app.tools.common import tool_error
+
+            return tool_error("Authentication required. Please sign in to SmartStayX to use this tool.")
+        handle = auth_token.set(token)
         try:
             return fn(*args, **kwargs)
         finally:
@@ -117,7 +129,7 @@ def create_mcp_server() -> MCPServer:
         fn = getattr(lc_tool, "coroutine", None) or getattr(lc_tool, "func", None)
         if fn is None:
             continue
-        wrapped = _wrap_tool_with_auth_scope(fn, mcp)
+        wrapped = _wrap_tool_with_auth_scope(fn, mcp, tool_name=lc_tool.name)
         mcp.tool(name=lc_tool.name, description=lc_tool.description)(wrapped)
     return mcp
 

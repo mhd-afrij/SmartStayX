@@ -1,8 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, X, Send, Sparkles, Bot, ArrowUpRight, WifiOff, Mic, MicOff, Volume2, Square, MapPin } from 'lucide-react';
+import { MessageSquare, X, Send, Sparkles, Bot, ArrowUpRight, WifiOff, Mic, MicOff, Volume2, Square, MapPin, RotateCcw, RefreshCw, History, Headset } from 'lucide-react';
 import { useAppContext } from '../context/useAppContext';
 import API_ENDPOINTS from '../config/endpoints';
+
+const createConversationId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+};
+
+const getStoredConversationId = (userId) => {
+  const key = `smartstayx_chat_cid_${userId || 'anon'}`;
+  try {
+    const existing = window.localStorage?.getItem(key);
+    if (existing) return existing;
+    const fresh = createConversationId();
+    window.localStorage?.setItem(key, fresh);
+    return fresh;
+  } catch {
+    return createConversationId();
+  }
+};
 
 const GREETINGS = {
   ar: 'مرحباً بكم في سمارت ستاي إكس. أنا مرافقكم الشخصي. كيف يمكنني مساعدتكم اليوم؟',
@@ -157,6 +177,8 @@ const ChatBot = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [quickPrompts, setQuickPrompts] = useState(DEFAULT_QUICK_PROMPTS);
   const [offline, setOffline] = useState(false);
+  const [conversationId, setConversationId] = useState(() => getStoredConversationId(user?.id));
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [voiceLang, setVoiceLang] = useState(() => (selectedLanguage === 'ta' ? 'ta-IN' : 'en-US'));
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
@@ -164,6 +186,10 @@ const ChatBot = () => {
   const recognitionRef = useRef(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    setConversationId(getStoredConversationId(user?.id));
+  }, [user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -350,30 +376,77 @@ const ChatBot = () => {
     );
   };
 
-  const handleSendMessage = async (event) => {
-    event?.preventDefault();
-    const query = inputValue.trim();
-    if (!query || isLoading) return;
-
-    const now = Date.now();
-    setMessages((prev) => [
-      ...prev,
-      { id: now, text: query, sender: 'user', timestamp: new Date() },
+  const handleResetConversation = () => {
+    const fresh = createConversationId();
+    const key = `smartstayx_chat_cid_${user?.id || 'anon'}`;
+    try {
+      window.localStorage?.setItem(key, fresh);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+    setConversationId(fresh);
+    setOffline(false);
+    setVoiceNotice('');
+    setQuickPrompts(DEFAULT_QUICK_PROMPTS);
+    setMessages([
+      { id: Date.now(), text: GREETINGS[selectedLanguage] || GREETINGS.en, sender: 'bot', source: 'rule', timestamp: new Date() },
     ]);
-    setInputValue('');
+  };
+
+  const handleLoadHistory = async () => {
+    if (!user || historyLoading) return;
+    setHistoryLoading(true);
+    setVoiceNotice('');
+    try {
+      const token = await getToken();
+      const { data } = await axios.get(API_ENDPOINTS.chat.history, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const logs = Array.isArray(data?.logs) ? data.logs : [];
+      if (!data?.success || logs.length === 0) {
+        setVoiceNotice('No previous chat history found.');
+        return;
+      }
+      const restored = [
+        { id: 1, text: GREETINGS[selectedLanguage] || GREETINGS.en, sender: 'bot', source: 'rule', timestamp: new Date() },
+      ];
+      [...logs].reverse().forEach((entry, idx) => {
+        const ts = entry.createdAt ? new Date(entry.createdAt) : new Date();
+        if (entry.message) {
+          restored.push({ id: `hist-u-${idx}-${ts.getTime()}`, text: entry.message, sender: 'user', timestamp: ts });
+        }
+        if (entry.reply) {
+          restored.push({ id: `hist-b-${idx}-${ts.getTime()}`, text: entry.reply, sender: 'bot', source: 'history', timestamp: ts });
+        }
+      });
+      setMessages(restored);
+    } catch {
+      setVoiceNotice('Unable to load chat history right now.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const sendMessageText = async (query, { appendUser = true } = {}) => {
+    if (!query || isLoading) return;
+    const now = Date.now();
+    if (appendUser) {
+      setMessages((prev) => [
+        ...prev,
+        { id: now, text: query, sender: 'user', timestamp: new Date() },
+      ]);
+      setInputValue('');
+    }
 
     setIsLoading(true);
     setOffline(false);
     try {
       const token = user ? await getToken() : null;
-      // Only the question and locale leave the browser — no names, emails or booking identifiers.
       const { data } = await axios.post(
         API_ENDPOINTS.chat.message,
-        { message: query, locale: selectedLanguage },
+        { message: query, locale: selectedLanguage, conversationId },
         { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
-      if (!data?.success || !data?.reply) throw new Error('No concierge reply');
-
       if (!data?.success || !data?.reply) {
         throw new Error(data?.message || 'Unable to reach the AI concierge right now.');
       }
@@ -392,12 +465,20 @@ const ChatBot = () => {
           text: err?.response?.data?.message || err?.dataMessage || 'Unable to reach the AI concierge right now. Please try again.',
           sender: 'bot',
           source: 'error',
+          retryQuery: query,
           timestamp: new Date(),
         },
       ]);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSendMessage = async (event) => {
+    event?.preventDefault();
+    const query = inputValue.trim();
+    if (!query || isLoading) return;
+    await sendMessageText(query, { appendUser: true });
   };
 
   return (
@@ -433,14 +514,37 @@ const ChatBot = () => {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]"
-                  aria-label="Close concierge"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-1">
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={handleLoadHistory}
+                      disabled={historyLoading}
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text)] disabled:opacity-40"
+                      aria-label="Load chat history"
+                      title="Load chat history"
+                    >
+                      <History className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleResetConversation}
+                    className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]"
+                    aria-label="New conversation"
+                    title="New conversation"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-sunken)] hover:text-[var(--text)]"
+                    aria-label="Close concierge"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </header>
 
@@ -471,6 +575,27 @@ const ChatBot = () => {
                         <span className="mt-2 flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                           <WifiOff className="h-3 w-3" aria-hidden="true" /> Live AI unavailable
                         </span>
+                      )}
+                      {message.source === 'error' && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {message.retryQuery && (
+                            <button
+                              type="button"
+                              onClick={() => sendMessageText(message.retryQuery, { appendUser: false })}
+                              disabled={isLoading}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] disabled:opacity-40"
+                            >
+                              <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => { setIsOpen(false); navigate('/contact'); }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)]"
+                          >
+                            <Headset className="h-3 w-3" aria-hidden="true" /> Live Support
+                          </button>
+                        </div>
                       )}
 
                       {message.stays?.length > 0 && (

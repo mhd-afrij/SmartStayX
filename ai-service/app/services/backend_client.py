@@ -57,6 +57,15 @@ class BackendClient:
             raise map_backend_error(exc) from exc
 
         if response.status_code >= 400:
+            detail_msg = None
+            try:
+                err_body = response.json()
+                if isinstance(err_body, dict) and err_body.get("message"):
+                    detail_msg = str(err_body["message"])
+            except ValueError:
+                detail_msg = None
+            if response.status_code in {401, 403, 404} and detail_msg:
+                raise BackendUnavailable(detail_msg)
             raise BackendUnavailable(
                 "I could not reach our hotel system just now. Please try again in a moment.",
             )
@@ -144,8 +153,12 @@ class BackendClient:
     ) -> dict[str, Any]:
         return await self._request(
             "POST",
-            "services",
-            json={"bookingId": _safe_id(booking_id), "serviceType": service_type, "notes": notes},
+            "services/request",
+            json={
+                "bookingId": _safe_id(booking_id),
+                "serviceType": service_type,
+                "requestDetails": notes,
+            },
             token=token,
         )
 

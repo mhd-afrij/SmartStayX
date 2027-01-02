@@ -1,10 +1,12 @@
 // serviceController.js — Room service request handling and status updates
 import mongoose from 'mongoose';
 import ServiceRequest from "../models/ServiceRequest.js";
+import HotelService from "../models/HotelService.js";
 import Staff from "../models/Staff.js";
 import Booking from "../models/Booking.js";
 import Hotel from "../models/Hotel.js";
 import { BOOKING_STATUS } from "../constants/bookingStatuses.js";
+import { ROLES } from "../constants/roles.js";
 
 // Service request management: guest requests, staff assignment, owner oversight.
 // Map service types to required staff roles
@@ -15,36 +17,79 @@ const ROLE_MAP = {
   Other: "Front Desk",
 };
 
-// Only the hotel owner may change its staff or service requests.
-const ownsHotel = async (ownerId, hotelId) =>
-  Boolean(ownerId && hotelId && (await Hotel.exists({ _id: hotelId, owner: ownerId })));
+// Check if user owns or is assigned to manage the hotel.
+const ownsHotel = async (ownerOrUser, hotelId) => {
+  if (!ownerOrUser || !hotelId) return false;
+  const isUserObj = typeof ownerOrUser === "object" && ownerOrUser._id;
+  const userId = isUserObj ? ownerOrUser._id : ownerOrUser;
+  if (isUserObj && ownerOrUser.role === ROLES.SUPER_ADMIN) return true;
+  if (isUserObj && Array.isArray(ownerOrUser.assignedHotels) && ownerOrUser.assignedHotels.map(String).includes(String(hotelId))) {
+    return true;
+  }
+  return Boolean(await Hotel.exists({ _id: hotelId, owner: userId }));
+};
+
+const SERVICE_TYPE_NORMALIZE = {
+  housekeeping: "Housekeeping",
+  maintenance: "Maintenance",
+  room_service: "Room Service",
+  "room service": "Room Service",
+  airport_transfer: "Other",
+  concierge: "Other",
+  other: "Other",
+};
 
 // Create a service request and auto-assign to the least-loaded staff member
 export const requestService = async (req, res) => {
   try {
-    const { serviceType, requestDetails, roomId, hotelId } = req.body;
+    const { serviceType, requestDetails = "", roomId, hotelId, bookingId } = req.body;
     const guestId = req.user._id;
 
-    if (typeof roomId !== 'string' || typeof hotelId !== 'string') {
-      return res.json({ success: false, message: 'Invalid room or hotel ID' });
+    const rawType = String(serviceType || "").trim();
+    const normalizedServiceType = SERVICE_TYPE_NORMALIZE[rawType.toLowerCase()] || rawType;
+    const detailsPrefix = ["airport_transfer", "concierge"].includes(rawType.toLowerCase())
+      ? `[${rawType.replace(/_/g, " ")}] `
+      : "";
+    const finalDetails = `${detailsPrefix}${String(requestDetails || "").trim()}`.trim();
+
+    let resolvedRoomId = roomId;
+    let resolvedHotelId = hotelId;
+    let activeBooking = null;
+
+    if (bookingId) {
+      if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+        return res.status(400).json({ success: false, message: "Invalid booking ID" });
+      }
+      activeBooking = await Booking.findOne({
+        _id: bookingId,
+        user: guestId,
+        status: { $in: [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.CHECKED_IN] },
+      });
+      if (!activeBooking) {
+        return res.json({ success: false, message: "No active booking found for this booking ID." });
+      }
+      resolvedRoomId = String(activeBooking.room);
+      resolvedHotelId = String(activeBooking.hotel);
+    } else {
+      if (typeof resolvedRoomId !== 'string' || typeof resolvedHotelId !== 'string') {
+        return res.json({ success: false, message: 'Invalid room or hotel ID' });
+      }
+      activeBooking = await Booking.findOne({
+        user: guestId,
+        room: resolvedRoomId,
+        hotel: resolvedHotelId,
+        status: { $in: [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.CHECKED_IN] },
+      });
+      if (!activeBooking) {
+        return res.json({ success: false, message: "No active booking found for this room/hotel." });
+      }
     }
 
-    const activeBooking = await Booking.findOne({
-      user: guestId,
-      room: roomId,
-      hotel: hotelId,
-      status: BOOKING_STATUS.CONFIRMED,
-    });
+    const requiredRole = ROLE_MAP[normalizedServiceType] || "Front Desk";
 
-    if (!activeBooking) {
-      return res.json({ success: false, message: "No active booking found for this room/hotel." });
-    }
-
-    const requiredRole = ROLE_MAP[serviceType] || "Front Desk";
-    
-// Automatically assign to available staff with least workload
+    // Automatically assign to available staff with least workload
     const availableStaff = await Staff.find({
-      hotel: hotelId,
+      hotel: resolvedHotelId,
       role: requiredRole,
       isAvailable: true,
     });
@@ -54,10 +99,10 @@ export const requestService = async (req, res) => {
 
     const newRequest = await ServiceRequest.create({
       guest: guestId,
-      hotel: hotelId,
-      room: roomId,
-      serviceType,
-      requestDetails,
+      hotel: resolvedHotelId,
+      room: resolvedRoomId,
+      serviceType: normalizedServiceType,
+      requestDetails: finalDetails,
       status: assignedStaff ? "assigned" : "pending",
       staffAssigned: assignedStaff ? assignedStaff._id : null,
     });
@@ -325,5 +370,154 @@ export const getServiceStats = async (req, res) => {
     });
   } catch (error) {
     res.json({ success: false, message: error.message });
+  }
+};
+
+// Public / guest hotel service & room-service menu catalog
+export const getServiceCatalog = async (req, res) => {
+  try {
+    const { hotelId } = req.query;
+    const filter = { isAvailable: true };
+    if (hotelId) {
+      if (!mongoose.Types.ObjectId.isValid(String(hotelId))) {
+        return res.status(400).json({ success: false, message: "Invalid hotel ID" });
+      }
+      filter.hotel = hotelId;
+    }
+    const items = await HotelService.find(filter).sort({ name: 1 }).lean();
+    res.json({ success: true, services: items });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const createServiceCatalogItem = async (req, res) => {
+  try {
+    const { hotelId, name, description = "", isFree = false, price = 0, operatingHours = "24 Hours", advanceBookingRequired = false } = req.body;
+    if (!hotelId || !name) {
+      return res.status(400).json({ success: false, message: "hotelId and name are required" });
+    }
+    if (!(await ownsHotel(req.user, hotelId))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    const slug = String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const item = await HotelService.create({
+      hotel: hotelId,
+      name: String(name).trim(),
+      slug,
+      description: String(description || "").trim(),
+      isFree: Boolean(isFree),
+      price: Math.max(0, Number(price) || 0),
+      operatingHours: String(operatingHours || "24 Hours"),
+      advanceBookingRequired: Boolean(advanceBookingRequired),
+      isAvailable: true,
+    });
+    res.status(201).json({ success: true, service: item });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+export const updateServiceCatalogItem = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const existing = await HotelService.findById(id);
+    if (!existing) return res.status(404).json({ success: false, message: "Service item not found" });
+    if (!(await ownsHotel(req.user, existing.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    const allowed = ["name", "description", "isFree", "price", "operatingHours", "advanceBookingRequired", "isAvailable"];
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) existing[key] = req.body[key];
+    }
+    await existing.save();
+    res.json({ success: true, service: existing });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+export const deleteServiceCatalogItem = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const existing = await HotelService.findById(id);
+    if (!existing) return res.status(404).json({ success: false, message: "Service item not found" });
+    if (!(await ownsHotel(req.user, existing.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    await existing.deleteOne();
+    res.json({ success: true, message: "Service item deleted" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Staff task list & updates (for assigned staff, managers, and owners)
+export const getStaffTasks = async (req, res) => {
+  try {
+    const assignedHotels = Array.isArray(req.user.assignedHotels) ? req.user.assignedHotels : [];
+    const ownedHotels = await Hotel.find({ owner: req.user._id }).select("_id").lean();
+    const hotelIds = [
+      ...new Set([...assignedHotels.map(String), ...ownedHotels.map((h) => String(h._id))]),
+    ];
+    if (req.user.role !== ROLES.SUPER_ADMIN && hotelIds.length === 0) {
+      return res.json({ success: true, tasks: [] });
+    }
+    const query = req.user.role === ROLES.SUPER_ADMIN ? {} : { hotel: { $in: hotelIds } };
+    if (req.query.status) query.status = String(req.query.status);
+    const tasks = await ServiceRequest.find(query)
+      .populate("room", "roomNumber roomType")
+      .populate("staffAssigned", "name role")
+      .sort({ requestedAt: -1 })
+      .limit(100)
+      .lean();
+    res.json({ success: true, tasks });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updateStaffTask = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    if (!["pending", "assigned", "completed", "cancelled"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid task status" });
+    }
+    const task = await ServiceRequest.findById(id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found" });
+    if (!(await ownsHotel(req.user, task.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    task.status = status;
+    if (status === "completed") task.completedAt = new Date();
+    await task.save();
+    res.json({ success: true, task });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const reassignServiceTask = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { staffId } = req.body;
+    const task = await ServiceRequest.findById(id);
+    if (!task) return res.status(404).json({ success: false, message: "Task not found" });
+    if (!(await ownsHotel(req.user, task.hotel))) {
+      return res.status(403).json({ success: false, message: "Not authorized for this hotel" });
+    }
+    const staff = await Staff.findOne({ _id: staffId, hotel: task.hotel });
+    if (!staff) return res.status(404).json({ success: false, message: "Staff member not found in this hotel" });
+    task.staffAssigned = staff._id;
+    if (task.status === "pending") task.status = "assigned";
+    await task.save();
+    if (!staff.assignedRequests.includes(task._id)) {
+      staff.assignedRequests.push(task._id);
+      await staff.save();
+    }
+    res.json({ success: true, task });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };

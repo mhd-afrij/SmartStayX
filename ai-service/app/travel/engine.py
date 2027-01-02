@@ -203,7 +203,14 @@ def optimize_itinerary(req: TravelOptimizeRequest) -> TravelOptimizeResponse:
             else:
                 best_idx = 0
             picked = remaining.pop(best_idx)
-            slot_name, slot_time, slot_dur = _SLOTS[min(slot_idx, len(_SLOTS) - 1)]
+            if slot_idx < len(_SLOTS):
+                slot_name, slot_time, slot_dur = _SLOTS[slot_idx]
+            else:
+                extra = slot_idx - len(_SLOTS) + 1
+                extra_min = min(20 * 60 + extra * 90, 23 * 60)
+                slot_name = "evening"
+                slot_time = f"{extra_min // 60:02d}:{extra_min % 60:02d}"
+                slot_dur = 60
             ordered.append(picked.model_copy(update={"slot": slot_name, "time": slot_time, "durationMinutes": slot_dur}))
             if picked.lat is not None and picked.lng is not None:
                 cur_lat, cur_lng = picked.lat, picked.lng
@@ -324,8 +331,8 @@ def run_travel_assistant(req: TravelAssistantRequest) -> TravelAssistantResponse
     if any(k in text for k in ("relax", "lighter", "fewer", "slow down")):
         day_items = [i for i in items if i.day == target_day]
         if len(day_items) > 2:
-            kept_titles = {i.title for i in day_items[:2]}
-            new_items = [i for i in items if i.day != target_day or i.title in kept_titles]
+            kept_ids = {id(i) for i in day_items[:2]}
+            new_items = [i for i in items if i.day != target_day or id(i) in kept_ids]
             return TravelAssistantResponse(
                 reply=f"Made Day {target_day} more relaxing by keeping the top 2 stops and clearing later slots.",
                 action="relax_day",
@@ -374,9 +381,15 @@ def run_travel_assistant(req: TravelAssistantRequest) -> TravelAssistantResponse
         candidates = [a for a in req.attractions if a.name.lower() not in existing_titles]
         if candidates:
             pick = candidates[0]
+            day_items = [i for i in items if i.day == target_day]
+            used_times = {i.time for i in day_items}
+            chosen_slot, chosen_time = next(
+                ((s_name, s_time) for s_name, s_time, _ in _SLOTS if s_time not in used_times),
+                ("evening", "20:30"),
+            )
             new_act = ItineraryActivity(
                 day=target_day,
-                order=len([i for i in items if i.day == target_day]),
+                order=len(day_items),
                 type=pick.category,
                 title=pick.name,
                 address=pick.address,
@@ -385,8 +398,8 @@ def run_travel_assistant(req: TravelAssistantRequest) -> TravelAssistantResponse
                 photoUrl=pick.photoUrl,
                 lat=pick.lat,
                 lng=pick.lng,
-                slot="afternoon",
-                time="15:30",
+                slot=chosen_slot,
+                time=chosen_time,
                 durationMinutes=pick.estimatedVisitDuration,
                 estimatedCost=pick.estimatedCost,
                 currency=req.currency,

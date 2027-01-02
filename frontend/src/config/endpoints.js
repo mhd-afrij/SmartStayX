@@ -68,6 +68,7 @@ const API_ENDPOINTS = {
   },
   chat: {
     message: "/api/chat/message",
+    history: "/api/chat/history",
   },
   services: {
     request: "/api/services/request",

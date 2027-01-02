@@ -81,13 +81,15 @@ test('housekeeping and walk-in validators reject unknown states and bad ids', ()
   assert.equal(operationsValidators.walkInBody.safeParse({ hotelId: 'x', roomId: 'a'.repeat(24), guestName: 'A', checkInDate: '2026-06-01', checkOutDate: '2026-06-02' }).success, false)
 })
 
-test('every operations route is owner-only', () => {
+test('every operations route enforces authentication and role-based guards', () => {
   const routes = source('routes/operationsRoutes.js')
-  assert.match(routes, /const owner = \[protect, requireActiveAccount, requireHotelOwner\]/, 'owner guard bundle must be defined')
+  assert.match(routes, /const frontDeskStaff = \[\s*protect,\s*requireActiveAccount,\s*authorizeRoles\(/, 'frontDeskStaff guard bundle must be defined')
+  assert.match(routes, /const housekeepingStaff = \[\s*protect,\s*requireActiveAccount,\s*authorizeRoles\(/, 'housekeepingStaff guard bundle must be defined')
+  assert.match(routes, /const managerOrOwner = \[\s*protect,\s*requireActiveAccount,\s*authorizeRoles\(/, 'managerOrOwner guard bundle must be defined')
   const declarations = routes.split('\n').filter((line) => line.includes('operationsRouter.'))
-  assert.ok(declarations.length >= 12, 'all cockpit endpoints must be registered')
+  assert.ok(declarations.length >= 14, 'all cockpit endpoints must be registered')
   for (const line of declarations) {
-    assert.match(line, /\.\.\.owner/, 'route must use the authentication + owner role guards')
+    assert.match(line, /\.\.\.(frontDeskStaff|housekeepingStaff|managerOrOwner)/, 'route must use an authentication + role guard bundle')
   }
 })
 

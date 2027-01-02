@@ -24,7 +24,7 @@ export const protect = async (req, res, next) => {
     const userId = auth?.userId
 
     if (!userId) {
-      return res.json({ success: false, message: 'not authenticated' })
+      return res.status(401).json({ success: false, message: 'not authenticated' })
     }
 
     const claims = auth?.sessionClaims || {}
