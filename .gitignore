@@ -15,3 +15,6 @@ dist/
 
 .vercel
 .env*
+ml-service/data/
+ml-service/artifacts/historical/
+*.csv
